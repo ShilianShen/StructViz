@@ -32,21 +32,21 @@ export function boot(kind) {
   catch (error) { setError('options', error); }
 
   function render() {
-    const { root, depth } = tree;
-    const availableWidth = Math.max(240, viewer.clientWidth - 48);
+    const scrollLeft = viewer.scrollLeft;
+    const scrollTop = viewer.scrollTop;
+    const { root } = tree;
+    const padding = viewer.clientWidth <= 600 ? 12 : 24;
+    const availableWidth = Math.max(1, viewer.clientWidth - padding * 2);
     const leafSpan = Math.max(0, root.leaves - 1);
-    const leafGap = Math.min(144, Math.max(64, (availableWidth - 112) / Math.max(1, leafSpan)), 59800 / Math.max(1, leafSpan));
-    const treeWidth = leafSpan * leafGap + 112;
-    const width = kind === 'icicle' ? availableWidth + 48 : Math.max(availableWidth, treeWidth) + 48;
-    const height = Math.max(viewer.clientHeight, kind === 'icicle' ? (depth + 1) * 64 + 48 : depth * 104 + 160);
+    const leafGap = Math.min(144, 59800 / Math.max(1, leafSpan));
     const svg = svgElement('svg', {
-      width, height, viewBox: `0 0 ${width} ${height}`,
+      width: viewer.clientWidth, height: viewer.clientHeight,
       role: 'img', 'aria-label': `${title}: ${root.label}`,
       'font-family': theme.fontFamily, 'font-size': theme.fontSize,
     });
-    svg.append(svgElement('rect', { width, height, fill: theme.background }));
-    const offsetX = kind === 'tree' ? 24 + Math.max(0, (availableWidth - treeWidth) / 2) : 24;
-    const layer = svgElement('g', { transform: `translate(${offsetX} 24)` });
+    const background = svgElement('rect', { fill: theme.background });
+    svg.append(background);
+    const layer = svgElement('g');
     svg.append(layer);
 
     if (kind === 'icicle') {
@@ -60,7 +60,7 @@ export function boot(kind) {
         }, theme, { labels: box.width > theme.fontSize * 3 });
       }
     } else {
-      const boxes = layoutTree(root, { leafGap, padding: 56 });
+      const boxes = layoutTree(root, { leafGap, padding: 0 });
       const positions = new Map(boxes.map(box => [box.node.id, box]));
       for (const box of boxes) {
         if (box.node === root) continue;
@@ -77,6 +77,17 @@ export function boot(kind) {
       }
     }
     viewer.replaceChildren(svg);
+    // Measure rendered labels as well as shapes so centering does not clip text.
+    const bounds = layer.getBBox();
+    const width = bounds.width + padding * 2;
+    const height = bounds.height + padding * 2;
+    svg.setAttribute('width', width);
+    svg.setAttribute('height', height);
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    background.setAttribute('width', width);
+    background.setAttribute('height', height);
+    layer.setAttribute('transform', `translate(${padding - bounds.x} ${padding - bounds.y})`);
+    viewer.scrollTo(scrollLeft, scrollTop);
   }
 
   async function load(target, loader) {

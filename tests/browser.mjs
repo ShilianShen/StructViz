@@ -64,6 +64,26 @@ try {
     await page.waitForFunction(expected => document.querySelector('#viewport > svg > rect')?.getAttribute('fill') === expected, color);
   }
 
+  async function assertViewportLayout() {
+    const geometry = await page.evaluate(() => {
+      const viewer = document.getElementById('viewport');
+      const viewport = viewer.getBoundingClientRect();
+      const diagram = viewer.querySelector('svg > g').getBoundingClientRect();
+      return {
+        x: diagram.left - viewport.left + viewer.scrollLeft,
+        y: diagram.top - viewport.top + viewer.scrollTop,
+        width: diagram.width, height: diagram.height,
+        viewportWidth: viewer.clientWidth, viewportHeight: viewer.clientHeight,
+      };
+    });
+    const padding = geometry.viewportWidth <= 600 ? 12 : 24;
+    assert.ok(Math.abs(geometry.x - Math.max(padding, (geometry.viewportWidth - geometry.width) / 2)) < 1,
+      `Unexpected horizontal placement: ${JSON.stringify(geometry)}`);
+    assert.ok(Math.abs(geometry.y - Math.max(padding, (geometry.viewportHeight - geometry.height) / 2)) < 1,
+      `Unexpected vertical placement: ${JSON.stringify(geometry)}`);
+    return geometry;
+  }
+
   const minimal = JSON.parse(await readFile(path.join(root, 'examples/minimal-tree.json'), 'utf8'));
   for (const kind of ['icicle', 'tree']) {
     await context.setOffline(true);
@@ -167,6 +187,7 @@ try {
     await page.waitForSelector('[data-node="structviz"]');
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.waitForTimeout(150);
+    await assertViewportLayout();
     if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-${kind}.png`) });
     await page.emulateMedia({ colorScheme: 'dark' });
     await assertBackground('#161e22');
@@ -175,9 +196,61 @@ try {
     await page.waitForTimeout(150);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Scrolling must stay inside the diagram');
     await assertMinimalPage();
+    await assertViewportLayout();
     if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-${kind}-dark-mobile.png`) });
     await page.emulateMedia({ colorScheme: 'light' });
     await assertBackground('#f6f7f4');
+  }
+
+  for (const kind of ['icicle', 'tree']) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${base}/${kind}.html`);
+    await page.waitForSelector('[data-node="structviz"]');
+    await page.waitForTimeout(150);
+    await assertViewportLayout();
+    const original = await page.locator('[data-node="light"] [data-shape]').evaluate(element => ({
+      x: element.getAttribute('cx'), y: element.getAttribute('y'), height: element.getAttribute('height'),
+    }));
+    await page.setViewportSize({ width: 800, height: 500 });
+    await page.waitForTimeout(150);
+    await assertViewportLayout();
+    const resized = await page.locator('[data-node="light"] [data-shape]').evaluate(element => ({
+      x: element.getAttribute('cx'), y: element.getAttribute('y'), height: element.getAttribute('height'),
+    }));
+    assert.deepEqual(resized, original, 'Resize must preserve tree spacing and icicle layer heights');
+
+    await paste({ id: 'single', label: 'A single node with a long label' });
+    await assertViewportLayout();
+    await assertMinimalPage();
+
+    let deep = { id: 'deep-29' };
+    for (let index = 28; index >= 0; index--) deep = { id: `deep-${index}`, children: [deep] };
+    await paste(deep);
+    const deepGeometry = await assertViewportLayout();
+    assert.ok(deepGeometry.height > deepGeometry.viewportHeight);
+    assert.ok(Math.abs(deepGeometry.y - 24) < 1, 'Deep trees must start at the top margin');
+    await page.locator('#viewport').evaluate(element => { element.scrollTop = element.scrollHeight; });
+    const lastBottom = await page.locator('[data-node="deep-29"]').evaluate(element => element.getBoundingClientRect().bottom);
+    const viewportBottom = await page.locator('#viewport').evaluate(element => element.getBoundingClientRect().top + element.clientHeight);
+    assert.ok(lastBottom <= viewportBottom - 23, 'The final node must be reachable with its bottom margin');
+
+    await paste({ id: 'wide', children: Array.from({ length: 30 }, (_, index) => ({ id: `wide-${index}` })) });
+    await page.locator('#viewport').evaluate(element => element.scrollTo(0, 0));
+    const wideGeometry = await assertViewportLayout();
+    if (kind === 'tree') {
+      assert.ok(wideGeometry.width > wideGeometry.viewportWidth);
+      assert.ok(Math.abs(wideGeometry.x - 24) < 1, 'Wide trees must start at the left margin');
+      await page.locator('#viewport').evaluate(element => { element.scrollLeft = element.scrollWidth; });
+      const lastRight = await page.locator('[data-node="wide-29"]').evaluate(element => element.getBoundingClientRect().right);
+      const viewportRight = await page.locator('#viewport').evaluate(element => element.getBoundingClientRect().left + element.clientWidth);
+      assert.ok(lastRight <= viewportRight - 23, 'The final node must be reachable with its right margin');
+      const before = await page.locator('#viewport').evaluate(element => element.scrollLeft);
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await assertBackground('#161e22');
+      assert.equal(await page.locator('#viewport').evaluate(element => element.scrollLeft), before, 'Theme changes must preserve the scroll position');
+      await page.emulateMedia({ colorScheme: 'light' });
+      await assertBackground('#f6f7f4');
+    } else assert.ok(wideGeometry.width <= wideGeometry.viewportWidth, 'Icicle must retain the available width');
   }
   await page.goto(`${base}/icicle.html?sizing=leaves`);
   await page.waitForSelector('[data-node="structviz"]');
@@ -214,7 +287,7 @@ try {
     }
   }
   assert.deepEqual(errors, [], 'No uncaught browser errors');
-  console.log('Browser checks passed: offline minimal pages, light/dark updates, persistent overrides, validation, URL/embed, races, both 5,000-node renderers, mobile, navigation, README image selection.');
+  console.log('Browser checks passed: offline minimal pages, centered and overflowing layouts, resizing, scroll boundaries, light/dark updates, validation, URL/embed, both 5,000-node renderers, mobile, navigation, README image selection.');
 } finally {
   await browser?.close();
   server.closeAllConnections();

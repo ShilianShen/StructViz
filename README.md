@@ -153,9 +153,13 @@ GitHub Pages or another static HTTP server. No backend is needed.
   created per visible node. Narrow Icicle cells and dense tree levels omit labels;
   native hover information remains available. Very large SVGs can still be slow;
   Canvas/WebGL and virtualization are outside phase one.
-- Icicle uses the viewport width. Tree Diagram adapts its leaf spacing to the
-  available width and scrolls horizontally when the tree is too wide to read at
-  that size. Both renderers scroll vertically for deep trees.
+- The window is the canvas, with 24 px margins (12 px at widths of 600 px or less).
+  Diagrams center on each axis when they fit; an overflowing axis starts at its
+  leading margin and scrolls, without scaling down the text.
+- Icicle uses the available width and a fixed 64 px layer height. Tree Diagram
+  keeps its natural node spacing instead of stretching to fill the window.
+  Resizing repositions the drawing while preserving child order. Labels are
+  included when measuring the space needed by a diagram.
 - Modern browsers with ES2022, SVG, and ResizeObserver are required. Chromium is
   covered by automated integration tests; other browsers need further
   compatibility verification.

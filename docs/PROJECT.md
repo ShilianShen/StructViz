@@ -82,10 +82,13 @@ to 256 edges. These are implementation limits, not portable schema constraints.
   Phase one needs no separate configuration file and does not mix layout settings
   into Data or Theme.
 - Use native scrolling for large trees. Omit crowded labels while retaining full
-  labels, IDs, leaf counts, and weights in native hover information. Tree Diagram
-  adapts spacing to the viewport while retaining horizontal scrolling for wide
-  trees. Virtualization, Canvas, and WebGL are not implemented; do not claim smooth
-  rendering at arbitrary scale.
+  labels, IDs, leaf counts, and weights in native hover information. Icicle uses
+  the available width with fixed 64 px layers; Tree Diagram keeps natural node
+  spacing. Center each axis when the measured drawing fits, including labels.
+  Otherwise start at the leading margin and scroll without shrinking text. Use
+  24 px margins, reduced to 12 px at viewport widths of 600 px or less. Reposition
+  on resize without changing child order. Virtualization, Canvas, and WebGL are
+  not implemented; do not claim smooth rendering at arbitrary scale.
 
 ## Minimal Rendering and Loading
 

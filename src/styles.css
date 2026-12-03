@@ -28,12 +28,16 @@ body {
   display: none !important;
 }
 #viewport {
+  display: flex;
+  flex-direction: column;
   width: 100%;
   height: 100dvh;
   overflow: auto;
 }
 #viewport > svg {
   display: block;
+  flex: none;
+  margin: auto;
 }
 #error {
   position: fixed;
