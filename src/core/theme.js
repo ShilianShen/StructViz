@@ -1,13 +1,18 @@
 import defaults from '../../themes/default.json' with { type: 'json' };
+import dark from '../../themes/dark.json' with { type: 'json' };
 import { validateTheme } from './validation.js';
+import { textColor } from './svg.js';
 
-export function mergeTheme(overrides = {}) {
+export function mergeTheme(overrides = {}, colorScheme = 'light') {
+  if (!['light', 'dark'].includes(colorScheme)) throw new Error('Color scheme must be light or dark.');
   validateTheme(overrides);
+  const mode = colorScheme === 'dark' ? dark : {};
   return {
     ...defaults,
+    ...mode,
     ...overrides,
-    palette: [...(overrides.palette ?? defaults.palette)],
-    tree: { ...defaults.tree, ...overrides.tree },
+    palette: [...(overrides.palette ?? mode.palette ?? defaults.palette)],
+    tree: { ...defaults.tree, ...mode.tree, ...overrides.tree },
   };
 }
 
@@ -15,4 +20,8 @@ export function applyTheme(theme, element = document.documentElement) {
   for (const key of ['background', 'foreground', 'muted', 'surface', 'border', 'fontFamily', 'fontSize']) {
     element.style.setProperty(`--${key}`, `${theme[key]}${key === 'fontSize' ? 'px' : ''}`);
   }
+  const darkBackground = textColor(theme.background) === '#ffffff';
+  element.style.setProperty('color-scheme', darkBackground ? 'dark' : 'light');
+  element.style.setProperty('--error-background', darkBackground ? '#3b2822' : '#fff0e8');
+  element.style.setProperty('--error-foreground', darkBackground ? '#ffc9ad' : '#833d25');
 }

@@ -11,9 +11,12 @@ export function boot(kind) {
   const errorBox = document.getElementById('error');
   const title = kind === 'icicle' ? 'Icicle plot' : 'Tree diagram';
   document.title = `${title} · StructViz`;
+  const darkMode = matchMedia('(prefers-color-scheme: dark)');
+  const colorScheme = () => darkMode.matches ? 'dark' : 'light';
   let options = { sizing: 'weight' };
   let tree = prepareTree(sample);
-  let theme = mergeTheme();
+  let themeOverrides = {};
+  let theme = mergeTheme(themeOverrides, colorScheme());
   const errors = new Map();
   const versions = { data: 0, theme: 0 };
   const controllers = {};
@@ -86,7 +89,9 @@ export function boot(kind) {
       if (version !== versions[target]) return;
       if (target === 'data') tree = prepareTree(value);
       else {
-        theme = mergeTheme(value);
+        const next = mergeTheme(value, colorScheme());
+        themeOverrides = value;
+        theme = next;
         applyTheme(theme);
       }
       setError(target, null);
@@ -122,6 +127,11 @@ export function boot(kind) {
     resizeTimer = setTimeout(render, 100);
   }).observe(viewer);
 
+  darkMode.addEventListener('change', () => {
+    theme = mergeTheme(themeOverrides, colorScheme());
+    applyTheme(theme);
+    render();
+  });
   applyTheme(theme);
   render();
   if (options.data) void load('data', signal => readURL(options.data, location.href, { signal }));

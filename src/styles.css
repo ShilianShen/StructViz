@@ -2,7 +2,18 @@
   --background: #f6f7f4;
   --foreground: #172b29;
   --fontFamily: system-ui;
+  --error-background: #fff0e8;
+  --error-foreground: #833d25;
   color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #161e22;
+    --foreground: #edf3ef;
+    --error-background: #3b2822;
+    --error-foreground: #ffc9ad;
+    color-scheme: dark;
+  }
 }
 * {
   box-sizing: border-box;
@@ -32,8 +43,8 @@ body {
   margin: 0;
   padding: 12px 16px;
   border: 1px solid #d69b7b;
-  background: #fff0e8;
-  color: #833d25;
+  background: var(--error-background);
+  color: var(--error-foreground);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   max-height: 40dvh;

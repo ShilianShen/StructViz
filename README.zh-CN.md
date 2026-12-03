@@ -75,7 +75,9 @@
 }
 ```
 
-每次导入都会与[默认主题](themes/default.json)合并，包括嵌套的 `tree` 属性。新主题会替换上一次自定义覆盖，而不是不断叠加；调色板数组则整体替换默认数组。两个渲染器接受相同的 [Theme Schema](schemas/theme.schema.json)，其中 `tree.linkColor` 和 `tree.linkWidth` 仅供 Tree Diagram 使用。仓库还提供了[深色主题](themes/dark.json)。
+渲染器和导航页默认跟随系统的深色或浅色偏好；系统模式变化时，已打开的渲染器会自动更新，不增加界面控件。每次导入都会与当前模式的默认主题（[浅色](themes/default.json)、[深色](themes/dark.json)）合并，包括嵌套的 `tree` 属性。自定义属性优先生效，并在系统模式变化后继续保留；导入 `{}` 可清除自定义覆盖，恢复自动配色。
+
+新主题会替换上一次自定义覆盖，而不是不断叠加；调色板数组则整体替换默认数组。两个渲染器接受相同的 [Theme Schema](schemas/theme.schema.json)，其中 `tree.linkColor` 和 `tree.linkWidth` 仅供 Tree Diagram 使用。显式加载深色主题后，其颜色在两种系统模式下都会保持。
 
 共享属性包括 `background`、`foreground`、`muted`、`surface`、`border`、`fontFamily`、`fontSize`、`palette`、`borderRadius` 和 `gap`。颜色使用 `#RGB` 或 `#RRGGBB`；字体使用本地通用字体族：`system-ui`、`monospace`、`serif` 或 `sans-serif`。`gap` 控制 Icicle 矩形之间的视觉间隙，`borderRadius` 控制圆角。节点文字颜色根据调色板自动计算，以保证对比度。外部字体、CSS 字符串和未知属性会被拒绝。
 
@@ -131,7 +133,7 @@ npm run test:browser               # 构建并执行浏览器集成测试
 PLAYWRIGHT_CHANNEL=chrome npm run test:browser
 ```
 
-浏览器测试覆盖两个渲染器作为独立离线 `file://` 页面打开，检查页面中没有应用控件，并验证拖拽、粘贴、Shift 拖入主题、不安全文本、校验失败、HTTP URL 加载、`embed` 兼容性、过期请求处理、5,000 节点 SVG 渲染、移动端尺寸和导航。测试仅为 HTTP 场景启动临时本机回环服务器。将 `STRUCTVIZ_SCREENSHOT_DIR` 设置为已存在的目录，可保存桌面和手机截图。
+浏览器测试覆盖两个渲染器作为独立离线 `file://` 页面打开，检查页面中没有应用控件，并验证拖拽、粘贴、Shift 拖入主题、不安全文本、校验失败、HTTP URL 加载、`embed` 兼容性、过期请求处理、5,000 节点 SVG 渲染、移动端尺寸和导航；同时验证深浅模式实时切换、自定义覆盖保留，以及两份 README 的图片选择。测试仅为 HTTP 场景启动临时本机回环服务器。将 `STRUCTVIZ_SCREENSHOT_DIR` 设置为已存在的目录，可保存截图。
 
 开发依赖保持精简：[Ajv](https://ajv.js.org/) 校验共享 Schema，[esbuild](https://esbuild.github.io/) 打包各个渲染器，[Playwright](https://playwright.dev/) 驱动浏览器验证。核心测试使用 Node 内置测试运行器。最终用户不需要安装依赖，项目也不使用前端框架。
 
@@ -160,7 +162,12 @@ dist/                  生成的发布文件与 GitHub Pages 内容
 
 ## 仓库结构
 
-![Git 追踪文件的 Icicle 图](docs/assets/repository-icicle.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/repository-icicle-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/repository-icicle.svg">
+  <img alt="Git 追踪文件的 Icicle 图" src="docs/assets/repository-icicle.svg">
+</picture>
 
 基于 `git ls-files` 生成的快照，宽度按文件数量计算，而非文件大小。
+图片会根据查看时的主题选择深色或浅色配色。
 [Tree JSON](examples/repository-tree.json) · 使用 `npm run docs:repo` 重新生成。

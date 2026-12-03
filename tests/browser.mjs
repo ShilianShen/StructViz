@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
-import { readFile, mkdtemp, cp, rm } from 'node:fs/promises';
+import { readFile, writeFile, mkdtemp, cp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -28,7 +28,7 @@ const base = `http://127.0.0.1:${server.address().port}`;
 let browser;
 try {
   browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
-  const context = await browser.newContext();
+  const context = await browser.newContext({ colorScheme: 'light' });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -60,6 +60,10 @@ try {
     assert.equal(await page.locator('#viewport > svg').count(), 1);
   }
 
+  async function assertBackground(color) {
+    await page.waitForFunction(expected => document.querySelector('#viewport > svg > rect')?.getAttribute('fill') === expected, color);
+  }
+
   const minimal = JSON.parse(await readFile(path.join(root, 'examples/minimal-tree.json'), 'utf8'));
   for (const kind of ['icicle', 'tree']) {
     await context.setOffline(true);
@@ -67,6 +71,29 @@ try {
     await page.waitForSelector('svg [data-node="structviz"]');
     assert.equal(await page.locator('svg [data-node]').count(), 13);
     await assertMinimalPage();
+    await assertBackground('#f6f7f4');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await assertBackground('#161e22');
+    assert.equal(await page.locator('[data-node="structviz"] [data-shape]').getAttribute('fill'), '#387c70');
+    assert.equal(await page.evaluate(() => document.documentElement.style.colorScheme), 'dark');
+    await drop({ palette: ['#abc'], tree: { linkWidth: 3 } }, true);
+    await page.emulateMedia({ colorScheme: 'light' });
+    await assertBackground('#f6f7f4');
+    assert.equal(await page.locator('[data-node="structviz"] [data-shape]').getAttribute('fill'), '#abc');
+    if (kind === 'tree') {
+      assert.equal(await page.locator('svg path').first().getAttribute('stroke'), '#9aafa7');
+      assert.equal(await page.locator('svg path').first().getAttribute('stroke-width'), '3');
+    }
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await assertBackground('#161e22');
+    assert.equal(await page.locator('[data-node="structviz"] [data-shape]').getAttribute('fill'), '#abc');
+    if (kind === 'tree') assert.equal(await page.locator('svg path').first().getAttribute('stroke'), '#77948b');
+    await drop({ background: '#121212', foreground: '#fafafa' }, true);
+    await page.emulateMedia({ colorScheme: 'light' });
+    await assertBackground('#121212');
+    assert.equal(await page.evaluate(() => document.documentElement.style.colorScheme), 'dark');
+    await drop({}, true);
+    await assertBackground('#f6f7f4');
     await drop(minimal);
     await page.waitForSelector('svg [data-node="root"]');
     assert.equal(await page.locator('svg [data-node]').count(), 6);
@@ -82,6 +109,12 @@ try {
     await page.waitForSelector('#error:not([hidden])');
     assert.match(await page.locator('#error').textContent(), /not valid JSON/);
     assert.equal(await page.locator('svg [data-node]').count(), 6);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await assertBackground('#161e22');
+    assert.match(await page.locator('#error').textContent(), /not valid JSON/);
+    assert.equal(await page.locator('#error').evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(59, 40, 34)');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await assertBackground('#f6f7f4');
     await paste({ id: 'bad', children: [{ id: 'bad' }] });
     assert.match(await page.locator('#error').textContent(), /Duplicate/);
     await drop({ background: '#161e22' }, true);
@@ -135,11 +168,16 @@ try {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.waitForTimeout(150);
     if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-${kind}.png`) });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await assertBackground('#161e22');
+    if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-${kind}-dark.png`) });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(150);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Scrolling must stay inside the diagram');
     await assertMinimalPage();
-    if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-${kind}-mobile.png`) });
+    if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-${kind}-dark-mobile.png`) });
+    await page.emulateMedia({ colorScheme: 'light' });
+    await assertBackground('#f6f7f4');
   }
   await page.goto(`${base}/icicle.html?sizing=leaves`);
   await page.waitForSelector('[data-node="structviz"]');
@@ -147,10 +185,36 @@ try {
   assert.ok(Math.abs(boxes[0] - boxes[1]) < 0.001, 'Leaf-count sizing must ignore explicit weights');
   await page.goto(`${base}/index.html`);
   assert.equal(await page.locator('nav a').count(), 2);
+  for (const scheme of ['dark', 'light']) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.waitForFunction(expected => getComputedStyle(document.body).backgroundColor === expected,
+      scheme === 'dark' ? 'rgb(22, 30, 34)' : 'rgb(246, 247, 244)');
+  }
   await page.locator('a[href="tree.html"]').click();
   await page.waitForSelector('[data-node="structviz"]');
+
+  for (const readme of ['README.md', 'README.zh-CN.md']) {
+    const source = await readFile(path.join(root, readme), 'utf8');
+    const picture = source.match(/<picture>[\s\S]*?<\/picture>/)?.[0];
+    assert.ok(picture, 'README must provide themed image sources');
+    const preview = path.join(isolated, `${readme}.html`);
+    await writeFile(preview, `<!doctype html><html><head><base href="${pathToFileURL(root + path.sep).href}"><style>body{margin:0}img{display:block;width:100%}</style></head><body>${picture}</body></html>`);
+    await page.goto(pathToFileURL(preview).href);
+    for (const scheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme: scheme });
+      const filename = scheme === 'dark' ? 'repository-icicle-dark.svg' : 'repository-icicle.svg';
+      await page.waitForFunction(expected => {
+        const image = document.querySelector('picture img');
+        return image.currentSrc.endsWith(expected) && image.complete && image.naturalWidth > 0;
+      }, filename);
+      if (process.env.STRUCTVIZ_SCREENSHOT_DIR && readme === 'README.md') {
+        await page.setViewportSize({ width: 1200, height: 430 });
+        await page.locator('picture img').screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-repository-${scheme}.png`) });
+      }
+    }
+  }
   assert.deepEqual(errors, [], 'No uncaught browser errors');
-  console.log('Browser checks passed: minimal pages, isolated offline files, drop/paste, Shift-drop themes, validation, URL/embed, races, both 5,000-node renderers, mobile, navigation.');
+  console.log('Browser checks passed: offline minimal pages, light/dark updates, persistent overrides, validation, URL/embed, races, both 5,000-node renderers, mobile, navigation, README image selection.');
 } finally {
   await browser?.close();
   server.closeAllConnections();

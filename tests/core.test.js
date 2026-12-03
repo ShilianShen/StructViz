@@ -4,7 +4,7 @@ import Ajv from 'ajv';
 import { readFile as fsReadFile } from 'node:fs/promises';
 import { validateTree, validateTheme, LIMITS } from '../src/core/validation.js';
 import { prepareTree } from '../src/core/tree.js';
-import { mergeTheme } from '../src/core/theme.js';
+import { mergeTheme, applyTheme } from '../src/core/theme.js';
 import { parseJSON, parseOptions, resolveURL, readFile, readURL } from '../src/core/load.js';
 import { layoutIcicle } from '../src/renderers/icicle/layout.js';
 import { layoutTree } from '../src/renderers/tree/layout.js';
@@ -128,6 +128,34 @@ test('themes reject layout keys, unsafe CSS, typos, and prototype keys', () => {
     JSON.parse('{"__proto__":{"polluted":true}}')]) {
     assert.throws(() => validateTheme(theme), /Invalid theme/);
   }
+});
+
+test('light and dark defaults merge partial overrides independently', () => {
+  assert.equal(mergeTheme({}, 'light').background, '#f6f7f4');
+  assert.equal(mergeTheme({}, 'dark').background, '#161e22');
+  const overrides = { palette: ['#abc'], tree: { linkWidth: 3 } };
+  const light = mergeTheme(overrides, 'light');
+  const dark = mergeTheme(overrides, 'dark');
+  assert.deepEqual(light.palette, dark.palette);
+  assert.notEqual(light.tree.linkColor, dark.tree.linkColor);
+  assert.equal(dark.tree.linkWidth, 3);
+  assert.equal(dark.fontSize, light.fontSize);
+  assert.equal(mergeTheme({ background: '#fff' }, 'dark').background, '#fff');
+  dark.palette.push('#123');
+  assert.deepEqual(overrides.palette, ['#abc']);
+  assert.throws(() => mergeTheme({}, 'invalid'), /Color scheme/);
+});
+
+test('native controls and error colors follow the resolved theme background', () => {
+  const properties = new Map();
+  const element = { style: { setProperty: (key, value) => properties.set(key, value) } };
+  applyTheme(mergeTheme({}, 'dark'), element);
+  assert.equal(properties.get('color-scheme'), 'dark');
+  assert.equal(properties.get('--error-background'), '#3b2822');
+  applyTheme(mergeTheme({ background: '#fff' }, 'dark'), element);
+  assert.equal(properties.get('color-scheme'), 'light');
+  assert.equal(properties.get('--error-background'), '#fff0e8');
+  assert.equal(properties.get('--background'), '#fff');
 });
 
 test('JSON parsing, file limits, and URL options give actionable errors', async () => {

@@ -45,6 +45,22 @@
       },
       "children": [
         {
+          "id": "docs/assets",
+          "label": "assets",
+          "attributes": {
+            "kind": "directory"
+          },
+          "children": [
+            {
+              "id": "docs/assets/repository-icicle.svg",
+              "label": "repository-icicle.svg",
+              "attributes": {
+                "kind": "file"
+              }
+            }
+          ]
+        },
+        {
           "id": "docs/PROJECT.md",
           "label": "PROJECT.md",
           "attributes": {
@@ -63,6 +79,13 @@
         {
           "id": "examples/minimal-tree.json",
           "label": "minimal-tree.json",
+          "attributes": {
+            "kind": "file"
+          }
+        },
+        {
+          "id": "examples/repository-tree.json",
+          "label": "repository-tree.json",
           "attributes": {
             "kind": "file"
           }
@@ -109,6 +132,13 @@
         {
           "id": "scripts/build.mjs",
           "label": "build.mjs",
+          "attributes": {
+            "kind": "file"
+          }
+        },
+        {
+          "id": "scripts/repository-icicle.mjs",
+          "label": "repository-icicle.mjs",
           "attributes": {
             "kind": "file"
           }

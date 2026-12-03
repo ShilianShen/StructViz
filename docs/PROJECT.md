@@ -72,6 +72,12 @@ to 256 edges. These are implementation limits, not portable schema constraints.
 - Colors, fonts, borders, gaps, and corner radii belong in Theme. Themes do not
   change nodes, order, or weights.
 - `tree.linkColor` and `tree.linkWidth` are renderer-specific visual properties.
+- Renderers and navigation follow the system color scheme. Open renderers react
+  to preference changes. Custom theme properties override the current mode's
+  defaults and persist across mode changes; importing an empty theme restores
+  automatic colors. No theme switching controls are added.
+- README repository icicles use light and dark SVGs selected by a `picture`
+  element. Both images share the same tree and geometry; only colors differ.
 - Area calculation mode is a renderer setting exposed through URL parameters.
   Phase one needs no separate configuration file and does not mix layout settings
   into Data or Theme.

@@ -99,11 +99,16 @@ layout algorithm. For example:
 }
 ```
 
-Each import merges with [the default](themes/default.json), including nested `tree`
-properties. It replaces the previous override rather than accumulating overrides.
-Palettes replace the default array. Both renderers accept the same
+Renderers and navigation follow the system's light or dark preference automatically.
+An open renderer updates when that preference changes, without adding any controls.
+Each import merges with the active mode's defaults ([light](themes/default.json),
+[dark](themes/dark.json)), including nested `tree` properties. Custom properties
+take precedence and remain applied when the system mode changes. Importing `{}`
+removes custom overrides and restores automatic colors. Each import replaces the
+previous override rather than accumulating overrides. Palettes replace the default
+array. Both renderers accept the same
 [Theme Schema](schemas/theme.schema.json); only Tree Diagram uses `tree.linkColor`
-and `tree.linkWidth`. [A dark theme](themes/dark.json) is included.
+and `tree.linkWidth`. Loading the dark theme explicitly keeps its colors in either mode.
 
 Shared properties are `background`, `foreground`, `muted`, `surface`, `border`,
 `fontFamily`, `fontSize`, `palette`, `borderRadius`, and `gap`. Colors use `#RGB` or
@@ -186,9 +191,10 @@ PLAYWRIGHT_CHANNEL=chrome npm run test:browser
 Browser tests exercise both renderers opened alone as offline `file://` pages,
 verify that no application controls remain, and cover drop, paste, Shift-drop
 themes, unsafe text, validation failures, HTTP URL loading, compatibility with
-`embed`, stale-request handling, 5,000-node SVG rendering, mobile sizing, and navigation. They start a temporary
-loopback server only for HTTP tests. Set `STRUCTVIZ_SCREENSHOT_DIR` to an existing
-directory to save desktop and mobile screenshots.
+`embed`, stale-request handling, 5,000-node SVG rendering, mobile sizing, and navigation.
+They also verify live light/dark changes, persistent custom overrides, and both
+README image sources. They start a temporary loopback server only for HTTP tests.
+Set `STRUCTVIZ_SCREENSHOT_DIR` to an existing directory to save screenshots.
 
 Development dependencies are deliberately small: [Ajv](https://ajv.js.org/) validates
 the shared schemas, [esbuild](https://esbuild.github.io/) bundles each renderer,
@@ -228,7 +234,12 @@ renderer and in `dist/THIRD_PARTY_NOTICES.txt`.
 
 ## Repository structure
 
-![Icicle of Git-tracked repository files](docs/assets/repository-icicle.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/repository-icicle-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/repository-icicle.svg">
+  <img alt="Icicle of Git-tracked repository files" src="docs/assets/repository-icicle.svg">
+</picture>
 
 A snapshot of `git ls-files`: widths count files, not bytes.
+The image selects light or dark colors to match the viewing theme.
 [Tree JSON](examples/repository-tree.json) · Regenerate with `npm run docs:repo`.
