@@ -1,26 +1,44 @@
-# AI 协作约定
+# AI Collaboration Guidelines
 
-本文件适用于整个仓库；子目录如有更具体的 `AGENTS.md`，优先遵循对应目录的规则。
+These instructions apply to the entire repository. More specific `AGENTS.md`
+instructions in a subdirectory take precedence within that directory.
 
-## 沟通与依据
+## Communication and Sources of Truth
 
-- 默认使用中文交流。代码命名保持一致，优先遵循已有代码风格。
-- 修改前阅读相关文件和 Git 差异，保留用户已有的工作。
-- 以用户当前要求和仓库实际内容为依据，不把推测写成已确认的需求。
-- 项目目标、范围与技术决策记录在 `docs/PROJECT.md`；运行与验证命令记录在 `README.md`。
+- Communicate in Chinese by default. Keep code naming consistent and follow the
+  existing code style.
+- Read relevant files and Git diffs before making changes. Preserve existing user
+  work.
+- Use the user's current request and the actual repository contents as the basis
+  for decisions. Do not present assumptions as confirmed requirements.
+- Record project goals, scope, and technical decisions in `docs/PROJECT.md`.
+  Record run and verification commands in `README.md`.
+- Keep `README.md` in English and provide its Chinese translation in
+  `README.zh-CN.md`. Use English in all other project files.
 
-## 开发方式
+## Development
 
-- 围绕当前任务做小范围、可检查的改动，避免无关重构。
-- 优先使用现有依赖和项目约定；新增依赖时说明用途。
-- 不擅自选择尚未确定的技术栈，不为未提出的需求搭建复杂架构。
-- 行为变化时同步更新相关说明；对外部输入做必要校验，避免泄露敏感信息。
-- 不提交密钥、访问令牌、真实凭据或私人数据。需要环境变量时提供不含真实值的 `.env.example`。
-- 未经用户要求，不创建提交、推送、强制覆盖历史或删除用户文件。
+- Make small, reviewable changes focused on the current task. Avoid unrelated
+  refactoring.
+- Prefer existing dependencies and project conventions. Explain the purpose of
+  any new dependency.
+- Do not choose an undecided technology stack without authorization or build
+  complex architecture for requirements that have not been requested.
+- Update relevant documentation when behavior changes. Validate external input
+  as needed and avoid exposing sensitive information.
+- Do not commit secrets, access tokens, real credentials, or private data. When
+  environment variables are needed, provide an `.env.example` without real values.
+- Do not create commits, push, force-overwrite history, or delete user files unless
+  requested by the user.
 
-## 验证与交付
+## Verification and Delivery
 
-- 按改动风险运行相关测试、静态检查或手动验证；行为修复应有能够复现问题的验证。
-- 有界面改动时，在条件允许的情况下检查实际渲染和交互。
-- 缺少运行条件或检查未通过时，如实说明，不声称验证成功。
-- 交付时简要说明改动、验证结果和仍未解决的问题。
+- Run relevant tests, static checks, or manual verification according to the risk
+  of the change. Behavior fixes should include verification that reproduces the
+  original issue.
+- When changing the interface, inspect actual rendering and interactions whenever
+  the environment permits.
+- Report missing runtime requirements or failed checks accurately. Do not claim
+  verification succeeded when it did not.
+- Briefly describe the changes, verification results, and remaining issues when
+  delivering the work.

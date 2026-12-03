@@ -1,5 +1,7 @@
 # StructViz
 
+English | [Chinese](README.zh-CN.md)
+
 **One structure. Many perspectives.**
 
 A small, open-source toolkit for declarative structure visualization. Give it JSON;
