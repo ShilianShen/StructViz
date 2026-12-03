@@ -157,3 +157,10 @@ dist/                  生成的发布文件与 GitHub Pages 内容
 ## 许可证
 
 [MIT](LICENSE)。打包依赖的许可声明保留在每个渲染器内部，以及 `dist/THIRD_PARTY_NOTICES.txt` 中。
+
+## 仓库结构
+
+![Git 追踪文件的 Icicle 图](docs/assets/repository-icicle.svg)
+
+基于 `git ls-files` 生成的快照，宽度按文件数量计算，而非文件大小。
+[Tree JSON](examples/repository-tree.json) · 使用 `npm run docs:repo` 重新生成。

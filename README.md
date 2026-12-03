@@ -225,3 +225,10 @@ Each renderer also works when downloaded from the published site and opened alon
 
 [MIT](LICENSE). Bundled dependencies retain their license notices inside each
 renderer and in `dist/THIRD_PARTY_NOTICES.txt`.
+
+## Repository structure
+
+![Icicle of Git-tracked repository files](docs/assets/repository-icicle.svg)
+
+A snapshot of `git ls-files`: widths count files, not bytes.
+[Tree JSON](examples/repository-tree.json) · Regenerate with `npm run docs:repo`.
