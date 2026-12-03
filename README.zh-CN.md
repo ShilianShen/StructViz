@@ -19,14 +19,14 @@
 
 从 GitHub Actions 的 `structviz-standalone` 构建产物中下载发布文件，或按照下方开发命令在本地构建。解压后打开 `dist/index.html`。也可以**只复制 `icicle.html` 或 `tree.html`** 到任意目录并直接打开。内置示例和默认主题均可离线使用。
 
-1. 点击 **Open data** 选择本地 JSON 文件，或将文件拖入页面。
-2. 也可以选择 **Paste / URL**，粘贴 JSON 文本或加载 JSON URL。
-3. 按需选择 **Open theme** 加载主题；主题可以只覆盖部分默认属性。
-4. 选择节点查看详情；悬停可查看标签、ID、叶节点数量和权重。
-5. 双击分支，或点击 **Focus this branch**，聚焦查看其子树。
-6. 使用 **All nodes** 返回整棵树，按标签或精确 ID 搜索，或导出 SVG / PNG。
+渲染器页面只显示图形，不包含工具栏、侧栏、表单或节点选择控件。导航页也只保留简短的渲染器链接列表。
 
-**Drop as** 控件明确指定拖入的文件是 Data 还是 Theme，不根据文件名判断用途。输入无效时会显示错误，并保留上一次有效的图形。使用键盘时，可通过 Tab 进入当前选中的 SVG 节点，再用方向键、Home 和 End 在可见节点间移动，使用 Enter 或空格选择节点。
+- 将本地 JSON 数据文件直接拖入图形页面，或使用 Ctrl+V / Cmd+V 直接粘贴 JSON。
+- 按住 **Shift** 拖入 JSON 文件，将其作为主题加载；拖入内容为 `{}` 的主题文件可恢复默认主题。不根据文件名判断用途。
+- 通过 HTTP(S) 托管 HTML 时，可以使用下文的 `data` 和可选 `theme` URL 参数。
+- 悬停可查看节点标签、ID、叶节点数量和权重；较大的图形可直接滚动查看。
+
+输入无效时会显示错误，并保留上一次有效的图形。文件选择器、导入对话框、搜索、分支聚焦、缩放控件和导出按钮暂缓提供。
 
 本地文件内容仅在浏览器内处理。应用不包含数据分析追踪，也不会自动请求远程资源。URL 加载只请求你提供的 JSON URL，不发送 Cookie 或 referrer，并要求远程服务器允许 CORS 跨域访问。
 
@@ -53,9 +53,9 @@
 | `weight` | 可选的有限、非负**叶节点**权重，默认值为 1。 |
 | `attributes` | 可选对象，用于存放领域相关的逻辑元数据。 |
 
-内部节点不能声明 `weight`，其面积由后代叶节点的权重之和决定。整棵树的总权重必须为正且有限。Icicle 默认采用 **Leaf weight** 宽度模式；**Leaf count** 模式忽略权重，将每个叶节点按一个单位计算。权重为零的叶节点在加权模式中没有宽度，可切换到 Leaf count 查看。Tree Diagram 显示所有节点，按拓扑位置而非权重安排间距。两个渲染器均保留 `children` 的原始顺序。
+内部节点不能声明 `weight`，其面积由后代叶节点的权重之和决定。整棵树的总权重必须为正且有限。Icicle 默认按叶节点权重计算宽度；`sizing=leaves` 模式忽略权重，将每个叶节点按一个单位计算。权重为零的叶节点在加权模式中没有宽度，可通过 `sizing=leaves` 查看。Tree Diagram 显示所有节点，按拓扑位置而非权重安排间距。两个渲染器均保留 `children` 的原始顺序。
 
-数据中不应包含颜色、坐标、字体、方向等表现层属性。未知的节点属性会被拒绝。领域相关的值应放在 `attributes` 中；它们仅以 JSON 展示，不会被解释为样式或标记语言。
+数据中不应包含颜色、坐标、字体、方向等表现层属性。未知的节点属性会被拒绝。领域相关的值应放在 `attributes` 中；它们作为元数据保留，不会被解释为样式或标记语言。
 
 可移植的 [Tree JSON Schema](schemas/tree.schema.json) 使用 JSON Schema draft-07。运行时还会检查全树 ID 唯一性、资源限额和汇总权重，这些条件无法仅靠该 Schema 表达。运行时的节点校验规则来自同一份 Schema，并以迭代方式遍历树。
 
@@ -79,7 +79,7 @@
 
 共享属性包括 `background`、`foreground`、`muted`、`surface`、`border`、`fontFamily`、`fontSize`、`palette`、`borderRadius` 和 `gap`。颜色使用 `#RGB` 或 `#RRGGBB`；字体使用本地通用字体族：`system-ui`、`monospace`、`serif` 或 `sans-serif`。`gap` 控制 Icicle 矩形之间的视觉间隙，`borderRadius` 控制圆角。节点文字颜色根据调色板自动计算，以保证对比度。外部字体、CSS 字符串和未知属性会被拒绝。
 
-布局与交互设置通过渲染器控件或 URL 参数控制，与数据和主题分离。第一阶段不引入配置文件。
+布局设置通过 URL 参数控制，与数据和主题分离。第一阶段不引入配置文件或交互式配置控件。
 
 ## URL 加载与嵌入
 
@@ -93,20 +93,19 @@ icicle.html?data=examples/tree.json&embed=true&sizing=leaves
 | --- | --- |
 | `data` | 相对或绝对 HTTP(S) JSON URL。 |
 | `theme` | 可选的相对或绝对 HTTP(S) 主题 URL。 |
-| `embed` | `true` 隐藏应用控件；默认 `false`。错误提示仍然可见。 |
+| `embed` | 为兼容现有链接继续接受此参数；所有渲染器页面默认只显示图形，错误提示仍然可见。 |
 | `sizing` | Icicle：`weight`（默认）或 `leaves`。Tree Diagram 接受该参数但不使用它。 |
 
-参数值包含 `&`、`#` 等保留字符时，需要进行 URL 编码。相对 URL 以 HTML 的 URL 为基准解析。切换渲染器时会保留 URL 参数，但不会传递已导入的本地文件或临时界面状态。
+参数值包含 `&`、`#` 等保留字符时，需要进行 URL 编码。相对 URL 以 HTML 的 URL 为基准解析。每个渲染器独立加载数据，导航到另一个渲染器时不会传递已导入的本地文件。
 
-浏览器**不允许任意访问本地文件系统**。在 `file://` 页面中，`data=tree.json` 这样的相对路径无法读取另一个本地文件，请改用文件选择器、拖拽或粘贴。从 `file://` 页面加载 HTTP(S) URL，也需要服务器允许该来源的 CORS 访问。需要同源示例或 iframe 嵌入时，可将 `dist/` 部署到 GitHub Pages 或其他静态 HTTP 服务器，无须后端。
+浏览器**不允许任意访问本地文件系统**。在 `file://` 页面中，`data=tree.json` 这样的相对路径无法读取另一个本地文件，请改用拖拽或粘贴。从 `file://` 页面加载 HTTP(S) URL，也需要服务器允许该来源的 CORS 访问。需要同源示例或 iframe 嵌入时，可将 `dist/` 部署到 GitHub Pages 或其他静态 HTTP 服务器，无须后端。
 
-## 限制与导出
+## 渲染限制
 
 - 每个 JSON 输入最大 **10 MiB**；每棵树最多 **20,000 个节点**，根到叶的深度最多 **256 条边**。这些是当前实现的操作限额，不是 Schema 限制。
-- 校验、权重汇总和布局采用迭代遍历，为每个可见节点创建 SVG 元素。过窄的 Icicle 单元格和密集树层会省略标签，但仍可选择节点、查看悬停提示、搜索和聚焦分支。大型 SVG 仍可能较慢；Canvas、WebGL 和虚拟化不属于第一阶段范围。
-- 缩放会改变可滚动绘图区的大小。**Fit** 将 Tree Diagram 缩放到可用宽度；对于很宽的树，聚焦分支通常更便于阅读。
-- 导出包含**当前聚焦的分支**，并保留明确的背景、文字样式和主题颜色。SVG 保持矢量格式；PNG 自动限制为最多 1,600 万像素、单边最多 8,192 像素，超出时会缩小。
-- 需要支持 ES2022、SVG、原生对话框和 ResizeObserver 的现代浏览器。自动化集成测试覆盖 Chromium；其他浏览器仍需进一步验证兼容性。
+- 校验、权重汇总和布局采用迭代遍历，为每个可见节点创建 SVG 元素。过窄的 Icicle 单元格和密集树层会省略标签，但保留浏览器原生悬停提示。大型 SVG 仍可能较慢；Canvas、WebGL 和虚拟化不属于第一阶段范围。
+- Icicle 使用视口宽度。Tree Diagram 根据可用宽度调整叶节点间距；树过宽时可以横向滚动，以保留可读尺寸。两者均可通过纵向滚动查看较深的树。
+- 需要支持 ES2022、SVG 和 ResizeObserver 的现代浏览器。自动化集成测试覆盖 Chromium；其他浏览器仍需进一步验证兼容性。
 
 ## 开发
 
@@ -132,14 +131,14 @@ npm run test:browser               # 构建并执行浏览器集成测试
 PLAYWRIGHT_CHANNEL=chrome npm run test:browser
 ```
 
-浏览器测试覆盖两个渲染器作为离线 `file://` 页面打开、本地导入、粘贴、拖拽、不安全文本、校验失败、主题、分支聚焦、键盘导航、SVG/PNG 下载、HTTP URL 加载、嵌入模式、过期请求处理、5,000 节点 SVG 渲染、移动端尺寸和导航。测试仅为 HTTP 场景启动临时本机回环服务器。将 `STRUCTVIZ_SCREENSHOT_DIR` 设置为已存在的目录，可保存桌面和手机截图。
+浏览器测试覆盖两个渲染器作为独立离线 `file://` 页面打开，检查页面中没有应用控件，并验证拖拽、粘贴、Shift 拖入主题、不安全文本、校验失败、HTTP URL 加载、`embed` 兼容性、过期请求处理、5,000 节点 SVG 渲染、移动端尺寸和导航。测试仅为 HTTP 场景启动临时本机回环服务器。将 `STRUCTVIZ_SCREENSHOT_DIR` 设置为已存在的目录，可保存桌面和手机截图。
 
 开发依赖保持精简：[Ajv](https://ajv.js.org/) 校验共享 Schema，[esbuild](https://esbuild.github.io/) 打包各个渲染器，[Playwright](https://playwright.dev/) 驱动浏览器验证。核心测试使用 Node 内置测试运行器。最终用户不需要安装依赖，项目也不使用前端框架。
 
 ```text
-src/core/              共享加载、校验、主题、界面、SVG 与导出模块
+src/core/              共享加载、校验、主题、SVG 与导出辅助模块
 src/renderers/         渲染器入口与纯布局函数
-src/shell.html         共享渲染器界面
+src/shell.html         极简图形页面
 src/index.html         导航页面
 schemas/               可移植的 JSON Schema 协议
 themes/                默认主题与示例主题

@@ -28,123 +28,129 @@ const base = `http://127.0.0.1:${server.address().port}`;
 let browser;
 try {
   browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
-  const context = await browser.newContext({ acceptDownloads: true });
+  const context = await browser.newContext();
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => {
     if (message.type() === 'error' && /<svg>|<rect>|<path>|<circle>/.test(message.text())) errors.push(message.text());
   });
-  const fileRequests = [];
-  page.on('request', request => { if (/^https?:/.test(request.url())) fileRequests.push(request.url()); });
-  async function paste(value, target = 'data') {
-    await page.locator('#paste-open').click();
-    await page.locator('#import-target').selectOption(target);
-    await page.locator('#json-text').fill(JSON.stringify(value));
-    await page.locator('#paste-load').click();
+  const requests = [];
+  page.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
+
+  async function paste(value) {
+    await page.evaluate(text => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData('text/plain', text);
+      document.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+    }, typeof value === 'string' ? value : JSON.stringify(value));
   }
+
+  async function drop(value, theme = false) {
+    await page.evaluate(({ json, theme }) => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([json], 'input.json', { type: 'application/json' }));
+      document.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer, shiftKey: theme }));
+    }, { json: JSON.stringify(value), theme });
+  }
+
+  async function assertMinimalPage() {
+    assert.equal(await page.locator('button, input, select, textarea, aside, header, footer, dialog, [role="button"], [tabindex]').count(), 0);
+    assert.equal(await page.locator('body > *:not(main):not(script):not(#error)').count(), 0);
+    assert.equal(await page.locator('#viewport > svg').count(), 1);
+  }
+
   const minimal = JSON.parse(await readFile(path.join(root, 'examples/minimal-tree.json'), 'utf8'));
   for (const kind of ['icicle', 'tree']) {
     await context.setOffline(true);
     await page.goto(pathToFileURL(path.join(isolated, `${kind}.html`)).href);
     await page.waitForSelector('svg [data-node="structviz"]');
     assert.equal(await page.locator('svg [data-node]').count(), 13);
-    await page.locator('#data-file').setInputFiles(path.join(root, 'examples/minimal-tree.json'));
+    await assertMinimalPage();
+    await drop(minimal);
     await page.waitForSelector('svg [data-node="root"]');
     assert.equal(await page.locator('svg [data-node]').count(), 6);
-    await page.locator('[data-node="A"]').click();
-    assert.equal(await page.locator('#detail-id').textContent(), 'A');
-    await page.locator('#focus-node').click();
-    assert.equal(await page.locator('svg [data-node]').count(), 3);
-    await page.locator('#reset-focus').click();
-    await page.locator('[data-node="root"]').focus();
-    await page.keyboard.press('ArrowRight');
-    assert.equal(await page.locator('#detail-id').textContent(), 'A');
+    assert.match(await page.locator('[data-node="A"] title').textContent(), /ID: A.*Leaves: 2/s);
+    const beforeClick = await page.locator('#viewport').innerHTML();
+    await page.locator('[data-node="A"] [data-shape]').dblclick();
+    assert.equal(await page.locator('#viewport').innerHTML(), beforeClick, 'Nodes must not select or focus subtrees');
     await paste({ id: '<script>alert(1)</script>', label: '<img src=x onerror=alert(1)>' });
-    assert.equal(await page.locator('#detail-label').textContent(), '<img src=x onerror=alert(1)>');
-    assert.equal(await page.locator('#viewport img, #detail-label img').count(), 0);
+    assert.match(await page.locator('svg title').textContent(), /<img src=x onerror=alert\(1\)>/);
+    assert.equal(await page.locator('#viewport img').count(), 0);
     await paste(minimal);
-    await paste({ id: 'bad', children: [{ id: 'bad' }] });
-    assert.match(await page.locator('#import-error').textContent(), /Duplicate/);
+    await paste('{');
+    await page.waitForSelector('#error:not([hidden])');
+    assert.match(await page.locator('#error').textContent(), /not valid JSON/);
     assert.equal(await page.locator('svg [data-node]').count(), 6);
-    await page.locator('#paste-close').click();
-    await page.locator('#theme-file').setInputFiles(path.join(root, 'themes/dark.json'));
+    await paste({ id: 'bad', children: [{ id: 'bad' }] });
+    assert.match(await page.locator('#error').textContent(), /Duplicate/);
+    await drop({ background: '#161e22' }, true);
     await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--background') === '#161e22');
     assert.equal(await page.locator('svg>rect').getAttribute('fill'), '#161e22');
-    for (const format of ['svg', 'png']) {
-      const downloadPromise = page.waitForEvent('download');
-      await page.locator(`#export-${format}`).click();
-      const download = await downloadPromise;
-      assert.equal(await download.failure(), null);
-      const bytes = await readFile(await download.path());
-      if (format === 'svg') assert.match(bytes.toString(), /xmlns="http:\/\/www.w3.org\/2000\/svg"/);
-      else assert.equal(bytes.subarray(1, 4).toString(), 'PNG');
-    }
-    await page.locator('#reset-theme').click();
-    // Drop uses the same local loading path, independently of file naming conventions.
-    await page.evaluate(json => {
-      const transfer = new DataTransfer();
-      transfer.items.add(new File([json], 'dropped.json', { type: 'application/json' }));
-      document.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer }));
-    }, '{"id":"dropped"}');
-    await page.waitForSelector('svg [data-node="dropped"]');
-    assert.equal(fileRequests.length, 0, 'Standalone renderer must make no HTTP requests');
+    assert.match(await page.locator('#error').textContent(), /Duplicate/, 'A theme must not clear a data error');
+    await drop(minimal);
+    assert.equal(await page.locator('#error').isVisible(), false);
+    await drop({ background: 'invalid' }, true);
+    assert.match(await page.locator('#error').textContent(), /Invalid theme/);
+    assert.equal(await page.locator('svg>rect').getAttribute('fill'), '#161e22');
+    await drop({}, true);
+    assert.equal(await page.locator('#error').isVisible(), false);
+    assert.equal(requests.length, 0, 'Standalone renderer must make no HTTP requests');
+    await assertMinimalPage();
   }
+
   await context.setOffline(false);
-  await page.goto(`${base}/icicle.html?data=examples/minimal-tree.json&theme=themes/dark.json&embed=true`);
-  await page.waitForSelector('[data-node="root"]');
-  await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--background') === '#161e22');
-  assert.equal(await page.locator('.topbar').isVisible(), false);
-  assert.equal(await page.locator('#error').isVisible(), false);
-  await page.goto(`${base}/tree.html?data=missing.json&theme=themes/dark.json&embed=true`);
+  for (const kind of ['icicle', 'tree']) {
+    await page.goto(`${base}/${kind}.html?data=examples/minimal-tree.json&theme=themes/dark.json&embed=true`);
+    await page.waitForSelector('[data-node="root"]');
+    await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--background') === '#161e22');
+    await assertMinimalPage();
+    assert.equal(await page.locator('#error').isVisible(), false);
+  }
+  await page.goto(`${base}/tree.html?data=missing.json&theme=themes/dark.json`);
   await page.waitForSelector('#error:not([hidden])');
   await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--background') === '#161e22');
   assert.match(await page.locator('#error').textContent(), /HTTP 404/);
   await page.goto(`${base}/icicle.html?embed=invalid`);
   await page.waitForSelector('#error:not([hidden])');
   assert.match(await page.locator('#error').textContent(), /embed must/);
+  await page.goto(pathToFileURL(path.join(isolated, 'icicle.html')).href + '?data=tree.json');
+  await page.waitForSelector('#error:not([hidden])');
+  assert.match(await page.locator('#error').textContent(), /HTTP\(S\).*drop/s);
   await page.goto(`${base}/icicle.html?data=slow.json`);
   await page.waitForSelector('[data-node="structviz"]');
-  await page.locator('#data-file').setInputFiles(path.join(root, 'examples/minimal-tree.json'));
+  await drop(minimal);
   await page.waitForSelector('[data-node="root"]');
   await page.waitForTimeout(650);
   assert.equal(await page.locator('[data-node="late"]').count(), 0, 'Stale requests must not replace a newer file');
-  // Exercise a broad tree through validation, layout, SVG DOM creation, and search.
-  await paste({ id: 'large', children: Array.from({ length: 4999 }, (_, index) => ({ id: `node-${index}` })) });
-  assert.equal(await page.locator('svg [data-node]').count(), 5000);
-  await page.locator('#search').fill('node-4998');
-  await page.locator('#search-form').evaluate(form => form.requestSubmit());
-  assert.equal(await page.locator('#detail-id').textContent(), 'node-4998');
-  await page.goto(`${base}/tree.html`);
-  await page.waitForSelector('[data-node="structviz"]');
-  await paste({ id: 'wide', children: Array.from({ length: 4999 }, (_, index) => ({ id: `wide-${index}` })) });
-  assert.equal(await page.locator('svg [data-node]').count(), 5000);
-  await page.locator('#fit').click();
-  const beforeZoomOut = Number(await page.locator('svg').getAttribute('width'));
-  await page.locator('#zoom-out').click();
-  assert.ok(Number(await page.locator('svg').getAttribute('width')) <= beforeZoomOut, 'Zoom out must not zoom in after fitting a wide tree');
-  await page.goto(`${base}/icicle.html`);
-  await page.waitForSelector('[data-node="structviz"]');
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.waitForTimeout(150);
-  if (process.env.STRUCTVIZ_SCREENSHOT_DIR) {
-    await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, 'structviz-icicle.png'), fullPage: true });
+
+  for (const kind of ['icicle', 'tree']) {
+    await page.goto(`${base}/${kind}.html`);
+    await page.waitForSelector('[data-node="structviz"]');
+    await paste({ id: 'large', children: Array.from({ length: 4999 }, (_, index) => ({ id: `node-${index}` })) });
+    assert.equal(await page.locator('svg [data-node]').count(), 5000);
+    await assertMinimalPage();
+    await page.goto(`${base}/${kind}.html`);
+    await page.waitForSelector('[data-node="structviz"]');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForTimeout(150);
+    if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-${kind}.png`) });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(150);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Scrolling must stay inside the diagram');
+    await assertMinimalPage();
+    if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-${kind}-mobile.png`) });
   }
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.waitForTimeout(150);
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Mobile shell must not overflow');
-  if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, 'structviz-mobile.png'), fullPage: true });
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto(`${base}/tree.html`);
+  await page.goto(`${base}/icicle.html?sizing=leaves`);
   await page.waitForSelector('[data-node="structviz"]');
-  await page.waitForTimeout(150);
-  await page.locator('#fit').click();
-  if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, 'structviz-tree.png'), fullPage: true });
+  const boxes = await page.locator('[data-node="light"] [data-shape], [data-node="tree"] [data-shape]').evaluateAll(nodes => nodes.map(node => Number(node.getAttribute('width'))));
+  assert.ok(Math.abs(boxes[0] - boxes[1]) < 0.001, 'Leaf-count sizing must ignore explicit weights');
   await page.goto(`${base}/index.html`);
-  assert.equal(await page.locator('.renderer-card').count(), 2);
-  if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, 'structviz-index.png'), fullPage: true });
+  assert.equal(await page.locator('nav a').count(), 2);
+  await page.locator('a[href="tree.html"]').click();
+  await page.waitForSelector('[data-node="structviz"]');
   assert.deepEqual(errors, [], 'No uncaught browser errors');
-  console.log('Browser checks passed: offline files, both renderers, import, validation, theme, focus, keyboard, export, URL/embed, races, 5,000 nodes, mobile, navigation.');
+  console.log('Browser checks passed: minimal pages, isolated offline files, drop/paste, Shift-drop themes, validation, URL/embed, races, both 5,000-node renderers, mobile, navigation.');
 } finally {
   await browser?.close();
   server.closeAllConnections();

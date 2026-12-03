@@ -23,17 +23,20 @@ artifact, or build it locally using the developer commands below. Unzip it and o
 `dist/index.html`. You may also copy **just `icicle.html` or `tree.html`** anywhere
 and open it directly. The built-in example and default theme work offline.
 
-1. Click **Open data** to select a local JSON file, or drag a file onto the page.
-2. Alternatively, choose **Paste / URL** to paste JSON text or request a JSON URL.
-3. Optionally choose **Open theme**. Partial themes override the default theme.
-4. Select a node to inspect it. Hover for its label, ID, leaf count, and weight.
-5. Double-click a branch, or use **Focus this branch**, to view its subtree.
-6. Use **All nodes** to return, search by label or exact ID, or export SVG / PNG.
+The renderer page shows only the visualization, with no toolbar, sidebar, forms,
+or node selection controls. The navigation page is a short list of renderer links.
 
-The **Drop as** control explicitly selects Data or Theme; filenames do not determine
-file meaning. Invalid input shows an error and preserves the last valid diagram.
-Keyboard users can Tab to the selected SVG node and use arrows, Home, and End to
-move through the visible nodes. Enter or Space selects a node.
+- Drop a local JSON data file onto the diagram, or paste JSON directly into the
+  page using Ctrl+V / Cmd+V.
+- Hold **Shift** while dropping a JSON file to load it as a theme. Drop `{}` as a
+  theme to restore the default. Filenames do not determine file meaning.
+- Use the `data` and optional `theme` URL parameters when serving the HTML over
+  HTTP(S), as shown below.
+- Hover a node for its label, ID, leaf count, and weight. Large diagrams scroll
+  naturally inside the page.
+
+Invalid input shows an error and preserves the last valid diagram. File pickers,
+import dialogs, search, branch focus, zoom controls, and export buttons are deferred.
 
 Local file contents stay in the browser. The application has no analytics or
 automatic remote requests. URL loading only requests the JSON URLs you supply,
@@ -64,14 +67,14 @@ The root object is itself a node. There is no renderer-specific envelope.
 
 Internal nodes cannot declare `weight`: their area is the sum of their descendant
 leaf weights. The total tree weight must be positive and finite. Icicle's default
-width mode is **Leaf weight**; **Leaf count** ignores weights and assigns each leaf
-one unit. Zero-weight leaves have no width in weighted mode; choose Leaf count to
+mode uses leaf weights; `sizing=leaves` ignores weights and assigns each leaf
+one unit. Zero-weight leaves have no width in weighted mode; use `sizing=leaves` to
 display them. Tree Diagram shows every node and uses topological position, not
 weight, for spacing. Both renderers preserve `children` order.
 
 No color, coordinate, font, direction, or other presentation key belongs in data.
 Unknown node keys are rejected. Put domain-specific values in `attributes`; they
-are shown as JSON and never interpreted as styling or markup.
+remain metadata and are never interpreted as styling or markup.
 
 The portable [Tree JSON Schema](schemas/tree.schema.json) uses JSON Schema draft-07.
 Runtime validation also checks global ID uniqueness, resource limits, and aggregate
@@ -109,8 +112,8 @@ or `sans-serif`. `gap` is the visual separation between Icicle rectangles;
 `borderRadius` rounds their corners. Node text color is calculated for contrast
 against the palette. External fonts, CSS strings, and unknown keys are rejected.
 
-Layout and interaction settings are renderer controls or URL options, separate
-from both data and theme. Phase one does not introduce a configuration file.
+Layout settings use URL options, separate from both data and theme. Phase one
+does not introduce a configuration file or interactive configuration controls.
 
 ## URL loading and embedding
 
@@ -124,34 +127,32 @@ icicle.html?data=examples/tree.json&embed=true&sizing=leaves
 | --- | --- |
 | `data` | Relative or absolute HTTP(S) JSON URL. |
 | `theme` | Optional relative or absolute HTTP(S) theme URL. |
-| `embed` | `true` hides application controls; default `false`. Errors remain visible. |
+| `embed` | Accepted for compatibility; all renderer pages already show only the diagram. Errors remain visible. |
 | `sizing` | Icicle: `weight` (default) or `leaves`. Tree Diagram accepts but ignores it. |
 
 URL-encode parameter values containing `&`, `#`, or other reserved characters.
-Relative URLs resolve against the HTML URL. Switching renderers preserves URL
-parameters; imported local files and transient UI state are not transferred.
+Relative URLs resolve against the HTML URL. Each renderer loads its own data;
+local imports are not transferred when navigating to another renderer.
 
 Browsers do **not** allow arbitrary local filesystem access. On a `file://` page,
-relative `data=tree.json` cannot load another local file. Use the picker, drop, or
-paste instead. HTTP(S) URL loading from `file://` also needs server CORS permission
+relative `data=tree.json` cannot load another local file. Drop or paste JSON
+instead. HTTP(S) URL loading from `file://` also needs server CORS permission
 for that origin. For same-origin examples or iframe embedding, host `dist/` on
 GitHub Pages or another static HTTP server. No backend is needed.
 
-## Limits and exports
+## Rendering limits
 
 - JSON inputs: at most **10 MiB** each; at most **20,000 nodes** and **256 edges of
   depth** from the root. These are explicit operational limits, not schema limits.
 - Validation, aggregation, and layouts use iterative traversals. SVG elements are
   created per visible node. Narrow Icicle cells and dense tree levels omit labels;
-  selection, tooltips, search, and branch focus remain available. Very large SVGs
-  can still be slow; Canvas/WebGL and virtualization are outside phase one.
-- Zoom changes the scrollable drawing size. Fit scales a Tree Diagram to its
-  available width; focusing a branch is more useful for reading a wide tree.
-- Exports contain the **currently focused branch**, with an explicit background,
-  text styling, and theme colors. SVG remains vector. PNG is automatically bounded
-  to 16 megapixels and an 8,192-pixel maximum side, so large exports are downscaled.
-- Modern browsers with ES2022, SVG, native dialogs, and ResizeObserver are required.
-  Chromium is covered by automated integration tests; other browsers need further
+  native hover information remains available. Very large SVGs can still be slow;
+  Canvas/WebGL and virtualization are outside phase one.
+- Icicle uses the viewport width. Tree Diagram adapts its leaf spacing to the
+  available width and scrolls horizontally when the tree is too wide to read at
+  that size. Both renderers scroll vertically for deep trees.
+- Modern browsers with ES2022, SVG, and ResizeObserver are required. Chromium is
+  covered by automated integration tests; other browsers need further
   compatibility verification.
 
 ## Develop
@@ -182,10 +183,10 @@ To use an installed Google Chrome instead of downloading Chromium:
 PLAYWRIGHT_CHANNEL=chrome npm run test:browser
 ```
 
-Browser tests exercise both renderers opened as offline `file://` pages, local
-imports, paste, drop, unsafe text, validation failures, themes, focus, keyboard
-navigation, SVG/PNG downloads, HTTP URL loading, embed mode, stale-request handling,
-5,000-node SVG rendering, mobile sizing, and navigation. They start a temporary
+Browser tests exercise both renderers opened alone as offline `file://` pages,
+verify that no application controls remain, and cover drop, paste, Shift-drop
+themes, unsafe text, validation failures, HTTP URL loading, compatibility with
+`embed`, stale-request handling, 5,000-node SVG rendering, mobile sizing, and navigation. They start a temporary
 loopback server only for HTTP tests. Set `STRUCTVIZ_SCREENSHOT_DIR` to an existing
 directory to save desktop and mobile screenshots.
 
@@ -196,9 +197,9 @@ Node's built-in runner. There are no installed end-user dependencies or frontend
 frameworks.
 
 ```text
-src/core/              Shared loading, validation, themes, UI, SVG, exports
+src/core/              Shared loading, validation, themes, SVG, export helpers
 src/renderers/         Renderer entry points and pure layout functions
-src/shell.html         Shared renderer interface
+src/shell.html         Minimal diagram page
 src/index.html         Navigation page
 schemas/               Portable JSON Schema contracts
 themes/                Default and example theme

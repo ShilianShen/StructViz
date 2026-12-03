@@ -27,7 +27,7 @@ export function resolveURL(value, base) {
   try { url = new URL(value, base); }
   catch { throw new Error('Invalid JSON URL.'); }
   if (!['http:', 'https:'].includes(url.protocol)) {
-    throw new Error('URL loading requires an HTTP(S) JSON URL. For local files, use Open data, drop a file, or paste JSON.');
+    throw new Error('URL loading requires an HTTP(S) JSON URL. For local files, drop a data file or paste JSON. Hold Shift while dropping a theme.');
   }
   if (url.username || url.password) throw new Error('JSON URLs must not contain credentials.');
   return url;
@@ -60,7 +60,7 @@ export async function readURL(value, base = location.href, { signal } = {}) {
     return parseJSON(new TextDecoder().decode(buffer), 'URL response');
   } catch (error) {
     if (error.name === 'AbortError') throw new Error('URL loading was cancelled or timed out after 15 seconds.');
-    throw new Error(`Could not load JSON (${error.message}). Check the URL and server CORS permissions. For file:// pages, choose or drop local files.`);
+    throw new Error(`Could not load JSON (${error.message}). Check the URL and server CORS permissions. For file:// pages, drop a data file or paste JSON.`);
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', abort);

@@ -20,13 +20,10 @@ export function textColor(hex) {
 export function addNode(parent, node, geometry, theme, { shape = 'rect', labels = true, labelWidth = 120 } = {}) {
   const fill = theme.palette[node.branch % theme.palette.length];
   const group = svgElement('g', {
-    'data-node': node.id, role: 'button', tabindex: '-1',
+    'data-node': node.id,
     'aria-label': `${node.label}, ${node.leaves} leaves, weight ${node.value}`,
   });
   group.append(svgElement('title', {}, `${node.label}\nID: ${node.id}\nLeaves: ${node.leaves}\nWeight: ${node.value}`));
-  if (shape === 'circle' && labels) {
-    group.append(svgElement('rect', { x: geometry.cx - labelWidth / 2, y: geometry.cy - 14, width: labelWidth, height: 60, fill: 'transparent' }));
-  }
   group.append(svgElement(shape, { ...geometry, fill, stroke: theme.background, 'stroke-width': 1, 'data-shape': '' }));
   if (labels) {
     const x = shape === 'circle' ? geometry.cx : geometry.x + 10;
@@ -36,7 +33,6 @@ export function addNode(parent, node, geometry, theme, { shape = 'rect', labels 
     group.append(svgElement('text', {
       x, y, fill: shape === 'circle' ? theme.foreground : textColor(fill),
       'text-anchor': shape === 'circle' ? 'middle' : 'start', 'dominant-baseline': 'middle',
-      'pointer-events': 'none',
     }, label.length < node.label.length ? `${label.slice(0, -1)}…` : label));
   }
   parent.append(group);

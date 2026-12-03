@@ -72,30 +72,39 @@ to 256 edges. These are implementation limits, not portable schema constraints.
 - Colors, fonts, borders, gaps, and corner radii belong in Theme. Themes do not
   change nodes, order, or weights.
 - `tree.linkColor` and `tree.linkWidth` are renderer-specific visual properties.
-- Area calculation mode, branch focus, and zoom are renderer settings exposed in
-  controls or URL parameters. Phase one needs no separate configuration file and
-  does not mix these settings into Data or Theme.
-- Use scrolling, search, and focus for large trees. Omit crowded labels while
-  retaining full text in details and hover information. Virtualization, Canvas,
-  and WebGL are not implemented; do not claim smooth rendering at arbitrary scale.
+- Area calculation mode is a renderer setting exposed through URL parameters.
+  Phase one needs no separate configuration file and does not mix layout settings
+  into Data or Theme.
+- Use native scrolling for large trees. Omit crowded labels while retaining full
+  labels, IDs, leaf counts, and weights in native hover information. Tree Diagram
+  adapts spacing to the viewport while retaining horizontal scrolling for wide
+  trees. Virtualization, Canvas, and WebGL are not implemented; do not claim smooth
+  rendering at arbitrary scale.
 
-## Shared Loading and Interaction
+## Minimal Rendering and Loading
 
-Support file selection, single-file drop, JSON text paste, and HTTP(S) URL loading
-through parameters or controls. Explicitly select Data or Theme for dropped files;
-do not infer their purpose from filenames.
+Renderer pages show only the SVG visualization and necessary errors. Do not include
+headers, toolbars, sidebars, forms, node selection, branch focus, zoom controls,
+or export buttons. The navigation page is a heading and two renderer links.
+Interactive application interfaces are deferred until requested.
 
-Respect actual browser security restrictions: `file://` cannot read arbitrary local
-JSON files. Reject relative local paths with a clear error directing users to file
-selection, drop, or paste. HTTP(S) requests follow CORS, omit credentials and
-referrers, and enforce size and timeout limits. A new import cancels and supersedes
-an earlier pending request for the same target. Invalid input preserves previously
-valid content. All user content enters the DOM as plain text.
+Support data through file drop, direct JSON text paste, and HTTP(S) URL parameters.
+Hold Shift while dropping a file to load it as a theme. Do not infer the target
+from filenames. File pickers and import dialogs are deferred along with the rest
+of the application controls. The existing export helper remains separate from the
+renderer entry points and is not exposed by the minimal pages.
 
-`embed=true` hides controls while keeping errors visible. Support node details,
-hover information, keyboard navigation, search, branch focus, zoom, default theme
-restoration, and SVG/PNG export of the current branch. Limit PNG to 16 MP and an
-8,192-pixel maximum side, downscaling when necessary. SVG remains vector.
+Respect browser security restrictions: `file://` cannot read arbitrary local JSON
+files. Reject relative local paths with a clear error directing users to drop or
+paste. HTTP(S) requests follow CORS, omit credentials and referrers, and enforce
+size and timeout limits. A new import cancels and supersedes an earlier pending
+request for the same target. Invalid input preserves previously valid content.
+Data and theme errors remain independent. All user content enters the DOM as plain
+text.
+
+Renderer pages are suitable for embedding by default. Continue accepting the
+`embed` parameter for compatibility with existing links; it no longer changes the
+presentation. Errors remain visible in every mode.
 
 ## Phase One Acceptance Criteria
 
@@ -107,8 +116,9 @@ restoration, and SVG/PNG export of the current branch. Limit PNG to 16 MP and an
   and inputs exceeding limits produce clear errors.
 - Icicle aggregates area correctly, layers nodes by depth, and preserves child
   order. Tree Diagram preserves topology.
-- File selection, drop, paste, URL loading, embed mode, search, details, focus,
-  themes, and SVG/PNG export are usable.
+- Renderer pages contain only the diagram and errors, with no application controls
+  or interactive node state. Drop, direct paste, Shift-drop themes, URL loading,
+  native tooltips, scrolling, and existing embed URLs work.
 - Navigation opens both renderers, and GitHub Pages can publish the complete dist/.
 - The primary README is English, with a Chinese translation in `README.zh-CN.md`.
   All other project files use English. Document the data contract, weight

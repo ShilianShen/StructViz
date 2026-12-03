@@ -3,67 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
   <title>StructViz</title>
   <style>/*__STYLES__*/</style>
 </head>
 <body>
-  <header class="topbar chrome">
-    <a class="brand" href="index.html" aria-label="StructViz home"><span class="brand-mark" aria-hidden="true">▥</span> StructViz<span class="version">/ 0.1</span></a>
-    <span class="tagline">One structure. Many perspectives.</span>
-    <span class="offline"><i></i> Local by design</span>
-  </header>
-  <main>
-    <section class="intro chrome">
-      <div><p class="eyebrow" id="renderer-number">TREE</p><h1 id="renderer-title">Renderer</h1><p id="renderer-description" class="description"></p></div>
-      <a id="switch-renderer" class="text-link" href="tree.html">Change perspective ↗</a>
-    </section>
-    <div class="toolbar chrome">
-      <div class="button-group"><button id="open-data" class="primary">＋ Open data</button><button id="paste-open">Paste / URL</button><button id="load-example">Example</button></div>
-      <div class="button-group theme-tools"><button id="open-theme">Open theme</button><button id="reset-theme" title="Restore the default theme">Reset theme</button><span id="theme-name" class="small">Default</span></div>
-      <input type="file" id="data-file" accept=".json,application/json" hidden>
-      <input type="file" id="theme-file" accept=".json,application/json" hidden>
-    </div>
-    <div id="error" class="error" role="alert" hidden></div>
-    <div class="workspace">
-      <section class="canvas-panel">
-        <div class="canvas-bar chrome">
-          <div class="source"><span class="status-dot"></span><span id="data-source">Built-in example</span><span id="tree-stats" class="small"></span></div>
-          <label class="small drop-control">Drop as <select id="drop-target" aria-label="Dropped file type"><option value="data">Data</option><option value="theme">Theme</option></select></label>
-        </div>
-        <div class="view-options chrome">
-          <span class="breadcrumb">ROOT / <strong id="focus-label">—</strong></span>
-          <button id="reset-focus" class="compact" disabled>All nodes</button>
-          <label id="sizing-control" class="small">Width by <select id="sizing"><option value="weight">Leaf weight</option><option value="leaves">Leaf count</option></select></label>
-        </div>
-        <div id="viewport" class="viewport" aria-label="Diagram viewport"></div>
-        <div class="canvas-footer chrome"><span class="small">Select to inspect · Double-click a branch to focus</span><div class="button-group"><button id="zoom-out" class="compact" aria-label="Zoom out">−</button><span id="zoom-level" class="small">100%</span><button id="zoom-in" class="compact" aria-label="Zoom in">＋</button><button id="fit" class="compact">Fit</button></div></div>
-      </section>
-      <aside class="inspector chrome" aria-label="Node inspector">
-        <p class="eyebrow">EXPLORE THE STRUCTURE</p>
-        <form id="search-form" class="search-form"><input id="search" aria-label="Find a node" placeholder="Find label or exact ID…" required><button class="compact" aria-label="Search">↵</button></form>
-        <div class="inspector-heading"><span class="small">SELECTED NODE</span><span class="mini-badge">TREE</span></div>
-        <h2 id="detail-label">—</h2><p id="detail-id" class="node-id"></p>
-        <dl class="metrics"><div><dt>Depth</dt><dd id="detail-depth">—</dd></div><div><dt>Children</dt><dd id="detail-children">—</dd></div><div><dt>Leaves</dt><dd id="detail-leaves">—</dd></div><div><dt>Leaf weight</dt><dd id="detail-weight">—</dd></div></dl>
-        <button id="focus-node" class="wide" disabled>Focus this branch ↗</button>
-        <p class="eyebrow metadata-label">ATTRIBUTES</p><pre id="detail-attributes">{}</pre>
-        <div class="export-tools"><p class="eyebrow">TAKE IT WITH YOU</p><div class="button-group"><button id="export-svg">↓ SVG</button><button id="export-png">↓ PNG</button></div><p class="small">Exports the current branch and theme.</p></div>
-      </aside>
-    </div>
-    <footer class="page-footer chrome"><span><strong>Data</strong> describes what is. <strong>Renderer</strong> describes how to see it. <strong>Theme</strong> describes how it looks.</span><span id="node-count"></span></footer>
-    <p id="load-status" class="sr-only" role="status" aria-live="polite"></p>
-  </main>
-  <div class="drop-overlay" aria-hidden="true"><div>Drop your JSON<span>Uses the Data / Theme target selected in the toolbar</span></div></div>
-  <dialog id="import-dialog">
-    <div class="dialog-heading"><h2>Bring your structure</h2><button id="paste-close" aria-label="Close import dialog">✕</button></div>
-    <p class="small">JSON stays in your browser. URL loading makes a request to the URL you provide.</p>
-    <label class="field">Import as<select id="import-target"><option value="data">Tree data</option><option value="theme">Theme</option></select></label>
-    <label class="field">JSON text<textarea id="json-text" rows="10" spellcheck="false" placeholder='{ "id": "root", "children": [{ "id": "A" }] }'></textarea></label>
-    <button id="paste-load" class="primary wide">Load JSON text</button>
-    <div class="url-row"><label class="field">Or a JSON URL<input id="json-url" type="url" placeholder="https://example.org/tree.json"></label><button id="url-load">Load URL</button></div>
-    <p class="small">HTTP(S) URLs require server CORS permission. For local files, use Open data or drag and drop.</p>
-    <p id="import-error" class="dialog-error" role="alert"></p>
-  </dialog>
+  <main id="viewport" aria-label="Visualization"></main>
+  <p id="error" role="alert" hidden></p>
   <script>/*__SCRIPT__*/</script>
 </body>
 </html>
