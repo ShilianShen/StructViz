@@ -6,7 +6,6 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 process.chdir(root);
 await mkdir('dist', { recursive: true });
 const styles = (await transform(await readFile('src/styles.css', 'utf8'), { loader: 'css', minify: true })).code;
-const landingStyles = (await transform(await readFile('src/index.css', 'utf8'), { loader: 'css', minify: true })).code;
 const shell = await readFile('src/shell.html', 'utf8');
 const notices = [
   await readFile('LICENSE', 'utf8'),
@@ -16,7 +15,12 @@ const notices = [
 const licenseComment = `\n<!--\n${notices.replace(/--/g, '- -')}\n-->\n`;
 for (const name of ['icicle', 'tree']) {
   const result = await build({
-    entryPoints: [`src/renderers/${name}/index.js`], bundle: true,
+    stdin: {
+      contents: `import { boot } from './src/core/app.js';\nboot(${JSON.stringify(name)});`,
+      resolveDir: root,
+      sourcefile: `${name}-entry.js`,
+    },
+    bundle: true,
     write: false, format: 'iife', target: 'es2022', minify: true,
     legalComments: 'inline', charset: 'ascii',
   });
@@ -26,8 +30,7 @@ for (const name of ['icicle', 'tree']) {
   console.log(`Built dist/${name}.html (${(Buffer.byteLength(html) / 1024).toFixed(1)} KiB)`);
 }
 const landing = (await readFile('src/index.html', 'utf8'))
-  .replace('/*__STYLES__*/', () => styles)
-  .replace('/*__LANDING_STYLES__*/', () => landingStyles);
+  .replace('/*__STYLES__*/', () => styles);
 await writeFile('dist/index.html', landing + licenseComment);
 for (const folder of ['schemas', 'themes', 'examples']) await cp(folder, `dist/${folder}`, { recursive: true });
 await cp('LICENSE', 'dist/LICENSE');

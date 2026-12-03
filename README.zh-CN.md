@@ -161,8 +161,8 @@ PLAYWRIGHT_CHANNEL=chrome npm run test:browser
 开发依赖保持精简：[Ajv](https://ajv.js.org/) 校验共享 Schema，[esbuild](https://esbuild.github.io/) 打包各个渲染器，[Playwright](https://playwright.dev/) 驱动浏览器验证。核心测试使用 Node 内置测试运行器。最终用户不需要安装依赖，项目也不使用前端框架。
 
 ```text
-src/core/              共享加载、校验、主题、SVG 与导出辅助模块
-src/renderers/         渲染器入口与纯布局函数
+src/core/              共享加载、配置、校验、主题与 SVG 模块
+src/renderers/         纯布局函数：icicle.js 与 tree.js
 src/shell.html         极简图形页面
 src/index.html         导航页面
 schemas/               可移植的 JSON Schema 协议
@@ -173,7 +173,7 @@ tests/                 核心测试与浏览器测试
 dist/                  生成的发布文件与 GitHub Pages 内容
 ```
 
-新增兼容 Tree 的渲染器时，应复用 Tree Schema、标准化后的树、加载器和主题。添加渲染器入口与构建目标即可，不要仅因同一结构采用不同视图而另建数据格式。
+新增兼容 Tree 的渲染器时，应复用 Tree Schema、标准化后的树、加载器和主题。布局函数直接放在 `src/renderers/` 下，简短的启动入口由构建脚本生成。新增渲染器时接入绘图逻辑并添加构建目标，不要仅因同一结构采用不同视图而另建数据格式。
 
 ## GitHub Pages
 

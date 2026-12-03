@@ -5,8 +5,8 @@ import { prepareTree } from './tree.js';
 import { mergeTheme, applyTheme } from './theme.js';
 import { svgElement, addNode } from './svg.js';
 import { orientPoint, orientRectangle, treeLinkPath } from './direction.js';
-import { layoutIcicle } from '../renderers/icicle/layout.js';
-import { layoutTree } from '../renderers/tree/layout.js';
+import { layoutIcicle } from '../renderers/icicle.js';
+import { layoutTree } from '../renderers/tree.js';
 
 export function boot(kind) {
   const viewer = document.getElementById('viewport');

@@ -1,4 +1,4 @@
-import { subtreeNodes } from '../../core/tree.js';
+import { subtreeNodes } from '../core/tree.js';
 
 export function layoutTree(root, { leafGap = 144, levelGap = 104, padding = 80 } = {}) {
   const nodes = subtreeNodes(root);

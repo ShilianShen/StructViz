@@ -106,8 +106,9 @@ Support data through file drop, direct JSON text paste, and HTTP(S) source URLs
 specified in the HTML configuration block.
 Hold Shift while dropping a file to load it as a theme. Do not infer the target
 from filenames. File pickers and import dialogs are deferred along with the rest
-of the application controls. The existing export helper remains separate from the
-renderer entry points and is not exposed by the minimal pages.
+of the application controls. Export support is deferred; no unused export module
+is kept. Pure layouts live in the flat `src/renderers/` directory, and the build
+generates the small boot entries. Navigation-specific CSS stays in `src/index.html`.
 
 Respect browser security restrictions: `file://` cannot read arbitrary local JSON
 files. Reject relative local paths with a clear error directing users to drop or

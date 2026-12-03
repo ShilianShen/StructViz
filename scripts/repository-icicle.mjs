@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { prepareTree } from '../src/core/tree.js';
-import { layoutIcicle } from '../src/renderers/icicle/layout.js';
+import { layoutIcicle } from '../src/renderers/icicle.js';
 import { textColor } from '../src/core/svg.js';
 import { mergeTheme } from '../src/core/theme.js';
 

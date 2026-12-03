@@ -242,8 +242,8 @@ Node's built-in runner. There are no installed end-user dependencies or frontend
 frameworks.
 
 ```text
-src/core/              Shared loading, validation, themes, SVG, export helpers
-src/renderers/         Renderer entry points and pure layout functions
+src/core/              Shared loading, configuration, validation, themes, and SVG
+src/renderers/         Pure layouts: icicle.js and tree.js
 src/shell.html         Minimal diagram page
 src/index.html         Navigation page
 schemas/               Portable JSON Schema contracts
@@ -255,8 +255,10 @@ dist/                  Generated release / GitHub Pages content
 ```
 
 For a new compatible Tree renderer, reuse the Tree schema, normalized tree,
-loaders, and themes. Add a renderer entry point and build target; avoid defining
-a new data format for a different view of the same structure.
+loaders, and themes. The build generates the small boot entry for each renderer;
+layout functions live directly in `src/renderers/`. Add the drawing integration
+and build target for a new renderer; avoid defining a new data format for a
+different view of the same structure.
 
 ## GitHub Pages
 

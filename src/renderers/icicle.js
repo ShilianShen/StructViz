@@ -1,4 +1,4 @@
-import { subtreeNodes } from '../../core/tree.js';
+import { subtreeNodes } from '../core/tree.js';
 
 export function layoutIcicle(root, { width = 1000, rowHeight = 64, sizing = 'weight' } = {}) {
   const metric = sizing === 'leaves' ? 'leaves' : 'value';

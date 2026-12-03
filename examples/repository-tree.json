@@ -52,6 +52,13 @@
           },
           "children": [
             {
+              "id": "docs/assets/repository-icicle-dark.svg",
+              "label": "repository-icicle-dark.svg",
+              "attributes": {
+                "kind": "file"
+              }
+            },
+            {
               "id": "docs/assets/repository-icicle.svg",
               "label": "repository-icicle.svg",
               "attributes": {
@@ -162,6 +169,20 @@
             {
               "id": "src/core/app.js",
               "label": "app.js",
+              "attributes": {
+                "kind": "file"
+              }
+            },
+            {
+              "id": "src/core/config.js",
+              "label": "config.js",
+              "attributes": {
+                "kind": "file"
+              }
+            },
+            {
+              "id": "src/core/direction.js",
+              "label": "direction.js",
               "attributes": {
                 "kind": "file"
               }
