@@ -1,0 +1,13 @@
+{
+  "background": "#f6f7f4",
+  "foreground": "#172b29",
+  "muted": "#627570",
+  "surface": "#ffffff",
+  "border": "#dce4df",
+  "fontFamily": "system-ui",
+  "fontSize": 13,
+  "palette": ["#327e71", "#608fa5", "#b48552", "#8c7aaa", "#bb7771"],
+  "borderRadius": 4,
+  "gap": 3,
+  "tree": { "linkColor": "#9aafa7", "linkWidth": 1.5 }
+}

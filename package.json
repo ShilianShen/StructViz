@@ -1,0 +1,20 @@
+{
+  "name": "structviz",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "One structure. Many perspectives. Standalone, declarative structure visualization.",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.js",
+    "test:browser": "npm run build && node tests/browser.mjs",
+    "check": "npm test && npm run build"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "esbuild": "^0.25.0",
+    "playwright": "^1.56.0"
+  }
+}

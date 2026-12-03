@@ -1,0 +1,140 @@
+.landing {
+  max-width: 1120px;
+  margin: auto;
+  padding-top: 64px;
+}
+.hero {
+  max-width: 750px;
+}
+.hero h1 {
+  font-size: 64px;
+  line-height: 1.08;
+  letter-spacing: -3px;
+}
+.hero h1 span {
+  color: #327e71;
+}
+.hero p {
+  margin-top: 22px;
+  font-size: 17px;
+  line-height: 1.7;
+  color: var(--muted);
+  max-width: 560px;
+}
+.catalog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 52px 0 20px;
+}
+.catalog-heading .eyebrow {
+  margin: 0;
+}
+.cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+}
+.renderer-card {
+  display: block;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+  transition: transform .2s;
+}
+.renderer-card:hover {
+  text-decoration: none;
+  transform: translateY(-3px);
+}
+.preview {
+  height: 190px;
+  padding: 28px 34px;
+  background: #eef3ef;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.preview svg {
+  width: 100%;
+  height: 100%;
+}
+.card-content {
+  padding: 24px;
+}
+.card-content h2 {
+  margin-bottom: 8px;
+}
+.card-content > p {
+  color: var(--muted);
+  font-size: 13px;
+  min-height: 40px;
+}
+.card-bottom {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  margin-top: 22px;
+  font-size: 12px;
+}
+.pills {
+  display: flex;
+  gap: 8px;
+}
+.pill {
+  font: 10px monospace;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  padding: 2px 7px;
+  border-radius: 3px;
+}
+.principles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px;
+  margin: 42px 0;
+}
+.principles h3 {
+  font-size: 13px;
+  font-weight: 600;
+}
+.principles p {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.landing-footer {
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+  margin-top: 35px;
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 11px;
+}
+@media (max-width: 720px) {
+  .landing {
+    padding-top: 38px;
+  }
+  .hero h1 {
+    font-size: 44px;
+    letter-spacing: -2px;
+  }
+  .hero p {
+    font-size: 14px;
+  }
+  .cards {
+    grid-template-columns: 1fr;
+  }
+  .principles {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .catalog-heading {
+    margin-top: 36px;
+  }
+  .preview {
+    height: 160px;
+  }
+}

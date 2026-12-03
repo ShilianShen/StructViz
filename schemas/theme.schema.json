@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://structviz.dev/schemas/theme.schema.json",
+  "title": "StructViz Theme v1",
+  "description": "A partial visual override. Colors are hex values; fonts are local system fonts. Unknown keys are rejected to catch typos.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "background": { "$ref": "#/definitions/color" },
+    "foreground": { "$ref": "#/definitions/color" },
+    "muted": { "$ref": "#/definitions/color" },
+    "surface": { "$ref": "#/definitions/color" },
+    "border": { "$ref": "#/definitions/color" },
+    "fontFamily": { "enum": ["system-ui", "monospace", "serif", "sans-serif"] },
+    "fontSize": { "type": "number", "minimum": 8, "maximum": 32 },
+    "palette": { "type": "array", "minItems": 1, "maxItems": 32, "items": { "$ref": "#/definitions/color" } },
+    "borderRadius": { "type": "number", "minimum": 0, "maximum": 24 },
+    "gap": { "type": "number", "minimum": 0, "maximum": 12 },
+    "tree": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "linkColor": { "$ref": "#/definitions/color" },
+        "linkWidth": { "type": "number", "minimum": 0.5, "maximum": 6 }
+      }
+    }
+  },
+  "definitions": {
+    "color": { "type": "string", "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$" }
+  }
+}

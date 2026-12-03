@@ -1,0 +1,165 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import Ajv from 'ajv';
+import { readFile as fsReadFile } from 'node:fs/promises';
+import { validateTree, validateTheme, LIMITS } from '../src/core/validation.js';
+import { prepareTree } from '../src/core/tree.js';
+import { mergeTheme } from '../src/core/theme.js';
+import { parseJSON, parseOptions, resolveURL, readFile, readURL } from '../src/core/load.js';
+import { layoutIcicle } from '../src/renderers/icicle/layout.js';
+import { layoutTree } from '../src/renderers/tree/layout.js';
+import schema from '../schemas/tree.schema.json' with { type: 'json' };
+import minimal from '../examples/minimal-tree.json' with { type: 'json' };
+import sample from '../examples/tree.json' with { type: 'json' };
+
+test('both examples conform to the published recursive schema and prepare without mutation', () => {
+  const validate = new Ajv({ strictRequired: false }).compile(schema);
+  for (const data of [minimal, sample]) {
+    const before = JSON.stringify(data);
+    assert.equal(validate(data), true, JSON.stringify(validate.errors));
+    const tree = prepareTree(data);
+    assert.equal(tree.root.id, data.id);
+    assert.equal(JSON.stringify(data), before);
+  }
+  const tree = prepareTree(minimal);
+  assert.equal(tree.nodes.length, 6);
+  assert.equal(tree.root.leaves, 3);
+  assert.equal(tree.root.value, 3);
+  assert.equal(tree.depth, 2);
+});
+
+test('published schema and iterative validator reject the same structural errors', () => {
+  const validate = new Ajv({ strictRequired: false }).compile(schema);
+  const invalid = [null, [], {}, { id: 1 }, { id: '' }, { id: 'x', children: {} },
+    { id: 'x', color: 'red' }, { id: 'x', weight: -1 }, { id: 'x', label: false },
+    { id: 'x', attributes: [] }, { id: 'x', children: [null] },
+    { id: 'x', weight: 4, children: [{ id: 'y' }] }];
+  for (const data of invalid) {
+    assert.equal(validate(data), false, JSON.stringify(data));
+    assert.throws(() => validateTree(data), /Invalid tree node/);
+  }
+  const emptyChildren = { id: 'x', children: [], weight: 2 };
+  assert.equal(validate(emptyChildren), true);
+  assert.equal(prepareTree(emptyChildren).root.value, 2);
+});
+
+test('duplicates, shared references, deep trees, and nonfinite or empty totals are rejected', () => {
+  assert.throws(() => prepareTree({ id: 'x', children: [{ id: 'x' }] }), /Duplicate/);
+  const shared = { id: 'child' };
+  assert.throws(() => prepareTree({ id: 'root', children: [shared, shared] }), /shared node/);
+  assert.throws(() => prepareTree({ id: 'zero', weight: 0 }), /positive total/);
+  assert.throws(() => prepareTree({ id: 'inf', weight: Infinity }), /Invalid tree/);
+  assert.throws(() => prepareTree({ id: 'r', children: [{ id: 'a', weight: 1e308 }, { id: 'b', weight: 1e308 }] }), /overflows/);
+  let root = { id: '0' };
+  let node = root;
+  for (let i = 1; i <= LIMITS.depth + 1; i++) { node.children = [{ id: String(i) }]; node = node.children[0]; }
+  assert.throws(() => prepareTree(root), /maximum depth/);
+});
+
+test('20,000-node trees are handled iteratively, preserving input order', () => {
+  const data = { id: 'root', children: Array.from({ length: LIMITS.nodes - 1 }, (_, i) => ({ id: String(i) })) };
+  const tree = prepareTree(data);
+  assert.equal(tree.nodes.length, LIMITS.nodes);
+  assert.equal(tree.root.leaves, LIMITS.nodes - 1);
+  assert.equal(tree.nodes[1].id, '0');
+  assert.equal(tree.nodes.at(-1).id, String(LIMITS.nodes - 2));
+  assert.equal(layoutIcicle(tree.root).length, LIMITS.nodes);
+  assert.equal(layoutTree(tree.root).length, LIMITS.nodes);
+  data.children.push({ id: 'extra' });
+  assert.throws(() => prepareTree(data), /node limit/);
+});
+
+test('icicle uses summed leaf weights, preserves order, and tiles each parent', () => {
+  const tree = prepareTree({ id: 'root', children: [
+    { id: 'a', children: [{ id: 'a1', weight: 3 }, { id: 'a2', weight: 1 }] },
+    { id: 'b', weight: 2 }, { id: 'zero', weight: 0 },
+  ] });
+  const boxes = layoutIcicle(tree.root, { width: 600 });
+  const byId = new Map(boxes.map(box => [box.node.id, box]));
+  assert.equal(byId.get('a').width, 400);
+  assert.equal(byId.get('b').x, 400);
+  assert.equal(byId.get('zero').width, 0);
+  assert.equal(byId.get('a1').width, 300);
+  for (const box of boxes) {
+    const children = box.node.children.map(child => byId.get(child.id));
+    if (!children.length) continue;
+    assert.ok(Math.abs(children.reduce((sum, child) => sum + child.width, 0) - box.width) < 1e-8);
+    assert.equal(children[0].x, box.x);
+    children.forEach(child => assert.equal(child.y, box.y + box.height));
+  }
+  const counted = layoutIcicle(tree.root, { width: 400, sizing: 'leaves' });
+  assert.equal(counted.find(box => box.node.id === 'a').width, 200);
+  assert.equal(counted.find(box => box.node.id === 'zero').width, 100);
+});
+
+test('focused icicle rebases depth and fills its available width', () => {
+  const tree = prepareTree(minimal);
+  const boxes = layoutIcicle(tree.byId.get('A'), { width: 200 });
+  assert.equal(boxes[0].y, 0);
+  assert.equal(boxes[0].width, 200);
+  assert.deepEqual(boxes.map(box => box.node.id), ['A', 'A1', 'A2']);
+});
+
+test('tree diagram keeps leaves in order and centers parents over their children', () => {
+  const tree = prepareTree(minimal);
+  const boxes = layoutTree(tree.root, { leafGap: 100, levelGap: 80, padding: 10 });
+  const byId = new Map(boxes.map(box => [box.node.id, box]));
+  assert.deepEqual(['A1', 'A2', 'B1'].map(id => byId.get(id).x), [10, 110, 210]);
+  assert.equal(byId.get('A').x, 60);
+  assert.equal(byId.get('root').x, 135);
+  assert.equal(byId.get('A1').y - byId.get('A').y, 80);
+  assert.equal(layoutTree(tree.byId.get('A'))[0].y, 80);
+});
+
+test('theme overrides merge nested visual properties without mutating defaults', () => {
+  const theme = mergeTheme({ palette: ['#abc'], tree: { linkColor: '#123456' } });
+  assert.deepEqual(theme.palette, ['#abc']);
+  assert.equal(theme.tree.linkColor, '#123456');
+  assert.equal(theme.tree.linkWidth, 1.5);
+  theme.palette.push('#fff');
+  theme.tree.linkWidth = 6;
+  assert.equal(mergeTheme().tree.linkWidth, 1.5);
+  assert.ok(mergeTheme().palette.length > 1);
+});
+
+test('themes reject layout keys, unsafe CSS, typos, and prototype keys', () => {
+  for (const theme of [{ color: '#fff' }, { gap: -1 }, { palette: [] }, { tree: { direction: 'up' } },
+    { background: 'url(https://example.org)' }, { fontFamily: 'remote-font' },
+    JSON.parse('{"__proto__":{"polluted":true}}')]) {
+    assert.throws(() => validateTheme(theme), /Invalid theme/);
+  }
+});
+
+test('JSON parsing, file limits, and URL options give actionable errors', async () => {
+  assert.deepEqual(parseJSON('\uFEFF{"id":"a"}'), { id: 'a' });
+  assert.throws(() => parseJSON('{'), /not valid JSON/);
+  assert.throws(() => parseJSON(' '.repeat(LIMITS.bytes + 1)), /10 MiB/);
+  assert.deepEqual(await readFile(new File(['{"id":"r"}'], 'tree.json')), { id: 'r' });
+  await assert.rejects(readFile(), /Choose/);
+  assert.deepEqual(parseOptions('?embed=true&sizing=leaves&data=a.json'), { embed: true, sizing: 'leaves', data: 'a.json', theme: null });
+  assert.throws(() => parseOptions('?embed=yes'), /embed must/);
+  assert.throws(() => parseOptions('?sizing=foo'), /sizing must/);
+  assert.equal(resolveURL('tree.json', 'https://example.org/path/tree.html').href, 'https://example.org/path/tree.json');
+  for (const value of ['file:///tmp/tree.json', 'javascript:alert(1)', 'data:application/json,{}']) {
+    assert.throws(() => resolveURL(value, 'file:///tmp/a.html'), /HTTP\(S\)/);
+  }
+  assert.throws(() => resolveURL('https://user:pass@example.org', 'https://example.org'), /credentials/);
+});
+
+test('URL loading checks status and streamed size and omits credentials', async t => {
+  let request;
+  t.mock.method(globalThis, 'fetch', async (url, options) => { request = options; return new Response('{"id":"ok"}'); });
+  assert.deepEqual(await readURL('https://example.org/tree.json', 'https://example.org'), { id: 'ok' });
+  assert.equal(request.credentials, 'omit');
+  assert.equal(request.referrerPolicy, 'no-referrer');
+  globalThis.fetch.mock.mockImplementation(async () => new Response('', { status: 404 }));
+  await assert.rejects(readURL('https://example.org/missing', 'https://example.org'), /HTTP 404.*CORS/);
+  globalThis.fetch.mock.mockImplementation(async () => new Response(new ReadableStream({
+    start(controller) { controller.enqueue(new Uint8Array(LIMITS.bytes + 1)); controller.close(); },
+  })));
+  await assert.rejects(readURL('https://example.org/huge', 'https://example.org'), /exceeds 10 MiB/);
+});
+
+test('all supplied themes validate', async () => {
+  for (const name of ['default', 'dark']) validateTheme(JSON.parse(await fsReadFile(new URL(`../themes/${name}.json`, import.meta.url), 'utf8')));
+});

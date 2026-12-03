@@ -1,0 +1,7 @@
+{
+  "id": "root",
+  "children": [
+    { "id": "A", "children": [{ "id": "A1" }, { "id": "A2" }] },
+    { "id": "B", "children": [{ "id": "B1" }] }
+  ]
+}

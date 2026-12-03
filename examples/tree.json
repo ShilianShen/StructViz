@@ -1,0 +1,31 @@
+{
+  "id": "structviz",
+  "label": "StructViz",
+  "attributes": { "description": "One structure. Many perspectives." },
+  "children": [
+    {
+      "id": "data", "label": "Data",
+      "children": [
+        { "id": "tree", "label": "Tree", "weight": 4, "attributes": { "status": "available" } },
+        { "id": "graph", "label": "Graph", "weight": 2, "attributes": { "status": "planned" } },
+        { "id": "matrix", "label": "Matrix", "weight": 2, "attributes": { "status": "planned" } }
+      ]
+    },
+    {
+      "id": "renderers", "label": "Renderers",
+      "children": [
+        { "id": "icicle", "label": "Icicle", "weight": 3 },
+        { "id": "diagram", "label": "Tree diagram", "weight": 3 },
+        { "id": "treemap", "label": "Treemap", "weight": 2 },
+        { "id": "sunburst", "label": "Sunburst", "weight": 2 }
+      ]
+    },
+    {
+      "id": "themes", "label": "Themes",
+      "children": [
+        { "id": "light", "label": "Light", "weight": 2 },
+        { "id": "dark", "label": "Dark", "weight": 2 }
+      ]
+    }
+  ]
+}
