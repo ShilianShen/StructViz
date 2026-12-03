@@ -8,6 +8,7 @@ import { mergeTheme, applyTheme } from '../src/core/theme.js';
 import { parseJSON, parseOptions, resolveURL, readFile, readURL } from '../src/core/load.js';
 import { layoutIcicle } from '../src/renderers/icicle/layout.js';
 import { layoutTree } from '../src/renderers/tree/layout.js';
+import { orientPoint, orientRectangle, treeLinkPath } from '../src/core/direction.js';
 import schema from '../schemas/tree.schema.json' with { type: 'json' };
 import minimal from '../examples/minimal-tree.json' with { type: 'json' };
 import sample from '../examples/tree.json' with { type: 'json' };
@@ -111,6 +112,39 @@ test('tree diagram keeps leaves in order and centers parents over their children
   assert.equal(layoutTree(tree.byId.get('A'))[0].y, 80);
 });
 
+test('rightward icicle preserves node order, areas, and weighted partitioning', () => {
+  const tree = prepareTree(sample);
+  const down = layoutIcicle(tree.root, { width: 1000 });
+  const right = down.map(box => orientRectangle(box, 'right'));
+  assert.deepEqual(right.map(box => box.node.id), down.map(box => box.node.id));
+  const positions = new Map(right.map(box => [box.node.id, box]));
+  for (let index = 0; index < down.length; index++) {
+    assert.equal(right[index].width * right[index].height, down[index].width * down[index].height);
+    assert.equal(right[index].x, right[index].node.depth * 64);
+    const children = right[index].node.children.map(child => positions.get(child.id));
+    if (!children.length) continue;
+    assert.equal(children[0].y, right[index].y);
+    assert.ok(Math.abs(children.reduce((total, child) => total + child.height, 0) - right[index].height) < 1e-8);
+    for (let child = 1; child < children.length; child++) assert.ok(children[child].y >= children[child - 1].y);
+  }
+  assert.equal(down[0].width, 1000);
+  assert.equal(down[0].height, 64);
+});
+
+test('rightward tree advances depth horizontally with ordered vertical siblings and curved links', () => {
+  const tree = prepareTree(minimal);
+  const boxes = layoutTree(tree.root, { padding: 0 }).map(box => orientPoint(box, 'right'));
+  const byId = new Map(boxes.map(box => [box.node.id, box]));
+  assert.deepEqual(['A1', 'A2', 'B1'].map(id => byId.get(id).y), [0, 144, 288]);
+  assert.equal(byId.get('A1').x - byId.get('A').x, 104);
+  assert.equal(byId.get('A').y, 72);
+  const parent = { x: 0, y: 0 };
+  const child = { x: 144, y: 104 };
+  assert.equal(treeLinkPath(parent, child), 'M0,0 C0,52 144,52 144,104');
+  assert.equal(treeLinkPath(parent, child, 'right'), 'M0,0 C52,0 52,144 104,144');
+  assert.deepEqual(orientPoint(child), child);
+});
+
 test('theme overrides merge nested visual properties without mutating defaults', () => {
   const theme = mergeTheme({ palette: ['#abc'], tree: { linkColor: '#123456' } });
   assert.deepEqual(theme.palette, ['#abc']);
@@ -164,7 +198,10 @@ test('JSON parsing, file limits, and URL options give actionable errors', async 
   assert.throws(() => parseJSON(' '.repeat(LIMITS.bytes + 1)), /10 MiB/);
   assert.deepEqual(await readFile(new File(['{"id":"r"}'], 'tree.json')), { id: 'r' });
   await assert.rejects(readFile(), /Choose/);
-  assert.deepEqual(parseOptions('?embed=true&sizing=leaves&data=a.json'), { embed: true, sizing: 'leaves', data: 'a.json', theme: null });
+  assert.deepEqual(parseOptions('?embed=true&sizing=leaves&data=a.json'), { embed: true, sizing: 'leaves', direction: 'down', data: 'a.json', theme: null });
+  assert.equal(parseOptions('?direction=right').direction, 'right');
+  assert.throws(() => parseOptions('?direction=up'), /direction must/);
+  assert.throws(() => parseOptions('?direction='), /direction must/);
   assert.throws(() => parseOptions('?embed=yes'), /embed must/);
   assert.throws(() => parseOptions('?sizing=foo'), /sizing must/);
   assert.equal(resolveURL('tree.json', 'https://example.org/path/tree.html').href, 'https://example.org/path/tree.json');

@@ -16,9 +16,11 @@ export function parseOptions(search) {
   const params = new URLSearchParams(search);
   const embed = params.get('embed') ?? 'false';
   const sizing = params.get('sizing') ?? 'weight';
+  const direction = params.get('direction') ?? 'down';
   if (!['true', 'false'].includes(embed)) throw new Error('embed must be true or false.');
   if (!['weight', 'leaves'].includes(sizing)) throw new Error('sizing must be weight or leaves.');
-  return { data: params.get('data'), theme: params.get('theme'), embed: embed === 'true', sizing };
+  if (!['down', 'right'].includes(direction)) throw new Error('direction must be down or right.');
+  return { data: params.get('data'), theme: params.get('theme'), embed: embed === 'true', sizing, direction };
 }
 
 export function resolveURL(value, base) {

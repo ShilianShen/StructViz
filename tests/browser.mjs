@@ -152,6 +152,77 @@ try {
     await assertMinimalPage();
   }
 
+  for (const kind of ['icicle', 'tree']) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const url = pathToFileURL(path.join(isolated, `${kind}.html`)).href;
+    await page.goto(url);
+    await page.waitForSelector('[data-node="structviz"]');
+    const defaultShapes = await page.locator('[data-shape]').evaluateAll(elements => elements.map(element => [...element.attributes].map(attribute => [attribute.name, attribute.value])));
+    await page.goto(`${url}?direction=down`);
+    await page.waitForSelector('[data-node="structviz"]');
+    const explicitShapes = await page.locator('[data-shape]').evaluateAll(elements => elements.map(element => [...element.attributes].map(attribute => [attribute.name, attribute.value])));
+    assert.deepEqual(explicitShapes, defaultShapes, 'Explicit down mode must preserve the default geometry');
+    await page.goto(`${url}?direction=right`);
+    await page.waitForSelector('[data-node="structviz"]');
+    await page.waitForTimeout(150);
+    await assertViewportLayout();
+    await assertMinimalPage();
+    const positions = await page.locator('[data-node="structviz"] [data-shape], [data-node="data"] [data-shape], [data-node="renderers"] [data-shape], [data-node="themes"] [data-shape]').evaluateAll(elements =>
+      elements.map(element => ({
+        x: Number(element.getAttribute(element.tagName === 'circle' ? 'cx' : 'x')),
+        y: Number(element.getAttribute(element.tagName === 'circle' ? 'cy' : 'y')),
+      })));
+    assert.ok(positions[1].x > positions[0].x, 'Children must be right of their parent');
+    assert.ok(positions[1].y < positions[2].y && positions[2].y < positions[3].y, 'Sibling order must run top to bottom');
+    assert.equal(await page.locator('svg text[transform]').count(), 0, 'Labels must stay upright');
+    if (kind === 'icicle') {
+      const heights = await page.locator('[data-node="tree"] [data-shape], [data-node="graph"] [data-shape]').evaluateAll(elements => elements.map(element => Number(element.getAttribute('height'))));
+      assert.ok(Math.abs((heights[0] + 3) / (heights[1] + 3) - 2) < 1e-8, 'Weights must control heights in rightward mode');
+      const before = await page.locator('[data-node="structviz"] [data-shape]').getAttribute('height');
+      await page.setViewportSize({ width: 1440, height: 600 });
+      await page.waitForTimeout(150);
+      const after = await page.locator('[data-node="structviz"] [data-shape]').getAttribute('height');
+      assert.ok(Number(after) < Number(before), 'Rightward icicles must adapt to the available height');
+      await assertViewportLayout();
+    }
+    await paste({ id: 'dense', children: Array.from({ length: 4999 }, (_, index) => ({ id: `dense-${index}` })) });
+    assert.equal(await page.locator('[data-node]').count(), 5000);
+    await assertViewportLayout();
+    if (kind === 'icicle') assert.equal(await page.locator('[data-node="dense-0"] text').count(), 0, 'Thin horizontal strips must omit crowded labels');
+
+    let deep = { id: 'last-depth' };
+    for (let index = 28; index >= 0; index--) deep = { id: `depth-${index}`, children: [deep] };
+    await paste(deep);
+    await page.locator('#viewport').evaluate(element => element.scrollTo(0, 0));
+    const geometry = await assertViewportLayout();
+    assert.ok(geometry.width > geometry.viewportWidth, 'Deep rightward trees must overflow horizontally');
+    await page.locator('#viewport').evaluate(element => { element.scrollLeft = element.scrollWidth; });
+    const lastRight = await page.locator('[data-node="last-depth"]').evaluate(element => element.getBoundingClientRect().right);
+    const viewportRight = await page.locator('#viewport').evaluate(element => element.getBoundingClientRect().left + element.clientWidth);
+    assert.ok(lastRight <= viewportRight - 23, 'The deepest rightward node must remain reachable');
+
+    for (const scheme of ['light', 'dark']) {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(`${url}?direction=right`);
+      await page.emulateMedia({ colorScheme: scheme });
+      await assertBackground(scheme === 'dark' ? '#161e22' : '#f6f7f4');
+      await page.waitForTimeout(150);
+      await assertViewportLayout();
+      if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-${kind}-right-${scheme}.png`) });
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(150);
+    await assertViewportLayout();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-${kind}-right-dark-mobile.png`) });
+    await page.emulateMedia({ colorScheme: 'light' });
+    await assertBackground('#f6f7f4');
+  }
+  assert.equal(requests.length, 0, 'Both directions must work offline without HTTP requests');
+  await page.goto(pathToFileURL(path.join(isolated, 'icicle.html')).href + '?direction=left');
+  await page.waitForSelector('#error:not([hidden])');
+  assert.match(await page.locator('#error').textContent(), /direction must be down or right/);
+
   await context.setOffline(false);
   for (const kind of ['icicle', 'tree']) {
     await page.goto(`${base}/${kind}.html?data=examples/minimal-tree.json&theme=themes/dark.json&embed=true`);
@@ -287,7 +358,7 @@ try {
     }
   }
   assert.deepEqual(errors, [], 'No uncaught browser errors');
-  console.log('Browser checks passed: offline minimal pages, centered and overflowing layouts, resizing, scroll boundaries, light/dark updates, validation, URL/embed, both 5,000-node renderers, mobile, navigation, README image selection.');
+  console.log('Browser checks passed: offline minimal pages, both directions, weighted proportions, centered and overflowing layouts, resizing, scroll boundaries, light/dark updates, validation, URL/embed, 5,000-node renderers, mobile, navigation, README image selection.');
 } finally {
   await browser?.close();
   server.closeAllConnections();

@@ -3,6 +3,7 @@ import { parseJSON, readFile, readURL, parseOptions } from './load.js';
 import { prepareTree } from './tree.js';
 import { mergeTheme, applyTheme } from './theme.js';
 import { svgElement, addNode } from './svg.js';
+import { orientPoint, orientRectangle, treeLinkPath } from './direction.js';
 import { layoutIcicle } from '../renderers/icicle/layout.js';
 import { layoutTree } from '../renderers/tree/layout.js';
 
@@ -13,7 +14,7 @@ export function boot(kind) {
   document.title = `${title} · StructViz`;
   const darkMode = matchMedia('(prefers-color-scheme: dark)');
   const colorScheme = () => darkMode.matches ? 'dark' : 'light';
-  let options = { sizing: 'weight' };
+  let options = { sizing: 'weight', direction: 'down' };
   let tree = prepareTree(sample);
   let themeOverrides = {};
   let theme = mergeTheme(themeOverrides, colorScheme());
@@ -35,8 +36,9 @@ export function boot(kind) {
     const scrollLeft = viewer.scrollLeft;
     const scrollTop = viewer.scrollTop;
     const { root } = tree;
+    const right = options.direction === 'right';
     const padding = viewer.clientWidth <= 600 ? 12 : 24;
-    const availableWidth = Math.max(1, viewer.clientWidth - padding * 2);
+    const availableBreadth = Math.max(1, (right ? viewer.clientHeight : viewer.clientWidth) - padding * 2);
     const leafSpan = Math.max(0, root.leaves - 1);
     const leafGap = Math.min(144, 59800 / Math.max(1, leafSpan));
     const svg = svgElement('svg', {
@@ -50,14 +52,16 @@ export function boot(kind) {
     svg.append(layer);
 
     if (kind === 'icicle') {
-      for (const box of layoutIcicle(root, { width: availableWidth, sizing: options.sizing })) {
-        if (box.width <= 0) continue;
-        const gap = Math.min(theme.gap, box.width / 4);
+      for (const logical of layoutIcicle(root, { width: availableBreadth, sizing: options.sizing })) {
+        const box = orientRectangle(logical, options.direction);
+        if (box.width <= 0 || box.height <= 0) continue;
+        const gapX = Math.min(theme.gap, box.width / 4);
+        const gapY = Math.min(theme.gap, box.height / 4);
         addNode(layer, box.node, {
-          x: box.x + gap / 2, y: box.y + theme.gap / 2,
-          width: Math.max(0.1, box.width - gap), height: box.height - theme.gap,
+          x: box.x + gapX / 2, y: box.y + gapY / 2,
+          width: Math.max(0.1, box.width - gapX), height: Math.max(0.1, box.height - gapY),
           rx: theme.borderRadius,
-        }, theme, { labels: box.width > theme.fontSize * 3 });
+        }, theme, { labels: box.width > theme.fontSize * 3 && box.height - gapY >= theme.fontSize * 1.4 });
       }
     } else {
       const boxes = layoutTree(root, { leafGap, padding: 0 });
@@ -65,22 +69,23 @@ export function boot(kind) {
       for (const box of boxes) {
         if (box.node === root) continue;
         const parent = positions.get(box.node.parent.id);
-        const mid = (parent.y + box.y) / 2;
         layer.append(svgElement('path', {
-          d: `M${parent.x},${parent.y} C${parent.x},${mid} ${box.x},${mid} ${box.x},${box.y}`,
+          d: treeLinkPath(parent, box, options.direction),
           fill: 'none', stroke: theme.tree.linkColor, 'stroke-width': theme.tree.linkWidth,
         }));
       }
-      for (const box of boxes) {
+      for (const logical of boxes) {
+        const box = orientPoint(logical, options.direction);
         addNode(layer, box.node, { cx: box.x, cy: box.y, r: 8 }, theme,
-          { shape: 'circle', labels: leafGap >= 64 || box.node === root, labelWidth: Math.max(24, Math.min(120, leafGap - 10)) });
+          { shape: 'circle', labels: leafGap >= 64 || box.node === root, labelWidth: Math.max(24, Math.min(right ? 88 : 120, leafGap - 10)) });
       }
     }
     viewer.replaceChildren(svg);
     // Measure rendered labels as well as shapes so centering does not clip text.
     const bounds = layer.getBBox();
-    const width = bounds.width + padding * 2;
-    const height = bounds.height + padding * 2;
+    // Integer dimensions avoid aspect-ratio drift from fractional CSS pixel rounding.
+    const width = Math.ceil(bounds.width + padding * 2);
+    const height = Math.ceil(bounds.height + padding * 2);
     svg.setAttribute('width', width);
     svg.setAttribute('height', height);
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);

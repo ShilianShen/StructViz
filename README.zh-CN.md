@@ -89,6 +89,8 @@
 icicle.html?data=examples/tree.json
 tree.html?data=examples/tree.json&theme=themes/dark.json
 icicle.html?data=examples/tree.json&embed=true&sizing=leaves
+tree.html?direction=right
+icicle.html?direction=right&sizing=leaves
 ```
 
 | 参数 | 取值与行为 |
@@ -97,6 +99,9 @@ icicle.html?data=examples/tree.json&embed=true&sizing=leaves
 | `theme` | 可选的相对或绝对 HTTP(S) 主题 URL。 |
 | `embed` | 为兼容现有链接继续接受此参数；所有渲染器页面默认只显示图形，错误提示仍然可见。 |
 | `sizing` | Icicle：`weight`（默认）或 `leaves`。Tree Diagram 接受该参数但不使用它。 |
+| `direction` | `down`（默认）将后代放在父节点下方，`right` 将后代放在右方；两个渲染器均支持。 |
+
+方向属于渲染器配置，与数据和主题分离。`down` 模式下子节点从左到右排列，`right` 模式下从上到下排列，文字保持正常阅读方向。方向参数也可用于本地 HTML 文件；只有通过 URL 加载 JSON 时需要 HTTP(S)。
 
 参数值包含 `&`、`#` 等保留字符时，需要进行 URL 编码。相对 URL 以 HTML 的 URL 为基准解析。每个渲染器独立加载数据，导航到另一个渲染器时不会传递已导入的本地文件。
 
@@ -107,7 +112,7 @@ icicle.html?data=examples/tree.json&embed=true&sizing=leaves
 - 每个 JSON 输入最大 **10 MiB**；每棵树最多 **20,000 个节点**，根到叶的深度最多 **256 条边**。这些是当前实现的操作限额，不是 Schema 限制。
 - 校验、权重汇总和布局采用迭代遍历，为每个可见节点创建 SVG 元素。过窄的 Icicle 单元格和密集树层会省略标签，但保留浏览器原生悬停提示。大型 SVG 仍可能较慢；Canvas、WebGL 和虚拟化不属于第一阶段范围。
 - 整个窗口作为画布，保留 24px 边距；宽度不超过 600px 时减为 12px。图形在各方向上分别处理：能放下时居中，放不下时从起始边距开始滚动查看，不通过缩小文字强行塞入窗口。
-- Icicle 利用可用宽度，每层固定为 64px 高。Tree Diagram 保持自然节点间距，不强行拉伸铺满窗口。窗口变化时重新定位，保留子节点顺序；测量图形尺寸时也计入文字，避免边缘标签被裁切。
+- Icicle 在 `down` 模式下利用可用宽度，在 `right` 模式下利用可用高度，深度方向每层固定为 64px。Tree Diagram 保持自然节点间距，不强行拉伸铺满窗口。窗口变化时重新定位，保留子节点顺序；测量图形尺寸时也计入文字，避免边缘标签被裁切。
 - 需要支持 ES2022、SVG 和 ResizeObserver 的现代浏览器。自动化集成测试覆盖 Chromium；其他浏览器仍需进一步验证兼容性。
 
 ## 开发
@@ -134,7 +139,7 @@ npm run test:browser               # 构建并执行浏览器集成测试
 PLAYWRIGHT_CHANNEL=chrome npm run test:browser
 ```
 
-浏览器测试覆盖两个渲染器作为独立离线 `file://` 页面打开，检查页面中没有应用控件，并验证拖拽、粘贴、Shift 拖入主题、不安全文本、校验失败、HTTP URL 加载、`embed` 兼容性、过期请求处理、5,000 节点 SVG 渲染、移动端尺寸和导航；同时验证深浅模式实时切换、自定义覆盖保留，以及两份 README 的图片选择。测试仅为 HTTP 场景启动临时本机回环服务器。将 `STRUCTVIZ_SCREENSHOT_DIR` 设置为已存在的目录，可保存截图。
+浏览器测试覆盖两个渲染器作为独立离线 `file://` 页面打开，检查页面中没有应用控件，并验证拖拽、粘贴、Shift 拖入主题、不安全文本、校验失败、HTTP URL 加载、`embed` 兼容性、过期请求处理、5,000 节点 SVG 渲染、移动端尺寸和导航；同时验证深浅模式实时切换、自定义覆盖保留、两份 README 的图片选择，以及两种布局方向和滚动边界。测试仅为 HTTP 场景启动临时本机回环服务器。将 `STRUCTVIZ_SCREENSHOT_DIR` 设置为已存在的目录，可保存截图。
 
 开发依赖保持精简：[Ajv](https://ajv.js.org/) 校验共享 Schema，[esbuild](https://esbuild.github.io/) 打包各个渲染器，[Playwright](https://playwright.dev/) 驱动浏览器验证。核心测试使用 Node 内置测试运行器。最终用户不需要安装依赖，项目也不使用前端框架。
 

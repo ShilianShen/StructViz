@@ -65,8 +65,8 @@ to 256 edges. These are implementation limits, not portable schema constraints.
 
 ## Layout and Appearance Boundaries
 
-- Icicle layers nodes by depth. Child rectangle widths are proportional to their
-  descendant leaf weights or leaf counts.
+- Icicle layers nodes by depth. Child rectangle spans along the perpendicular
+  axis are proportional to descendant leaf weights or leaf counts.
 - Tree Diagram layers nodes by depth, places leaves in their original order, and
   centers each parent between its first and last child.
 - Colors, fonts, borders, gaps, and corner radii belong in Theme. Themes do not
@@ -78,12 +78,17 @@ to 256 edges. These are implementation limits, not portable schema constraints.
   automatic colors. No theme switching controls are added.
 - README repository icicles use light and dark SVGs selected by a `picture`
   element. Both images share the same tree and geometry; only colors differ.
-- Area calculation mode is a renderer setting exposed through URL parameters.
+- Area calculation mode and direction are renderer settings exposed through URL
+  parameters. `direction=down` is the default, while `direction=right` maps depth
+  to the horizontal axis. A shared coordinate conversion maps nodes, rectangles,
+  and link control points; text remains upright. Child order and weights do not
+  change. Unknown direction values produce a clear error.
   Phase one needs no separate configuration file and does not mix layout settings
   into Data or Theme.
 - Use native scrolling for large trees. Omit crowded labels while retaining full
   labels, IDs, leaf counts, and weights in native hover information. Icicle uses
-  the available width with fixed 64 px layers; Tree Diagram keeps natural node
+  the available width for downward layouts or height for rightward layouts, with
+  fixed 64 px depth layers; Tree Diagram keeps natural node
   spacing. Center each axis when the measured drawing fits, including labels.
   Otherwise start at the leading margin and scroll without shrinking text. Use
   24 px margins, reduced to 12 px at viewport widths of 600 px or less. Reposition

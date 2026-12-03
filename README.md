@@ -126,6 +126,8 @@ does not introduce a configuration file or interactive configuration controls.
 icicle.html?data=examples/tree.json
 tree.html?data=examples/tree.json&theme=themes/dark.json
 icicle.html?data=examples/tree.json&embed=true&sizing=leaves
+tree.html?direction=right
+icicle.html?direction=right&sizing=leaves
 ```
 
 | Parameter | Values / behavior |
@@ -134,6 +136,12 @@ icicle.html?data=examples/tree.json&embed=true&sizing=leaves
 | `theme` | Optional relative or absolute HTTP(S) theme URL. |
 | `embed` | Accepted for compatibility; all renderer pages already show only the diagram. Errors remain visible. |
 | `sizing` | Icicle: `weight` (default) or `leaves`. Tree Diagram accepts but ignores it. |
+| `direction` | `down` (default) places descendants below their parents; `right` places them to the right. Both renderers support it. |
+
+Direction is a renderer setting, separate from data and theme. Child order runs
+left to right in `down` mode and top to bottom in `right` mode. Labels stay upright.
+The direction parameter also works on local HTML files; only URL-based JSON
+loading requires HTTP(S).
 
 URL-encode parameter values containing `&`, `#`, or other reserved characters.
 Relative URLs resolve against the HTML URL. Each renderer loads its own data;
@@ -156,8 +164,9 @@ GitHub Pages or another static HTTP server. No backend is needed.
 - The window is the canvas, with 24 px margins (12 px at widths of 600 px or less).
   Diagrams center on each axis when they fit; an overflowing axis starts at its
   leading margin and scrolls, without scaling down the text.
-- Icicle uses the available width and a fixed 64 px layer height. Tree Diagram
-  keeps its natural node spacing instead of stretching to fill the window.
+- Icicle uses the available width in `down` mode or height in `right` mode, with
+  fixed 64 px depth layers. Tree Diagram keeps its natural node spacing instead
+  of stretching to fill the window.
   Resizing repositions the drawing while preserving child order. Labels are
   included when measuring the space needed by a diagram.
 - Modern browsers with ES2022, SVG, and ResizeObserver are required. Chromium is
@@ -197,7 +206,8 @@ verify that no application controls remain, and cover drop, paste, Shift-drop
 themes, unsafe text, validation failures, HTTP URL loading, compatibility with
 `embed`, stale-request handling, 5,000-node SVG rendering, mobile sizing, and navigation.
 They also verify live light/dark changes, persistent custom overrides, and both
-README image sources. They start a temporary loopback server only for HTTP tests.
+README image sources, plus both layout directions and their scroll boundaries.
+They start a temporary loopback server only for HTTP tests.
 Set `STRUCTVIZ_SCREENSHOT_DIR` to an existing directory to save screenshots.
 
 Development dependencies are deliberately small: [Ajv](https://ajv.js.org/) validates
