@@ -78,9 +78,9 @@ to 256 edges. These are implementation limits, not portable schema constraints.
   automatic colors. No theme switching controls are added.
 - README repository icicles use light and dark SVGs selected by a `picture`
   element. Both images share the same tree and geometry; only colors differ.
-- Area calculation mode and direction are renderer settings exposed through URL
-  parameters. `direction=down` is the default, while `direction=right` maps depth
-  to the horizontal axis. A shared coordinate conversion maps nodes, rectangles,
+- Area calculation mode and direction are renderer settings in an editable JSON
+  block near the top of each HTML file. `"direction": "down"` is the default,
+  while `"direction": "right"` maps depth to the horizontal axis. A shared coordinate conversion maps nodes, rectangles,
   and link control points; text remains upright. Child order and weights do not
   change. Unknown direction values produce a clear error.
   Phase one needs no separate configuration file and does not mix layout settings
@@ -102,7 +102,8 @@ headers, toolbars, sidebars, forms, node selection, branch focus, zoom controls,
 or export buttons. The navigation page is a heading and two renderer links.
 Interactive application interfaces are deferred until requested.
 
-Support data through file drop, direct JSON text paste, and HTTP(S) URL parameters.
+Support data through file drop, direct JSON text paste, and HTTP(S) source URLs
+specified in the HTML configuration block.
 Hold Shift while dropping a file to load it as a theme. Do not infer the target
 from filenames. File pickers and import dialogs are deferred along with the rest
 of the application controls. The existing export helper remains separate from the
@@ -116,9 +117,14 @@ request for the same target. Invalid input preserves previously valid content.
 Data and theme errors remain independent. All user content enters the DOM as plain
 text.
 
-Renderer pages are suitable for embedding by default. Continue accepting the
-`embed` parameter for compatibility with existing links; it no longer changes the
-presentation. Errors remain visible in every mode.
+Renderer pages are suitable for embedding by default. Errors remain visible.
+Address-bar parameters are not read. Users edit the JSON `structviz-config` block
+in their HTML copy, save it, and reload without a build. The block contains
+`direction`, `sizing`, `dataUrl`, and `themeUrl`; it is preserved as readable text
+outside the bundled runtime. Unknown keys and invalid values are rejected. Data
+and theme contents remain separate JSON files; optional URL settings only refer
+to them. Leave URLs null for offline drop/paste workflows. Developer builds use
+`src/shell.html` as the template and overwrite generated HTML customizations.
 
 ## Phase One Acceptance Criteria
 
@@ -132,7 +138,8 @@ presentation. Errors remain visible in every mode.
   order. Tree Diagram preserves topology.
 - Renderer pages contain only the diagram and errors, with no application controls
   or interactive node state. Drop, direct paste, Shift-drop themes, URL loading,
-  native tooltips, scrolling, and existing embed URLs work.
+  native tooltips, and scrolling work. Configuration edits in the HTML take
+  effect on reload, and address-bar parameters do not affect rendering.
 - Navigation opens both renderers, and GitHub Pages can publish the complete dist/.
 - The primary README is English, with a Chinese translation in `README.zh-CN.md`.
   All other project files use English. Document the data contract, weight

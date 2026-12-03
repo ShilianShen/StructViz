@@ -1,5 +1,6 @@
 import sample from '../../examples/tree.json' with { type: 'json' };
-import { parseJSON, readFile, readURL, parseOptions } from './load.js';
+import { parseJSON, readFile, readURL } from './load.js';
+import { DEFAULT_CONFIG, parseConfig } from './config.js';
 import { prepareTree } from './tree.js';
 import { mergeTheme, applyTheme } from './theme.js';
 import { svgElement, addNode } from './svg.js';
@@ -14,7 +15,7 @@ export function boot(kind) {
   document.title = `${title} · StructViz`;
   const darkMode = matchMedia('(prefers-color-scheme: dark)');
   const colorScheme = () => darkMode.matches ? 'dark' : 'light';
-  let options = { sizing: 'weight', direction: 'down' };
+  let config = DEFAULT_CONFIG;
   let tree = prepareTree(sample);
   let themeOverrides = {};
   let theme = mergeTheme(themeOverrides, colorScheme());
@@ -29,14 +30,17 @@ export function boot(kind) {
     errorBox.hidden = errors.size === 0;
   }
 
-  try { options = parseOptions(location.search); }
-  catch (error) { setError('options', error); }
+  try {
+    const element = document.getElementById('structviz-config');
+    if (!element) throw new Error('Missing renderer config block: #structviz-config.');
+    config = parseConfig(element.textContent);
+  } catch (error) { setError('config', error); }
 
   function render() {
     const scrollLeft = viewer.scrollLeft;
     const scrollTop = viewer.scrollTop;
     const { root } = tree;
-    const right = options.direction === 'right';
+    const right = config.direction === 'right';
     const padding = viewer.clientWidth <= 600 ? 12 : 24;
     const availableBreadth = Math.max(1, (right ? viewer.clientHeight : viewer.clientWidth) - padding * 2);
     const leafSpan = Math.max(0, root.leaves - 1);
@@ -52,8 +56,8 @@ export function boot(kind) {
     svg.append(layer);
 
     if (kind === 'icicle') {
-      for (const logical of layoutIcicle(root, { width: availableBreadth, sizing: options.sizing })) {
-        const box = orientRectangle(logical, options.direction);
+      for (const logical of layoutIcicle(root, { width: availableBreadth, sizing: config.sizing })) {
+        const box = orientRectangle(logical, config.direction);
         if (box.width <= 0 || box.height <= 0) continue;
         const gapX = Math.min(theme.gap, box.width / 4);
         const gapY = Math.min(theme.gap, box.height / 4);
@@ -70,12 +74,12 @@ export function boot(kind) {
         if (box.node === root) continue;
         const parent = positions.get(box.node.parent.id);
         layer.append(svgElement('path', {
-          d: treeLinkPath(parent, box, options.direction),
+          d: treeLinkPath(parent, box, config.direction),
           fill: 'none', stroke: theme.tree.linkColor, 'stroke-width': theme.tree.linkWidth,
         }));
       }
       for (const logical of boxes) {
-        const box = orientPoint(logical, options.direction);
+        const box = orientPoint(logical, config.direction);
         addNode(layer, box.node, { cx: box.x, cy: box.y, r: 8 }, theme,
           { shape: 'circle', labels: leafGap >= 64 || box.node === root, labelWidth: Math.max(24, Math.min(right ? 88 : 120, leafGap - 10)) });
       }
@@ -150,6 +154,6 @@ export function boot(kind) {
   });
   applyTheme(theme);
   render();
-  if (options.data) void load('data', signal => readURL(options.data, location.href, { signal }));
-  if (options.theme) void load('theme', signal => readURL(options.theme, location.href, { signal }));
+  if (config.dataUrl) void load('data', signal => readURL(config.dataUrl, location.href, { signal }));
+  if (config.themeUrl) void load('theme', signal => readURL(config.themeUrl, location.href, { signal }));
 }

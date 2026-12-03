@@ -30,8 +30,8 @@ or node selection controls. The navigation page is a short list of renderer link
   page using Ctrl+V / Cmd+V.
 - Hold **Shift** while dropping a JSON file to load it as a theme. Drop `{}` as a
   theme to restore the default. Filenames do not determine file meaning.
-- Use the `data` and optional `theme` URL parameters when serving the HTML over
-  HTTP(S), as shown below.
+- Edit the clearly marked configuration block near the top of the HTML to set
+  direction, sizing, and optional JSON source URLs, as shown below.
 - Hover a node for its label, ID, leaf count, and weight. Large diagrams scroll
   naturally inside the page.
 
@@ -67,8 +67,8 @@ The root object is itself a node. There is no renderer-specific envelope.
 
 Internal nodes cannot declare `weight`: their area is the sum of their descendant
 leaf weights. The total tree weight must be positive and finite. Icicle's default
-mode uses leaf weights; `sizing=leaves` ignores weights and assigns each leaf
-one unit. Zero-weight leaves have no width in weighted mode; use `sizing=leaves` to
+mode uses leaf weights; `"sizing": "leaves"` ignores weights and assigns each leaf
+one unit. Zero-weight leaves have no width in weighted mode; use `"sizing": "leaves"` to
 display them. Tree Diagram shows every node and uses topological position, not
 weight, for spacing. Both renderers preserve `children` order.
 
@@ -117,41 +117,64 @@ or `sans-serif`. `gap` is the visual separation between Icicle rectangles;
 `borderRadius` rounds their corners. Node text color is calculated for contrast
 against the palette. External fonts, CSS strings, and unknown keys are rejected.
 
-Layout settings use URL options, separate from both data and theme. Phase one
-does not introduce a configuration file or interactive configuration controls.
+Layout settings live inside each HTML file, separate from data and theme.
 
-## URL loading and embedding
+## Configure the HTML
 
-```text
-icicle.html?data=examples/tree.json
-tree.html?data=examples/tree.json&theme=themes/dark.json
-icicle.html?data=examples/tree.json&embed=true&sizing=leaves
-tree.html?direction=right
-icicle.html?direction=right&sizing=leaves
+Open your copy of `icicle.html` or `tree.html` in a text editor. Near the top, find
+**EDIT RENDERER SETTINGS HERE** and edit this JSON block:
+
+```html
+<script id="structviz-config" type="application/json">
+{
+  "direction": "down",
+  "sizing": "weight",
+  "dataUrl": null,
+  "themeUrl": null
+}
+</script>
 ```
 
-| Parameter | Values / behavior |
+For a left-to-right layout, change `"direction": "down"` to `"direction": "right"`.
+Save the HTML, then open or reload it in your browser. No build or installation is
+needed. This block uses JSON, so keep double quotes and omit comments or trailing
+commas. Invalid values and unknown keys produce clear errors. Address-bar query
+parameters do not configure the renderer.
+
+| Setting | Values / behavior |
 | --- | --- |
-| `data` | Relative or absolute HTTP(S) JSON URL. |
-| `theme` | Optional relative or absolute HTTP(S) theme URL. |
-| `embed` | Accepted for compatibility; all renderer pages already show only the diagram. Errors remain visible. |
+| `direction` | `down` (default): descendants below their parents; `right`: descendants to the right. Both renderers support it. |
 | `sizing` | Icicle: `weight` (default) or `leaves`. Tree Diagram accepts but ignores it. |
-| `direction` | `down` (default) places descendants below their parents; `right` places them to the right. Both renderers support it. |
+| `dataUrl` | `null` (default), or a relative/absolute HTTP(S) JSON URL. The built-in example is shown until other data is loaded. |
+| `themeUrl` | `null` (default), or a relative/absolute HTTP(S) theme JSON URL. Without overrides, colors follow the system. |
 
-Direction is a renderer setting, separate from data and theme. Child order runs
-left to right in `down` mode and top to bottom in `right` mode. Labels stay upright.
-The direction parameter also works on local HTML files; only URL-based JSON
-loading requires HTTP(S).
+Keep logical data and theme contents in their own JSON files; `dataUrl` and
+`themeUrl` are references, not embedded data or theme objects. For offline use,
+leave both URLs `null`, drop or paste data, and Shift-drop a theme. Those imports
+last for the current page session and must be repeated after a reload. The settings
+you save in the HTML persist.
 
-URL-encode parameter values containing `&`, `#`, or other reserved characters.
-Relative URLs resolve against the HTML URL. Each renderer loads its own data;
-local imports are not transferred when navigating to another renderer.
+For a hosted renderer, the same block can load separate JSON files automatically:
 
-Browsers do **not** allow arbitrary local filesystem access. On a `file://` page,
-relative `data=tree.json` cannot load another local file. Drop or paste JSON
-instead. HTTP(S) URL loading from `file://` also needs server CORS permission
-for that origin. For same-origin examples or iframe embedding, host `dist/` on
-GitHub Pages or another static HTTP server. No backend is needed.
+```json
+{
+  "direction": "right",
+  "sizing": "leaves",
+  "dataUrl": "examples/tree.json",
+  "themeUrl": "themes/dark.json"
+}
+```
+
+Relative URLs resolve against the HTML URL. Browsers do **not** allow arbitrary
+local filesystem access: a `file://` page cannot automatically read a neighboring
+`tree.json`. Use drop or paste instead. HTTP(S) requests still follow CORS, including
+requests made from a local HTML page. GitHub Pages or another static HTTP host can
+serve the HTML and JSON together; no backend is needed. Every renderer is already
+suitable for iframe embedding and keeps errors visible.
+
+The build preserves this editable block in each standalone HTML. Developers can
+change `src/shell.html` to change the release defaults. Running `npm run build`
+regenerates `dist/` and replaces edits made directly to generated HTML files.
 
 ## Rendering limits
 
@@ -203,10 +226,12 @@ PLAYWRIGHT_CHANNEL=chrome npm run test:browser
 
 Browser tests exercise both renderers opened alone as offline `file://` pages,
 verify that no application controls remain, and cover drop, paste, Shift-drop
-themes, unsafe text, validation failures, HTTP URL loading, compatibility with
-`embed`, stale-request handling, 5,000-node SVG rendering, mobile sizing, and navigation.
+themes, unsafe text, validation failures, configured HTTP URL loading,
+stale-request handling, 5,000-node SVG rendering, mobile sizing, and navigation.
 They also verify live light/dark changes, persistent custom overrides, and both
 README image sources, plus both layout directions and their scroll boundaries.
+Configuration tests edit actual standalone HTML files and verify that address-bar
+parameters are ignored.
 They start a temporary loopback server only for HTTP tests.
 Set `STRUCTVIZ_SCREENSHOT_DIR` to an existing directory to save screenshots.
 

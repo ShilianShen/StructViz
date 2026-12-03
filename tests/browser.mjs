@@ -9,8 +9,14 @@ import path from 'node:path';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const isolated = await mkdtemp(path.join(tmpdir(), 'structviz-browser-'));
 for (const kind of ['icicle', 'tree']) await cp(path.join(root, `dist/${kind}.html`), path.join(isolated, `${kind}.html`));
+const fixtures = new Map();
 const server = createServer(async (request, response) => {
   const pathname = new URL(request.url, 'http://localhost').pathname;
+  if (fixtures.has(pathname)) {
+    response.setHeader('Content-Type', 'text/html');
+    response.end(fixtures.get(pathname));
+    return;
+  }
   const file = path.resolve(root, 'dist', `.${decodeURIComponent(pathname)}`);
   if (!file.startsWith(path.join(root, 'dist') + path.sep)) { response.writeHead(403).end(); return; }
   if (pathname === '/slow.json') {
@@ -37,6 +43,23 @@ try {
   });
   const requests = [];
   page.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
+
+  let fixtureId = 0;
+  async function rendererURL(kind, config = {}, transport = 'file') {
+    const template = await readFile(path.join(isolated, `${kind}.html`), 'utf8');
+    const block = /(<script id="structviz-config" type="application\/json">)[\s\S]*?(<\/script>)/;
+    assert.ok(block.test(template), 'The standalone HTML must retain its editable config block');
+    const text = typeof config === 'string' ? config : JSON.stringify(config, null, 2);
+    const html = template.replace(block, (_, open, close) => `${open}\n${text}\n${close}`);
+    const name = `${kind}-config-${++fixtureId}.html`;
+    if (transport === 'http') {
+      fixtures.set(`/${name}`, html);
+      return `${base}/${name}`;
+    }
+    const file = path.join(isolated, name);
+    await writeFile(file, html);
+    return pathToFileURL(file).href;
+  }
 
   async function paste(value) {
     await page.evaluate(text => {
@@ -158,11 +181,12 @@ try {
     await page.goto(url);
     await page.waitForSelector('[data-node="structviz"]');
     const defaultShapes = await page.locator('[data-shape]').evaluateAll(elements => elements.map(element => [...element.attributes].map(attribute => [attribute.name, attribute.value])));
-    await page.goto(`${url}?direction=down`);
+    await page.goto(await rendererURL(kind, { direction: 'down' }));
     await page.waitForSelector('[data-node="structviz"]');
     const explicitShapes = await page.locator('[data-shape]').evaluateAll(elements => elements.map(element => [...element.attributes].map(attribute => [attribute.name, attribute.value])));
     assert.deepEqual(explicitShapes, defaultShapes, 'Explicit down mode must preserve the default geometry');
-    await page.goto(`${url}?direction=right`);
+    const rightURL = await rendererURL(kind, { direction: 'right' });
+    await page.goto(rightURL);
     await page.waitForSelector('[data-node="structviz"]');
     await page.waitForTimeout(150);
     await assertViewportLayout();
@@ -203,7 +227,7 @@ try {
 
     for (const scheme of ['light', 'dark']) {
       await page.setViewportSize({ width: 1440, height: 900 });
-      await page.goto(`${url}?direction=right`);
+      await page.goto(rightURL);
       await page.emulateMedia({ colorScheme: scheme });
       await assertBackground(scheme === 'dark' ? '#161e22' : '#f6f7f4');
       await page.waitForTimeout(150);
@@ -219,29 +243,42 @@ try {
     await assertBackground('#f6f7f4');
   }
   assert.equal(requests.length, 0, 'Both directions must work offline without HTTP requests');
-  await page.goto(pathToFileURL(path.join(isolated, 'icicle.html')).href + '?direction=left');
+  await page.goto(await rendererURL('icicle', { direction: 'left' }));
   await page.waitForSelector('#error:not([hidden])');
   assert.match(await page.locator('#error').textContent(), /direction must be down or right/);
 
+  const configured = await rendererURL('icicle', { direction: 'right' });
+  await page.goto(`${configured}?direction=down&data=missing.json&theme=missing.json&embed=invalid&sizing=invalid`);
+  await page.waitForSelector('[data-node="structviz"]');
+  assert.equal(await page.locator('#error').isVisible(), false, 'Address-bar parameters must not configure the renderer');
+  const rootBox = await page.locator('[data-node="structviz"] [data-shape]').evaluate(element => ({
+    width: Number(element.getAttribute('width')), height: Number(element.getAttribute('height')),
+  }));
+  assert.ok(rootBox.height > rootBox.width, 'The saved HTML config must control direction');
+  assert.equal(requests.length, 0, 'Ignored address parameters must not trigger URL requests');
+
   await context.setOffline(false);
   for (const kind of ['icicle', 'tree']) {
-    await page.goto(`${base}/${kind}.html?data=examples/minimal-tree.json&theme=themes/dark.json&embed=true`);
+    await page.goto(await rendererURL(kind, { dataUrl: 'examples/minimal-tree.json', themeUrl: 'themes/dark.json' }, 'http'));
     await page.waitForSelector('[data-node="root"]');
     await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--background') === '#161e22');
     await assertMinimalPage();
     assert.equal(await page.locator('#error').isVisible(), false);
   }
-  await page.goto(`${base}/tree.html?data=missing.json&theme=themes/dark.json`);
+  await page.goto(await rendererURL('tree', { dataUrl: 'missing.json', themeUrl: 'themes/dark.json' }, 'http'));
   await page.waitForSelector('#error:not([hidden])');
   await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--background') === '#161e22');
   assert.match(await page.locator('#error').textContent(), /HTTP 404/);
-  await page.goto(`${base}/icicle.html?embed=invalid`);
+  await page.goto(await rendererURL('icicle', '{'));
   await page.waitForSelector('#error:not([hidden])');
-  assert.match(await page.locator('#error').textContent(), /embed must/);
-  await page.goto(pathToFileURL(path.join(isolated, 'icicle.html')).href + '?data=tree.json');
+  assert.match(await page.locator('#error').textContent(), /Renderer config is not valid JSON/);
+  await page.goto(await rendererURL('icicle', { direciton: 'right' }));
+  await page.waitForSelector('#error:not([hidden])');
+  assert.match(await page.locator('#error').textContent(), /Unknown renderer setting: direciton/);
+  await page.goto(await rendererURL('icicle', { dataUrl: 'tree.json' }));
   await page.waitForSelector('#error:not([hidden])');
   assert.match(await page.locator('#error').textContent(), /HTTP\(S\).*drop/s);
-  await page.goto(`${base}/icicle.html?data=slow.json`);
+  await page.goto(await rendererURL('icicle', { dataUrl: 'slow.json' }, 'http'));
   await page.waitForSelector('[data-node="structviz"]');
   await drop(minimal);
   await page.waitForSelector('[data-node="root"]');
@@ -323,7 +360,7 @@ try {
       await assertBackground('#f6f7f4');
     } else assert.ok(wideGeometry.width <= wideGeometry.viewportWidth, 'Icicle must retain the available width');
   }
-  await page.goto(`${base}/icicle.html?sizing=leaves`);
+  await page.goto(await rendererURL('icicle', { sizing: 'leaves' }));
   await page.waitForSelector('[data-node="structviz"]');
   const boxes = await page.locator('[data-node="light"] [data-shape], [data-node="tree"] [data-shape]').evaluateAll(nodes => nodes.map(node => Number(node.getAttribute('width'))));
   assert.ok(Math.abs(boxes[0] - boxes[1]) < 0.001, 'Leaf-count sizing must ignore explicit weights');
@@ -358,7 +395,7 @@ try {
     }
   }
   assert.deepEqual(errors, [], 'No uncaught browser errors');
-  console.log('Browser checks passed: offline minimal pages, both directions, weighted proportions, centered and overflowing layouts, resizing, scroll boundaries, light/dark updates, validation, URL/embed, 5,000-node renderers, mobile, navigation, README image selection.');
+  console.log('Browser checks passed: editable HTML config, ignored query parameters, offline minimal pages, both directions, proportions, centering, scrolling, light/dark updates, validation, configured URL loading, 5,000-node renderers, mobile, navigation, README images.');
 } finally {
   await browser?.close();
   server.closeAllConnections();

@@ -23,7 +23,7 @@
 
 - 将本地 JSON 数据文件直接拖入图形页面，或使用 Ctrl+V / Cmd+V 直接粘贴 JSON。
 - 按住 **Shift** 拖入 JSON 文件，将其作为主题加载；拖入内容为 `{}` 的主题文件可恢复默认主题。不根据文件名判断用途。
-- 通过 HTTP(S) 托管 HTML 时，可以使用下文的 `data` 和可选 `theme` URL 参数。
+- 在 HTML 顶部有明确标记的配置块中修改方向、面积计算方式，以及可选的 JSON 来源地址，详见下文。
 - 悬停可查看节点标签、ID、叶节点数量和权重；较大的图形可直接滚动查看。
 
 输入无效时会显示错误，并保留上一次有效的图形。文件选择器、导入对话框、搜索、分支聚焦、缩放控件和导出按钮暂缓提供。
@@ -53,7 +53,7 @@
 | `weight` | 可选的有限、非负**叶节点**权重，默认值为 1。 |
 | `attributes` | 可选对象，用于存放领域相关的逻辑元数据。 |
 
-内部节点不能声明 `weight`，其面积由后代叶节点的权重之和决定。整棵树的总权重必须为正且有限。Icicle 默认按叶节点权重计算宽度；`sizing=leaves` 模式忽略权重，将每个叶节点按一个单位计算。权重为零的叶节点在加权模式中没有宽度，可通过 `sizing=leaves` 查看。Tree Diagram 显示所有节点，按拓扑位置而非权重安排间距。两个渲染器均保留 `children` 的原始顺序。
+内部节点不能声明 `weight`，其面积由后代叶节点的权重之和决定。整棵树的总权重必须为正且有限。Icicle 默认按叶节点权重计算宽度；`"sizing": "leaves"` 模式忽略权重，将每个叶节点按一个单位计算。权重为零的叶节点在加权模式中没有宽度，可通过 `"sizing": "leaves"` 查看。Tree Diagram 显示所有节点，按拓扑位置而非权重安排间距。两个渲染器均保留 `children` 的原始顺序。
 
 数据中不应包含颜色、坐标、字体、方向等表现层属性。未知的节点属性会被拒绝。领域相关的值应放在 `attributes` 中；它们作为元数据保留，不会被解释为样式或标记语言。
 
@@ -81,31 +81,48 @@
 
 共享属性包括 `background`、`foreground`、`muted`、`surface`、`border`、`fontFamily`、`fontSize`、`palette`、`borderRadius` 和 `gap`。颜色使用 `#RGB` 或 `#RRGGBB`；字体使用本地通用字体族：`system-ui`、`monospace`、`serif` 或 `sans-serif`。`gap` 控制 Icicle 矩形之间的视觉间隙，`borderRadius` 控制圆角。节点文字颜色根据调色板自动计算，以保证对比度。外部字体、CSS 字符串和未知属性会被拒绝。
 
-布局设置通过 URL 参数控制，与数据和主题分离。第一阶段不引入配置文件或交互式配置控件。
+布局设置放在每个 HTML 文件内部，与数据和主题分离。
 
-## URL 加载与嵌入
+## 配置 HTML
 
-```text
-icicle.html?data=examples/tree.json
-tree.html?data=examples/tree.json&theme=themes/dark.json
-icicle.html?data=examples/tree.json&embed=true&sizing=leaves
-tree.html?direction=right
-icicle.html?direction=right&sizing=leaves
+用文本编辑器打开自己的 `icicle.html` 或 `tree.html`，在文件顶部找到 **EDIT RENDERER SETTINGS HERE**，修改下面的 JSON 配置块：
+
+```html
+<script id="structviz-config" type="application/json">
+{
+  "direction": "down",
+  "sizing": "weight",
+  "dataUrl": null,
+  "themeUrl": null
+}
+</script>
 ```
 
-| 参数 | 取值与行为 |
+例如，将 `"direction": "down"` 改为 `"direction": "right"`，即可改成从左到右布局。保存 HTML 后，用浏览器打开或刷新即可，无须构建或安装依赖。配置块使用 JSON，请保留双引号，不要加入注释或末尾逗号。无效值和未知配置项会给出明确错误。地址栏参数不参与渲染器配置。
+
+| 配置项 | 取值与行为 |
 | --- | --- |
-| `data` | 相对或绝对 HTTP(S) JSON URL。 |
-| `theme` | 可选的相对或绝对 HTTP(S) 主题 URL。 |
-| `embed` | 为兼容现有链接继续接受此参数；所有渲染器页面默认只显示图形，错误提示仍然可见。 |
-| `sizing` | Icicle：`weight`（默认）或 `leaves`。Tree Diagram 接受该参数但不使用它。 |
-| `direction` | `down`（默认）将后代放在父节点下方，`right` 将后代放在右方；两个渲染器均支持。 |
+| `direction` | `down`（默认）将后代放在父节点下方；`right` 将后代放在右方。两个渲染器均支持。 |
+| `sizing` | Icicle：`weight`（默认）或 `leaves`。Tree Diagram 接受该配置但不使用它。 |
+| `dataUrl` | `null`（默认），或相对/绝对 HTTP(S) JSON URL。加载其他数据前显示内置示例。 |
+| `themeUrl` | `null`（默认），或相对/绝对 HTTP(S) 主题 JSON URL。没有自定义覆盖时跟随系统深浅模式。 |
 
-方向属于渲染器配置，与数据和主题分离。`down` 模式下子节点从左到右排列，`right` 模式下从上到下排列，文字保持正常阅读方向。方向参数也可用于本地 HTML 文件；只有通过 URL 加载 JSON 时需要 HTTP(S)。
+原始数据和主题内容仍保存在各自的 JSON 文件里；`dataUrl` 和 `themeUrl` 只是引用，不用于内嵌数据或主题对象。离线使用时，将两者保留为 `null`，拖入或粘贴数据，按住 Shift 拖入主题。这些导入只对当前页面会话有效，刷新后需要重新导入；保存到 HTML 的配置则会保留。
 
-参数值包含 `&`、`#` 等保留字符时，需要进行 URL 编码。相对 URL 以 HTML 的 URL 为基准解析。每个渲染器独立加载数据，导航到另一个渲染器时不会传递已导入的本地文件。
+通过 HTTP(S) 托管时，也可以在同一个配置块中引用独立 JSON 文件，自动加载：
 
-浏览器**不允许任意访问本地文件系统**。在 `file://` 页面中，`data=tree.json` 这样的相对路径无法读取另一个本地文件，请改用拖拽或粘贴。从 `file://` 页面加载 HTTP(S) URL，也需要服务器允许该来源的 CORS 访问。需要同源示例或 iframe 嵌入时，可将 `dist/` 部署到 GitHub Pages 或其他静态 HTTP 服务器，无须后端。
+```json
+{
+  "direction": "right",
+  "sizing": "leaves",
+  "dataUrl": "examples/tree.json",
+  "themeUrl": "themes/dark.json"
+}
+```
+
+相对 URL 以 HTML 的 URL 为基准解析。浏览器**不允许任意访问本地文件系统**，`file://` 页面无法自动读取旁边的 `tree.json`，请改用拖拽或粘贴。HTTP(S) 请求仍受 CORS 限制，从本地 HTML 发起请求也一样。可以使用 GitHub Pages 或其他静态 HTTP 服务同时托管 HTML 与 JSON，无须后端。渲染器默认即可用于 iframe 嵌入，错误提示始终可见。
+
+构建会在每个独立 HTML 中保留这个可编辑配置块。开发者可修改 `src/shell.html` 来调整发布时的默认配置。运行 `npm run build` 会重新生成 `dist/`，覆盖直接在生成 HTML 中做的修改。
 
 ## 渲染限制
 
@@ -139,7 +156,7 @@ npm run test:browser               # 构建并执行浏览器集成测试
 PLAYWRIGHT_CHANNEL=chrome npm run test:browser
 ```
 
-浏览器测试覆盖两个渲染器作为独立离线 `file://` 页面打开，检查页面中没有应用控件，并验证拖拽、粘贴、Shift 拖入主题、不安全文本、校验失败、HTTP URL 加载、`embed` 兼容性、过期请求处理、5,000 节点 SVG 渲染、移动端尺寸和导航；同时验证深浅模式实时切换、自定义覆盖保留、两份 README 的图片选择，以及两种布局方向和滚动边界。测试仅为 HTTP 场景启动临时本机回环服务器。将 `STRUCTVIZ_SCREENSHOT_DIR` 设置为已存在的目录，可保存截图。
+浏览器测试覆盖两个渲染器作为独立离线 `file://` 页面打开，检查页面中没有应用控件，并验证拖拽、粘贴、Shift 拖入主题、不安全文本、校验失败、配置的 HTTP URL 加载、过期请求处理、5,000 节点 SVG 渲染、移动端尺寸和导航；同时验证深浅模式实时切换、自定义覆盖保留、两份 README 的图片选择，以及两种布局方向和滚动边界。配置测试会直接修改独立 HTML 文件，并确认地址栏参数不生效。测试仅为 HTTP 场景启动临时本机回环服务器。将 `STRUCTVIZ_SCREENSHOT_DIR` 设置为已存在的目录，可保存截图。
 
 开发依赖保持精简：[Ajv](https://ajv.js.org/) 校验共享 Schema，[esbuild](https://esbuild.github.io/) 打包各个渲染器，[Playwright](https://playwright.dev/) 驱动浏览器验证。核心测试使用 Node 内置测试运行器。最终用户不需要安装依赖，项目也不使用前端框架。
 

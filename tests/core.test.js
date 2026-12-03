@@ -5,7 +5,8 @@ import { readFile as fsReadFile } from 'node:fs/promises';
 import { validateTree, validateTheme, LIMITS } from '../src/core/validation.js';
 import { prepareTree } from '../src/core/tree.js';
 import { mergeTheme, applyTheme } from '../src/core/theme.js';
-import { parseJSON, parseOptions, resolveURL, readFile, readURL } from '../src/core/load.js';
+import { parseJSON, resolveURL, readFile, readURL } from '../src/core/load.js';
+import { DEFAULT_CONFIG, parseConfig } from '../src/core/config.js';
 import { layoutIcicle } from '../src/renderers/icicle/layout.js';
 import { layoutTree } from '../src/renderers/tree/layout.js';
 import { orientPoint, orientRectangle, treeLinkPath } from '../src/core/direction.js';
@@ -192,18 +193,39 @@ test('native controls and error colors follow the resolved theme background', ()
   assert.equal(properties.get('--background'), '#fff');
 });
 
-test('JSON parsing, file limits, and URL options give actionable errors', async () => {
+test('HTML renderer config supplies validated settings and independent defaults', () => {
+  assert.deepEqual(parseConfig('{}'), DEFAULT_CONFIG);
+  const config = parseConfig('{"direction":"right","sizing":"leaves","dataUrl":"tree.json","themeUrl":"dark.json"}');
+  assert.equal(config.direction, 'right');
+  assert.equal(config.sizing, 'leaves');
+  assert.equal(config.dataUrl, 'tree.json');
+  assert.equal(config.themeUrl, 'dark.json');
+  config.direction = 'down';
+  assert.equal(parseConfig('{"direction":"right"}').direction, 'right');
+  assert.equal(DEFAULT_CONFIG.direction, 'down');
+});
+
+test('HTML renderer config rejects malformed JSON, unknown keys, and invalid settings', () => {
+  assert.throws(() => parseConfig('{'), /Renderer config is not valid JSON/);
+  for (const value of ['null', '[]', 'false', '"right"']) assert.throws(() => parseConfig(value), /JSON object/);
+  for (const key of ['background', 'data', 'theme', '__proto__']) {
+    assert.throws(() => parseConfig(`{"${key}":{}}`), /Unknown renderer setting/);
+  }
+  assert.throws(() => parseConfig('{"direction":"left"}'), /direction must/);
+  assert.throws(() => parseConfig('{"sizing":"area"}'), /sizing must/);
+  for (const key of ['dataUrl', 'themeUrl']) {
+    for (const value of ['', ' ', 12, {}, []]) {
+      assert.throws(() => parseConfig(JSON.stringify({ [key]: value })), /must be null or a nonempty/);
+    }
+  }
+});
+
+test('JSON parsing, file limits, and URL resolution give actionable errors', async () => {
   assert.deepEqual(parseJSON('\uFEFF{"id":"a"}'), { id: 'a' });
   assert.throws(() => parseJSON('{'), /not valid JSON/);
   assert.throws(() => parseJSON(' '.repeat(LIMITS.bytes + 1)), /10 MiB/);
   assert.deepEqual(await readFile(new File(['{"id":"r"}'], 'tree.json')), { id: 'r' });
   await assert.rejects(readFile(), /Choose/);
-  assert.deepEqual(parseOptions('?embed=true&sizing=leaves&data=a.json'), { embed: true, sizing: 'leaves', direction: 'down', data: 'a.json', theme: null });
-  assert.equal(parseOptions('?direction=right').direction, 'right');
-  assert.throws(() => parseOptions('?direction=up'), /direction must/);
-  assert.throws(() => parseOptions('?direction='), /direction must/);
-  assert.throws(() => parseOptions('?embed=yes'), /embed must/);
-  assert.throws(() => parseOptions('?sizing=foo'), /sizing must/);
   assert.equal(resolveURL('tree.json', 'https://example.org/path/tree.html').href, 'https://example.org/path/tree.json');
   for (const value of ['file:///tmp/tree.json', 'javascript:alert(1)', 'data:application/json,{}']) {
     assert.throws(() => resolveURL(value, 'file:///tmp/a.html'), /HTTP\(S\)/);
