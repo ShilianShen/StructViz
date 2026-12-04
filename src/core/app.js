@@ -1,4 +1,5 @@
 import { parseJSON, readFile, readURL } from './load.js';
+import { readDataURL } from './script-data.js';
 import { DEFAULT_CONFIG, parseConfig, validateConfig } from './config.js';
 import { prepareTree } from './tree.js';
 import { prepareGraph } from './graph.js';
@@ -164,7 +165,10 @@ export function createRenderer(kind, {
   function loadSource(target, url) {
     cancel(target);
     setError(target, null);
-    if (url) void load(target, signal => readURL(url, themeElement.ownerDocument.baseURI, { signal }));
+    if (url) void load(target, signal => {
+      const owner = themeElement.ownerDocument;
+      return target === 'data' ? readDataURL(url, owner.baseURI, { signal, document: owner }) : readURL(url, owner.baseURI, { signal });
+    });
   }
 
   function setConfig(value) {

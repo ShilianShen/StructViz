@@ -26,10 +26,10 @@ for (const name of ['icicle', 'tree', 'digraph', 'graph', 'dag']) {
     legalComments: 'inline', charset: 'ascii',
   });
   const script = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
-  const html = shell.replace('__DATA_URL__', () => `examples/${name}.json`)
+  const html = shell.replace('__DATA_URL__', () => `examples/${name}.js`)
     .replace('/*__STYLES__*/', () => styles).replace('/*__SCRIPT__*/', () => script) + licenseComment;
   outputs.set(`${name}.html`, html);
-  outputs.set(`examples/${name}.json`, sample);
+  outputs.set(`examples/${name}.js`, `window.STRUCTVIZ_DATA = ${JSON.stringify(JSON.parse(sample), null, 2)};\n`);
 }
 const embedded = await build({
   entryPoints: ['src/embed.js'], bundle: true, write: false,

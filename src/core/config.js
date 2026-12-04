@@ -23,7 +23,7 @@ export function validateConfig(value) {
   if (!['weight', 'leaves'].includes(config.sizing)) throw new Error('sizing must be weight or leaves.');
   for (const key of ['dataUrl', 'themeUrl']) {
     if (config[key] !== null && (typeof config[key] !== 'string' || !config[key].trim())) {
-      throw new Error(`${key} must be null or a nonempty JSON URL string.`);
+      throw new Error(`${key} must be null or a nonempty URL string.`);
     }
   }
   return config;

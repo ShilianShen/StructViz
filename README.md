@@ -19,11 +19,11 @@ future work; see [project scope](docs/PROJECT.md).
 
 | View | Standalone file | Embedded element | Example in `dist/examples/` |
 | --- | --- | --- | --- |
-| Icicle | `icicle.html` | `<structviz-icicle>` | `icicle.json` |
-| Tree | `tree.html` | `<structviz-tree>` | `tree.json` |
-| Directed graph | `digraph.html` | `<structviz-digraph>` | `digraph.json` |
-| Undirected graph | `graph.html` | `<structviz-graph>` | `graph.json` |
-| Layered DAG | `dag.html` | `<structviz-dag>` | `dag.json` |
+| Icicle | `icicle.html` | `<structviz-icicle>` | `icicle.js` |
+| Tree | `tree.html` | `<structviz-tree>` | `tree.js` |
+| Directed graph | `digraph.html` | `<structviz-digraph>` | `digraph.js` |
+| Undirected graph | `graph.html` | `<structviz-graph>` | `graph.js` |
+| Layered DAG | `dag.html` | `<structviz-dag>` | `dag.js` |
 
 Use either a standalone HTML file or the embedded components from `structviz.js`.
 Both use the same rendering, validation, themes, and layout code.
@@ -33,12 +33,12 @@ Both use the same rendering, validation, themes, and layout code.
 Download the built distribution from the `structviz-standalone` GitHub Actions
 artifact, or build it locally using the developer commands below. Open
 any renderer HTML from the downloaded directory (or `dist/` after a local
-build). You may copy either HTML file anywhere and open it directly. Default themes
-are embedded and work offline. Data stays in separate JSON files. When served over
-HTTP(S), each HTML automatically loads `examples/<renderer>.json`, such as
-`examples/dag.json` for `dag.html`. A `file://` page cannot read that neighboring
-file automatically and shows a loading error; drop the matching JSON onto the
-page to render it. Set `dataUrl` to `null` for an empty offline start without that error.
+build). Double-click the HTML: it automatically loads the matching external
+`examples/<renderer>.js`, such as `examples/dag.js` for `dag.html`. No server is
+needed. Keep the example script alongside the HTML at that relative path, or edit
+`dataUrl` to point to your own data script. Default themes are embedded and work
+offline; data is not embedded. You may copy an HTML alone, set `dataUrl` to `null`,
+and drop or paste JSON instead.
 
 The renderer page shows only the visualization, with no toolbar, sidebar, forms,
 or node selection controls.
@@ -48,7 +48,7 @@ or node selection controls.
 - Hold **Shift** while dropping a JSON file to load it as a theme. Drop `{}` as a
   theme to restore the default. Filenames do not determine file meaning.
 - Edit the clearly marked configuration block near the top of the HTML to set
-  direction, sizing, and optional JSON source URLs, as shown below.
+  direction, sizing, and data/theme source URLs, as shown below.
 - Hover a node or edge for its full label and structural details. Large diagrams scroll
   naturally inside the page.
 
@@ -56,8 +56,9 @@ Invalid input shows an error and preserves the last valid diagram. File pickers,
 import dialogs, search, branch focus, zoom controls, and export buttons are deferred.
 
 Local file contents stay in the browser. The application has no analytics.
-URL loading only requests the configured JSON URLs, including the default example,
-without cookies or a referrer. It requires the remote server to permit CORS.
+URL loading only requests the configured sources. JSON requests omit cookies and
+referrers. Data scripts run as classic JavaScript; load only scripts you trust.
+Remote data scripts use anonymous CORS, and remote JSON also requires CORS permission.
 
 ## Embed in another HTML page
 
@@ -100,7 +101,8 @@ The parent page controls each element's width and height through normal CSS; the
 default height is 360 px. Resizing relays the available space to the shared layout.
 Removing an element releases its listeners, observers, and pending requests;
 reinserting it restores rendering. `dataUrl` and `themeUrl` resolve against the
-parent page, and use the same HTTP(S)/CORS rules as standalone files.
+parent page. Data scripts work from local files or HTTP(S); plain JSON data and
+theme URLs require HTTP(S), just as in standalone files.
 
 You can also embed an unchanged standalone file with an iframe:
 
@@ -256,6 +258,33 @@ against the palette. External fonts, CSS strings, and unknown keys are rejected.
 Standalone layout settings live inside each HTML file; embedded components use
 their `config` property. Both keep settings separate from data and theme.
 
+## Local data scripts
+
+JSON remains the data protocol and source format. The build wraps each example
+in an external JS file so browsers can load it automatically from `file://`.
+For example, `examples/dag.js` contains:
+
+```js
+window.STRUCTVIZ_DATA = {
+  "directed": true,
+  "nodes": [{ "id": "A" }, { "id": "B" }],
+  "edges": [{ "source": "A", "target": "B" }]
+};
+```
+
+Only the assignment and final semicolon differ from JSON. You can edit this file
+directly without building. Assign the data synchronously to `window.STRUCTVIZ_DATA`;
+the loader captures it and validates it with the same schemas and limits as JSON
+imports. Multiple embedded instances can load different scripts independently,
+and an existing parent `STRUCTVIZ_DATA` value is restored after loading.
+
+These are executable classic scripts, not JavaScript modules or sandboxed data.
+Do not load untrusted scripts. The JSON payload limit is checked after execution;
+it does not limit the script download or execution. Missing files, missing
+assignments, script errors, and invalid payloads produce visible errors. Plain
+JSON drop/paste and HTTP(S) JSON URLs remain supported; dropped JS is not executed.
+Themes remain JSON and are independent of this data wrapper.
+
 ## Configure the HTML
 
 Open your copy of any renderer HTML in a text editor. Near the top, find
@@ -266,7 +295,7 @@ Open your copy of any renderer HTML in a text editor. Near the top, find
 {
   "direction": "down",
   "sizing": "weight",
-  "dataUrl": "examples/tree.json",
+  "dataUrl": "examples/tree.js",
   "themeUrl": null
 }
 </script>
@@ -284,20 +313,20 @@ parameters do not configure the renderer.
 | --- | --- |
 | `direction` | Tree and DAG: `down` (default) advances depth/rank downward; `right` advances it rightward. General graph views transpose the layout axes. |
 | `sizing` | Icicle: `weight` (default) or `leaves`. Other views accept but ignore it. |
-| `dataUrl` | Published HTML defaults to `examples/<renderer>.json`. Use a relative/absolute HTTP(S) JSON URL, or `null` to disable automatic loading. There is no embedded fallback dataset. |
+| `dataUrl` | Published HTML defaults to `examples/<renderer>.js`. A `.js` URL loads a data script from local files or HTTP(S); other URLs load JSON over HTTP(S). Use `null` to disable automatic loading. There is no embedded fallback dataset. |
 | `themeUrl` | `null` (default), or a relative/absolute HTTP(S) theme JSON URL. Without overrides, colors follow the system. |
 
-Keep logical data and theme contents in their own JSON files; `dataUrl` and
-`themeUrl` are references, not embedded data or theme objects. For offline use,
-leave both URLs `null`, drop or paste data, and Shift-drop a theme. Those imports
+Keep logical data and theme contents in their own files; `dataUrl` and
+`themeUrl` are references, not embedded objects. For offline automatic loading,
+use a JS data file. For manual loading, set both URLs to `null`, drop or paste JSON
+data, and Shift-drop a theme. Those imports
 last for the current page session and must be repeated after a reload. The settings
 you save in the HTML persist.
 
-For a hosted renderer, the same block can load separate JSON files automatically:
-use `examples/tree.json` for Tree Diagram or `examples/icicle.json` for Icicle Plot.
-Those two examples contain the same tree. Other views use their matching
-`examples/<renderer>.json`. Custom theme files must be hosted
-separately if a `themeUrl` is configured.
+The distributed `examples/tree.js` and `examples/icicle.js` contain the same tree.
+Other views use their matching `examples/<renderer>.js`. A hosted renderer can
+also load plain JSON, as in the example below. Host that JSON and any configured
+theme separately; they are not copied into `dist/`.
 
 ```json
 {
@@ -310,7 +339,7 @@ separately if a `themeUrl` is configured.
 
 Relative URLs resolve against the HTML URL. Browsers do **not** allow arbitrary
 local filesystem access: a `file://` page cannot automatically read a neighboring
-`tree.json`. Use drop or paste instead. HTTP(S) requests still follow CORS, including
+`tree.json`. Use an external JS wrapper or drop/paste instead. HTTP(S) requests follow CORS, including
 requests made from a local HTML page. GitHub Pages or another static HTTP host can
 serve the HTML and JSON together; no backend is needed. Every renderer is already
 suitable for iframe embedding and keeps errors visible.
@@ -366,19 +395,20 @@ dist/
 ├── dag.html
 ├── structviz.js
 └── examples/
-    ├── icicle.json
-    ├── tree.json
-    ├── digraph.json
-    ├── graph.json
-    └── dag.json
+    ├── icicle.js
+    ├── tree.js
+    ├── digraph.js
+    ├── graph.js
+    └── dag.js
 ```
 
 The build embeds JavaScript, dependencies, CSS, default themes, and license
 notices in the runtime artifacts. After compilation succeeds, it replaces `dist/`
 and removes stale output. Keep your own data and theme files outside that generated
-directory. The shared source `examples/tree.json` is copied to both renderer-named
-Tree JSON files in `dist/examples/`. Graph examples are copied under their own
-renderer names; no data is bundled into HTML or JavaScript. Other
+directory. Canonical source examples remain JSON. The shared `examples/tree.json`
+generates both Tree data scripts in `dist/examples/`; graph examples generate their
+own renderer-named scripts. Data lives in those external scripts and is not bundled
+into renderer HTML or `structviz.js`. Other
 examples, themes, schemas, and the project license remain in their source locations.
 No navigation page is generated.
 `structviz.js` supplies all five embedded custom elements with no extra assets.
@@ -412,6 +442,9 @@ registration, independent instances, parent style/input isolation, live property
 updates, hidden elements, removal/reinsertion, and cancelled requests.
 Graph checks cover arrowheads, reverse routes, self-loops, DAG cycle failures,
 empty graphs, external examples, graph themes, mobile layouts, and deep DAGs.
+Data script checks cover automatic offline startup, missing files, invalid and
+non-JSON payloads, syntax/runtime errors, parallel instances, restored parent
+globals, and superseded imports.
 
 Development dependencies are deliberately small: [Ajv](https://ajv.js.org/) validates
 the shared schemas, [esbuild](https://esbuild.github.io/) bundles each renderer,
@@ -444,7 +477,7 @@ different view of the same structure.
 The Verify workflow tests changes and uploads `dist/` as a downloadable artifact.
 To publish, select **GitHub Actions** as the repository's Pages source, then run
 the **Publish GitHub Pages** workflow manually. It builds and verifies the project,
-uploads `dist/`, including its example JSON files, and deploys it. Open a renderer
+uploads `dist/`, including its external data scripts, and deploys it. Open a renderer
 directly on the published site, such as `/icicle.html` or `/dag.html`; no root
 `index.html` is generated.
 Host your own JSON alongside them if you configure source URLs. No deployment

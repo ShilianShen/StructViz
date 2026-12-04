@@ -5,33 +5,39 @@ import { readFile, writeFile, readdir, mkdtemp, cp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
+import { runInNewContext } from 'node:vm';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const kinds = ['icicle', 'tree', 'digraph', 'graph', 'dag'];
 const graphKinds = ['digraph', 'graph', 'dag'];
 assert.deepEqual((await readdir(path.join(root, 'dist'))).sort(), ['examples', 'structviz.js', ...kinds.map(kind => `${kind}.html`)].sort(),
   'The distribution must contain all standalone renderers, one component script, and separate examples');
-assert.deepEqual((await readdir(path.join(root, 'dist/examples'))).sort(), kinds.map(kind => `${kind}.json`).sort());
+assert.deepEqual((await readdir(path.join(root, 'dist/examples'))).sort(), kinds.map(kind => `${kind}.js`).sort());
 const graphSamples = Object.fromEntries(await Promise.all(graphKinds.map(async kind =>
-  [kind, JSON.parse(await readFile(path.join(root, `dist/examples/${kind}.json`), 'utf8'))])));
-const sample = JSON.parse(await readFile(path.join(root, 'dist/examples/tree.json'), 'utf8'));
-assert.deepEqual(JSON.parse(await readFile(path.join(root, 'dist/examples/icicle.json'), 'utf8')), sample,
-  'Both renderer examples must use the same shared tree data');
+  [kind, JSON.parse(await readFile(path.join(root, `examples/${kind}.json`), 'utf8'))])));
+const sample = JSON.parse(await readFile(path.join(root, 'examples/tree.json'), 'utf8'));
+for (const kind of kinds) {
+  const context = { window: {} };
+  runInNewContext(await readFile(path.join(root, `dist/examples/${kind}.js`), 'utf8'), context);
+  assert.equal(JSON.stringify(context.window.STRUCTVIZ_DATA), JSON.stringify(graphSamples[kind] ?? sample),
+    'The script wrapper must preserve the canonical JSON data');
+}
 const isolated = await mkdtemp(path.join(tmpdir(), 'structviz-browser-'));
 for (const kind of kinds) {
   const file = path.join(root, `dist/${kind}.html`);
   const html = await readFile(file, 'utf8');
   const config = JSON.parse(html.match(/<script id="structviz-config" type="application\/json">([\s\S]*?)<\/script>/)[1]);
-  assert.equal(config.dataUrl, `examples/${kind}.json`, 'Published defaults must reference the matching external example');
+  assert.equal(config.dataUrl, `examples/${kind}.js`, 'Published defaults must reference the matching external data script');
   assert.equal(config.themeUrl, null);
   await cp(file, path.join(isolated, `${kind}.html`));
 }
 await cp(path.join(root, 'dist/structviz.js'), path.join(isolated, 'structviz.js'));
+await cp(path.join(root, 'dist/examples'), path.join(isolated, 'examples'), { recursive: true });
 const fixtures = new Map();
 const server = createServer(async (request, response) => {
   const pathname = new URL(request.url, 'http://localhost').pathname;
   if (fixtures.has(pathname)) {
-    response.setHeader('Content-Type', 'text/html');
+    response.setHeader('Content-Type', pathname.endsWith('.js') ? 'text/javascript' : 'text/html');
     response.end(fixtures.get(pathname));
     return;
   }
@@ -39,7 +45,7 @@ const server = createServer(async (request, response) => {
   let relative = decodeURIComponent(pathname);
   for (const folder of ['examples', 'schemas', 'themes', 'dist']) {
     if (relative.startsWith(`/${folder}/`)) {
-      directory = path.join(root, folder === 'examples' && kinds.some(kind => relative === `/examples/${kind}.json`) ? 'dist/examples' : folder);
+      directory = path.join(root, folder === 'examples' && kinds.some(kind => relative === `/examples/${kind}.js`) ? 'dist/examples' : folder);
       relative = relative.slice(folder.length + 1);
       break;
     }
@@ -48,6 +54,10 @@ const server = createServer(async (request, response) => {
   if (!file.startsWith(directory + path.sep)) { response.writeHead(403).end(); return; }
   if (pathname === '/slow.json') {
     setTimeout(() => { response.setHeader('Content-Type', 'application/json'); response.end('{"id":"late"}'); }, 500);
+    return;
+  }
+  if (pathname === '/slow.js') {
+    setTimeout(() => { response.setHeader('Content-Type', 'text/javascript'); response.end('window.STRUCTVIZ_DATA = {"id":"late-script"};'); }, 500);
     return;
   }
   try {
@@ -107,11 +117,7 @@ try {
   async function openWithSample(url) {
     await page.goto(url);
     const dataUrl = await page.locator('#structviz-config').evaluate(element => JSON.parse(element.textContent).dataUrl);
-    if (dataUrl && url.startsWith('file:')) {
-      await page.waitForSelector('#error:not([hidden])');
-      assert.match(await page.locator('#error').textContent(), /HTTP\(S\).*drop/s);
-      assert.equal(await page.locator('#viewport > svg').count(), 0, 'Local URL loading must not fall back to embedded data');
-    } else if (dataUrl) {
+    if (dataUrl) {
       await page.waitForSelector('[data-node="structviz"]');
       assert.equal(await page.locator('#error').isVisible(), false);
     } else {
@@ -157,8 +163,10 @@ try {
     await context.setOffline(true);
     const url = pathToFileURL(path.join(isolated, `${kind}.html`)).href;
     await openWithSample(url);
+    await paste(minimal);
     await page.reload();
-    assert.equal(await page.locator('#viewport > svg').count(), 0, 'Reloading must not restore sample data');
+    await page.waitForSelector('svg [data-node="structviz"]');
+    assert.equal(await page.locator('[data-node="root"]').count(), 0, 'Reloading must reload external data rather than session imports');
     await drop(sample);
     await page.waitForSelector('svg [data-node="structviz"]');
     assert.equal(await page.locator('svg [data-node]').count(), 13);
@@ -307,11 +315,8 @@ try {
     const url = pathToFileURL(path.join(isolated, `${kind}.html`)).href;
     await page.setViewportSize({ width: 1200, height: 800 });
     await page.goto(url);
-    assert.equal(await page.locator('svg').count(), 0);
-    await page.waitForSelector('#error:not([hidden])');
-    assert.match(await page.locator('#error').textContent(), /HTTP\(S\).*drop/s);
-    await drop(data);
     await page.locator(`[data-node="${data.nodes[0].id}"]`).waitFor();
+    assert.equal(await page.locator('#error').isVisible(), false, 'Local data scripts must load automatically');
     assert.equal(await page.locator('[data-node]').count(), data.nodes.length);
     assert.equal(await page.locator('[data-edge]').count(), data.edges.length);
     assert.equal(await page.locator('[data-edge] path[marker-end]').count(), data.directed ? data.edges.length : 0);
@@ -360,7 +365,8 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-${kind}-mobile.png`) });
     await page.reload();
-    assert.equal(await page.locator('svg').count(), 0, 'Graph data must not be embedded or persisted');
+    await page.locator(`[data-node="${data.nodes[0].id}"]`).waitFor();
+    assert.equal(await page.locator('#error').isVisible(), false);
 
     await page.goto(await rendererURL(kind, { direction: 'right' }));
     await paste(data);
@@ -378,7 +384,39 @@ try {
     }
     await page.emulateMedia({ colorScheme: 'light' });
   }
-  assert.equal(requests.length, 0, 'Graph renderers must work offline without companion files');
+  assert.equal(requests.length, 0, 'Graph renderers must load external data scripts offline without HTTP requests');
+
+  const scriptFixtures = {
+    'no-data.js': 'void 0;',
+    'invalid-data.js': 'window.STRUCTVIZ_DATA = {id:"duplicate",children:[{id:"duplicate"}]};',
+    'non-json.js': 'window.STRUCTVIZ_DATA = {id:"non-json",attributes:{value:Infinity}};',
+    'syntax-error.js': 'window.STRUCTVIZ_DATA = ;',
+    'runtime-error.js': 'throw new Error("Example data failed");',
+    'first-data.js': 'window.STRUCTVIZ_DATA = {id:"first-script"};',
+    'second-data.js': 'window.STRUCTVIZ_DATA = {id:"second-script",children:[{id:"second-child"}]};',
+  };
+  for (const [name, source] of Object.entries(scriptFixtures)) await writeFile(path.join(isolated, name), source);
+  for (const [name, message] of [
+    ['missing.js', /Could not load data script/],
+    ['no-data.js', /must assign window.STRUCTVIZ_DATA/],
+    ['invalid-data.js', /Duplicate/],
+    ['non-json.js', /JSON-compatible/],
+    ['syntax-error.js', /Data script failed/],
+    ['runtime-error.js', /Data script failed/],
+  ]) {
+    await page.goto(await rendererURL('tree', { dataUrl: name }));
+    await page.waitForSelector('#error:not([hidden])');
+    assert.match(await page.locator('#error').textContent(), message);
+    assert.equal(await page.locator('svg').count(), 0, 'Failed scripts must not reuse other script payloads');
+    await drop(minimal);
+    await page.locator('[data-node="root"]').waitFor();
+    assert.equal(await page.locator('#error').isVisible(), false);
+  }
+  await page.goto(await rendererURL('tree', { dataUrl: null }));
+  assert.equal(await page.locator('svg').count(), 0, 'A standalone copy can still start empty and import JSON');
+  assert.equal(await page.locator('#error').isVisible(), false);
+  await drop(minimal);
+  await page.locator('[data-node="root"]').waitFor();
 
   await context.setOffline(false);
   for (const kind of kinds) {
@@ -414,6 +452,12 @@ try {
   await page.waitForSelector('[data-node="root"]');
   await page.waitForTimeout(650);
   assert.equal(await page.locator('[data-node="late"]').count(), 0, 'Stale requests must not replace a newer file');
+  await page.goto(await rendererURL('icicle', { dataUrl: 'slow.js' }, 'http'));
+  await drop(minimal);
+  await page.locator('[data-node="root"]').waitFor();
+  await page.waitForTimeout(650);
+  assert.equal(await page.locator('[data-node="late-script"]').count(), 0, 'Stale data scripts must not replace a newer JSON import');
+  assert.equal(await page.locator('#error').isVisible(), false);
 
   for (const kind of ['icicle', 'tree']) {
     await openWithSample(`${base}/${kind}.html`);
@@ -602,6 +646,27 @@ try {
   if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({path:path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR,'structviz-components.png')});
   assert.equal(requests.length, requestsBeforeEmbedding, 'Embedded components must work offline from one local script');
 
+  await page.evaluate(() => {
+    window.STRUCTVIZ_DATA = { owner: 'parent' };
+    first.config = { dataUrl: 'first-data.js' };
+    second.config = { dataUrl: 'second-data.js' };
+  });
+  await page.locator('#first').locator('[data-node="first-script"]').waitFor();
+  await page.locator('#second').locator('[data-node="second-script"]').waitFor();
+  assert.equal(await page.locator('#first').locator('[data-node]').count(), 1);
+  assert.equal(await page.locator('#second').locator('[data-node]').count(), 2);
+  assert.deepEqual(await page.evaluate(() => window.STRUCTVIZ_DATA), { owner: 'parent' }, 'Data loads must restore the parent global');
+  await page.evaluate(() => { first.config = { dataUrl: 'no-data.js' }; });
+  await page.locator('#first').locator('#error:not([hidden])').waitFor();
+  assert.match(await page.locator('#first').locator('#error').textContent(), /must assign/);
+  assert.equal(await page.locator('#first').locator('[data-node="first-script"]').count(), 1);
+  assert.equal(await page.locator('#second').locator('[data-node="second-script"]').count(), 1);
+  await page.evaluate(() => {
+    first.config = { dataUrl: null };
+    second.config = { dataUrl: null };
+    delete window.STRUCTVIZ_DATA;
+  });
+
   for (const kind of graphKinds) {
     await page.evaluate(kind => {
       const element = document.createElement(`structviz-${kind}`);
@@ -627,7 +692,8 @@ try {
   await page.goto(pathToFileURL(iframeFile).href);
   for (const kind of kinds) {
     const frame = page.frameLocator(`#frame-${kind}`);
-    assert.equal(await frame.locator('svg').count(), 0, 'Iframes must also start empty without data');
+    await frame.locator('[data-node]').first().waitFor();
+    assert.equal(await frame.locator('#error').isVisible(), false, 'Local iframes must load their external data scripts');
     await frame.locator('#viewport').evaluate((element, data) => {
       const clipboardData = new DataTransfer();
       clipboardData.setData('text/plain', JSON.stringify(data));
@@ -677,7 +743,7 @@ try {
     }
   }
   assert.deepEqual(errors, [], 'No uncaught browser errors');
-  console.log('Browser checks passed: five offline renderers and components, directed/undirected edges, DAG cycles and deep layouts, empty startup, iframe embedding, pre-upgrade properties, isolated instances/styles/input, reactive data/theme/config, lifecycle cleanup, URL races, themes, 5,000-node trees, mobile, and README images.');
+  console.log('Browser checks passed: offline JS data startup, script failures and payload validation, concurrent data scripts and restored parent globals, five renderers and components, directed/undirected edges, DAG cycles and deep layouts, empty startup, iframe embedding, isolated instances/styles/input, lifecycle cleanup, URL races, themes, 5,000-node trees, mobile, and README images.');
 } finally {
   await browser?.close();
   server.closeAllConnections();
