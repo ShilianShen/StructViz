@@ -31,7 +31,7 @@ full frontend framework.
 | JSON Schema draft-07 and Ajv | Keep the data contract independently usable and avoid an incomplete custom schema validator. |
 | Node's built-in tests and Playwright | Test pure functions and shared logic, plus offline loading and interactions in a real browser. |
 | Embedded default theme and example | Either renderer remains usable when copied alone, without companion files. |
-| Static dist/ and GitHub Actions | Distribute navigation, examples, schemas, and themes together; support GitHub Pages. |
+| Minimal dist/ and GitHub Actions | Publish only icicle.html, tree.html, and structviz.js; keep examples and contracts in the source repository. |
 | MIT | Explicitly selected by the user; retain project and dependency notices inside every HTML file. |
 
 Keep source code separate from generated `dist/` files. Do not track `dist/` in Git;
@@ -72,7 +72,7 @@ to 256 edges. These are implementation limits, not portable schema constraints.
 - Colors, fonts, borders, gaps, and corner radii belong in Theme. Themes do not
   change nodes, order, or weights.
 - `tree.linkColor` and `tree.linkWidth` are renderer-specific visual properties.
-- Renderers and navigation follow the system color scheme. Open renderers react
+- Renderers follow the system color scheme. Open renderers react
   to preference changes. Custom theme properties override the current mode's
   defaults and persist across mode changes; importing an empty theme restores
   automatic colors. No theme switching controls are added.
@@ -99,7 +99,7 @@ to 256 edges. These are implementation limits, not portable schema constraints.
 
 Renderer pages show only the SVG visualization and necessary errors. Do not include
 headers, toolbars, sidebars, forms, node selection, branch focus, zoom controls,
-or export buttons. The navigation page is a heading and two renderer links.
+or export buttons. No navigation page is published.
 Interactive application interfaces are deferred until requested.
 
 Support data through file drop, direct JSON text paste, and HTTP(S) source URLs
@@ -108,7 +108,8 @@ Hold Shift while dropping a file to load it as a theme. Do not infer the target
 from filenames. File pickers and import dialogs are deferred along with the rest
 of the application controls. Export support is deferred; no unused export module
 is kept. Pure layouts live in the flat `src/renderers/` directory, and the build
-generates the small boot entries. Navigation-specific CSS stays in `src/index.html`.
+generates the small boot entries. The navigation template in `src/index.html` is
+not part of the distribution.
 
 Respect browser security restrictions: `file://` cannot read arbitrary local JSON
 files. Reject relative local paths with a clear error directing users to drop or
@@ -145,7 +146,13 @@ high. Disconnection removes observers/listeners and cancels pending requests;
 reconnection reinstates rendering. Standalone files retain document-level input
 handling and remain embeddable through iframes.
 
-Ship `examples/embedded.html` in the distribution as a working integration example.
+Keep `examples/embedded.html` in the source repository as a working integration
+example referencing `../dist/structviz.js`. The distribution contains exactly
+`icicle.html`, `tree.html`, and `structviz.js`. Compile all artifacts before
+replacing the output directory, remove stale output, and embed project/dependency
+license notices in all three files. Examples, schemas, themes, and standalone
+license files are not copied into `dist/`. GitHub Pages hosts the three artifacts
+directly, with no generated root index page.
 
 ## Phase One Acceptance Criteria
 
@@ -161,7 +168,8 @@ Ship `examples/embedded.html` in the distribution as a working integration examp
   or interactive node state. Drop, direct paste, Shift-drop themes, URL loading,
   native tooltips, and scrolling work. Configuration edits in the HTML take
   effect on reload, and address-bar parameters do not affect rendering.
-- Navigation opens both renderers, and GitHub Pages can publish the complete dist/.
+- Builds leave exactly three runtime files in dist/, including when stale output
+  existed before the build. GitHub Pages can publish those files directly.
 - The primary README is English, with a Chinese translation in `README.zh-CN.md`.
   All other project files use English. Document the data contract, weight
   semantics, themes, loading restrictions, build steps, and verification commands.

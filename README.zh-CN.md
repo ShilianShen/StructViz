@@ -19,9 +19,9 @@
 
 ## 打开渲染器
 
-从 GitHub Actions 的 `structviz-standalone` 构建产物中下载发布文件，或按照下方开发命令在本地构建。解压后打开 `dist/index.html`。也可以**只复制 `icicle.html` 或 `tree.html`** 到任意目录并直接打开。内置示例和默认主题均可离线使用。
+从 GitHub Actions 的 `structviz-standalone` 构建产物中下载发布文件，或按照下方开发命令在本地构建。解压后直接打开 `icicle.html` 或 `tree.html`，本地构建时则在 `dist/` 中打开。也可以只复制其中任一 HTML 到任意目录并直接打开。内置示例和默认主题均可离线使用。
 
-渲染器页面只显示图形，不包含工具栏、侧栏、表单或节点选择控件。导航页也只保留简短的渲染器链接列表。
+渲染器页面只显示图形，不包含工具栏、侧栏、表单或节点选择控件。
 
 - 将本地 JSON 数据文件直接拖入图形页面，或使用 Ctrl+V / Cmd+V 直接粘贴 JSON。
 - 按住 **Shift** 拖入 JSON 文件，将其作为主题加载；拖入内容为 `{}` 的主题文件可恢复默认主题。不根据文件名判断用途。
@@ -47,7 +47,7 @@
 </script>
 ```
 
-Tree Diagram 使用 `<structviz-tree>`。同一页面只需加载一次脚本，即可放置多个实例。普通脚本已打包 CSS 和依赖，可在本地 HTML 中离线使用，父页面不需要框架或构建流程。仓库提供了[完整示例](examples/embedded.html)，构建后可打开 `dist/examples/embedded.html` 查看实际效果。
+Tree Diagram 使用 `<structviz-tree>`。同一页面只需加载一次脚本，即可放置多个实例。普通脚本已打包 CSS 和依赖，可在本地 HTML 中离线使用，父页面不需要框架或构建流程。仓库提供了[完整示例](examples/embedded.html)，构建后直接打开仓库中的 `examples/embedded.html` 即可，它引用 `../dist/structviz.js`。示例不会复制到发布目录。
 
 | 属性 | 行为 |
 | --- | --- |
@@ -112,7 +112,7 @@ Tree Diagram 使用 `<structviz-tree>`。同一页面只需加载一次脚本，
 }
 ```
 
-渲染器和导航页默认跟随系统的深色或浅色偏好；系统模式变化时，已打开的渲染器会自动更新，不增加界面控件。每次导入都会与当前模式的默认主题（[浅色](themes/default.json)、[深色](themes/dark.json)）合并，包括嵌套的 `tree` 属性。自定义属性优先生效，并在系统模式变化后继续保留；导入 `{}` 可清除自定义覆盖，恢复自动配色。
+渲染器默认跟随系统的深色或浅色偏好；系统模式变化时，已打开的渲染器会自动更新，不增加界面控件。每次导入都会与当前模式的默认主题（[浅色](themes/default.json)、[深色](themes/dark.json)）合并，包括嵌套的 `tree` 属性。自定义属性优先生效，并在系统模式变化后继续保留；导入 `{}` 可清除自定义覆盖，恢复自动配色。
 
 新主题会替换上一次自定义覆盖，而不是不断叠加；调色板数组则整体替换默认数组。两个渲染器接受相同的 [Theme Schema](schemas/theme.schema.json)，其中 `tree.linkColor` 和 `tree.linkWidth` 仅供 Tree Diagram 使用。显式加载深色主题后，其颜色在两种系统模式下都会保持。
 
@@ -178,9 +178,16 @@ npm ci
 npm run check
 ```
 
-`check` 执行核心测试并生成 `dist/`。构建过程将 JavaScript、依赖、CSS、默认主题、示例数据和许可声明直接内嵌到每个渲染器中。`dist/index.html` 提供两个渲染器的导航入口。示例 JSON、主题、Schema 和许可证文件也会复制到 `dist/`，供静态托管使用。生成文件和依赖目录由 Git 忽略。
+`check` 执行核心测试，发布目录仅包含三个文件：
 
-`dist/structviz.js` 提供两个嵌入自定义元素，无须额外样式或运行时文件。
+```text
+dist/
+├── icicle.html
+├── tree.html
+└── structviz.js
+```
+
+构建将 JavaScript、依赖、CSS、默认值、示例数据和许可声明内嵌到运行产物中。编译成功后会替换 `dist/` 并清除旧产物，请将自己的数据和主题文件放在这个生成目录之外。示例、主题、Schema 和项目许可证保留在仓库原目录；不再向 `dist/` 复制导航页或配套文件。`structviz.js` 提供两个嵌入自定义元素，无须额外样式或运行时文件。生成文件和依赖目录由 Git 忽略。
 
 ```sh
 npm test                          # 数据协议、布局、主题、加载器和大树测试
@@ -195,7 +202,7 @@ npm run test:browser               # 构建并执行浏览器集成测试
 PLAYWRIGHT_CHANNEL=chrome npm run test:browser
 ```
 
-浏览器测试覆盖两个渲染器作为独立离线 `file://` 页面打开，检查页面中没有应用控件，并验证拖拽、粘贴、Shift 拖入主题、不安全文本、校验失败、配置的 HTTP URL 加载、过期请求处理、5,000 节点 SVG 渲染、移动端尺寸和导航；同时验证深浅模式实时切换、自定义覆盖保留、两份 README 的图片选择，以及两种布局方向和滚动边界。配置测试会直接修改独立 HTML 文件，并确认地址栏参数不生效。测试仅为 HTTP 场景启动临时本机回环服务器。将 `STRUCTVIZ_SCREENSHOT_DIR` 设置为已存在的目录，可保存截图。
+浏览器测试覆盖两个渲染器作为独立离线 `file://` 页面打开，检查页面中没有应用控件，并验证拖拽、粘贴、Shift 拖入主题、不安全文本、校验失败、配置的 HTTP URL 加载、过期请求处理、5,000 节点 SVG 渲染和移动端尺寸；同时验证深浅模式实时切换、自定义覆盖保留、两份 README 的图片选择，以及两种布局方向和滚动边界。配置测试会直接修改独立 HTML 文件，并确认地址栏参数不生效。测试仅为 HTTP 场景启动临时本机回环服务器。将 `STRUCTVIZ_SCREENSHOT_DIR` 设置为已存在的目录，可保存截图。
 
 嵌入测试覆盖 iframe 尺寸、本地离线组件、注册前赋值、多实例独立性、父页面样式与输入隔离、属性实时更新、隐藏元素、移除后重挂载，以及请求取消。
 
@@ -206,7 +213,7 @@ src/core/              共享加载、配置、校验、主题与 SVG 模块
 src/renderers/         纯布局函数：icicle.js 与 tree.js
 src/embed.js           复用共享渲染器的嵌入组件
 src/shell.html         极简图形页面
-src/index.html         导航页面
+src/index.html         导航模板（不发布）
 schemas/               可移植的 JSON Schema 协议
 themes/                默认主题与示例主题
 examples/              共享逻辑数据
@@ -219,11 +226,11 @@ dist/                  生成的发布文件与 GitHub Pages 内容
 
 ## GitHub Pages
 
-**Verify** 工作流会测试改动，并将 `dist/` 上传为可下载的构建产物。发布时，先在仓库 Pages 设置中将来源选为 **GitHub Actions**，然后手动运行 **Publish GitHub Pages** 工作流。它会构建并验证项目，上传 `dist/` 并部署。在手动运行该工作流之前不会部署。各个渲染器从已发布站点下载后，也可以独立打开使用。
+**Verify** 工作流会测试改动，并将 `dist/` 上传为可下载的构建产物。发布时，先在仓库 Pages 设置中将来源选为 **GitHub Actions**，然后手动运行 **Publish GitHub Pages** 工作流。它会构建并验证项目，上传并部署 `dist/` 中的三个文件。访问已发布站点的 `/icicle.html` 或 `/tree.html`，不生成根目录的 `index.html`；如配置了 JSON 来源地址，需要另行托管自己的数据文件。在手动运行该工作流之前不会部署。各个渲染器从已发布站点下载后，也可以独立打开使用。
 
 ## 许可证
 
-[MIT](LICENSE)。打包依赖的许可声明保留在每个渲染器内部，以及 `dist/THIRD_PARTY_NOTICES.txt` 中。
+[MIT](LICENSE)。项目和打包依赖的许可声明内嵌在两个独立 HTML 及 `structviz.js` 中。
 
 ## 仓库结构
 

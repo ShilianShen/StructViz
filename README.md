@@ -22,12 +22,13 @@ Both use the same rendering, validation, themes, and layout code.
 ## Open a renderer
 
 Download the built distribution from the `structviz-standalone` GitHub Actions
-artifact, or build it locally using the developer commands below. Unzip it and open
-`dist/index.html`. You may also copy **just `icicle.html` or `tree.html`** anywhere
-and open it directly. The built-in example and default theme work offline.
+artifact, or build it locally using the developer commands below. Open
+`icicle.html` or `tree.html` from the downloaded directory (or `dist/` after a local
+build). You may copy either HTML file anywhere and open it directly. The built-in
+example and default theme work offline.
 
 The renderer page shows only the visualization, with no toolbar, sidebar, forms,
-or node selection controls. The navigation page is a short list of renderer links.
+or node selection controls.
 
 - Drop a local JSON data file onto the diagram, or paste JSON directly into the
   page using Ctrl+V / Cmd+V.
@@ -63,8 +64,9 @@ Copy `dist/structviz.js` alongside your page, then use a custom element:
 Use `<structviz-tree>` for Tree Diagram. Load the script once for any number of
 instances. The classic script bundles its CSS and dependencies and works offline,
 including on local HTML pages. No framework or build is needed by the embedding
-page. A complete [example](examples/embedded.html) is included; after building,
-open `dist/examples/embedded.html` to see it running.
+page. A complete [example](examples/embedded.html) stays in the repository; after
+building, open `examples/embedded.html` directly. It references
+`../dist/structviz.js`. Examples are not copied into the distribution.
 
 | Property | Behavior |
 | --- | --- |
@@ -151,7 +153,7 @@ layout algorithm. For example:
 }
 ```
 
-Renderers and navigation follow the system's light or dark preference automatically.
+Renderers follow the system's light or dark preference automatically.
 An open renderer updates when that preference changes, without adding any controls.
 Each import merges with the active mode's defaults ([light](themes/default.json),
 [dark](themes/dark.json)), including nested `tree` properties. Custom properties
@@ -258,11 +260,21 @@ npm ci
 npm run check
 ```
 
-`check` runs core tests and produces `dist/`. The build embeds the JavaScript,
-dependencies, CSS, default theme, example data, and license notices directly in
-each renderer. `dist/index.html` links to the two renderers. Sample JSON, themes,
-schemas, and license files are also copied into `dist/` for static hosting.
-`dist/structviz.js` supplies the two embedded custom elements with no extra assets.
+`check` runs core tests and produces exactly three files:
+
+```text
+dist/
+├── icicle.html
+├── tree.html
+└── structviz.js
+```
+
+The build embeds JavaScript, dependencies, CSS, defaults, example data, and license
+notices in the runtime artifacts. After compilation succeeds, it replaces `dist/`
+and removes stale output. Keep your own data and theme files outside that generated
+directory. Samples, themes, schemas, and the project license remain in their source
+locations; no navigation page or companion files are copied into `dist/`.
+`structviz.js` supplies the two embedded custom elements with no extra assets.
 Generated files and dependencies are ignored by Git.
 
 ```sh
@@ -281,7 +293,7 @@ PLAYWRIGHT_CHANNEL=chrome npm run test:browser
 Browser tests exercise both renderers opened alone as offline `file://` pages,
 verify that no application controls remain, and cover drop, paste, Shift-drop
 themes, unsafe text, validation failures, configured HTTP URL loading,
-stale-request handling, 5,000-node SVG rendering, mobile sizing, and navigation.
+stale-request handling, 5,000-node SVG rendering, and mobile sizing.
 They also verify live light/dark changes, persistent custom overrides, and both
 README image sources, plus both layout directions and their scroll boundaries.
 Configuration tests edit actual standalone HTML files and verify that address-bar
@@ -303,7 +315,7 @@ src/core/              Shared loading, configuration, validation, themes, and SV
 src/renderers/         Pure layouts: icicle.js and tree.js
 src/embed.js           Embedded custom elements using the shared renderer
 src/shell.html         Minimal diagram page
-src/index.html         Navigation page
+src/index.html         Navigation template (not distributed)
 schemas/               Portable JSON Schema contracts
 themes/                Default and example theme
 examples/              Shared logical data
@@ -323,13 +335,16 @@ different view of the same structure.
 The Verify workflow tests changes and uploads `dist/` as a downloadable artifact.
 To publish, select **GitHub Actions** as the repository's Pages source, then run
 the **Publish GitHub Pages** workflow manually. It builds and verifies the project,
-uploads `dist/`, and deploys it. No deployment occurs until that workflow is run.
-Each renderer also works when downloaded from the published site and opened alone.
+uploads the three files in `dist/`, and deploys them. Open `/icicle.html` or
+`/tree.html` directly on the published site; no root `index.html` is generated.
+Host your own JSON alongside them if you configure source URLs. No deployment
+occurs until that workflow is run. Each renderer also works when downloaded from
+the published site and opened alone.
 
 ## License
 
-[MIT](LICENSE). Bundled dependencies retain their license notices inside each
-renderer and in `dist/THIRD_PARTY_NOTICES.txt`.
+[MIT](LICENSE). Project and bundled dependency license notices are embedded in
+both standalone HTML files and `structviz.js`.
 
 ## Repository structure
 

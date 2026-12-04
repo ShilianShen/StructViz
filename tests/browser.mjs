@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
-import { readFile, writeFile, mkdtemp, cp, rm } from 'node:fs/promises';
+import { readFile, writeFile, readdir, mkdtemp, cp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+assert.deepEqual((await readdir(path.join(root, 'dist'))).sort(), ['icicle.html', 'structviz.js', 'tree.html'],
+  'The distribution must contain exactly the three runtime artifacts');
 const isolated = await mkdtemp(path.join(tmpdir(), 'structviz-browser-'));
 for (const kind of ['icicle', 'tree']) await cp(path.join(root, `dist/${kind}.html`), path.join(isolated, `${kind}.html`));
 await cp(path.join(root, 'dist/structviz.js'), path.join(isolated, 'structviz.js'));
@@ -18,8 +20,17 @@ const server = createServer(async (request, response) => {
     response.end(fixtures.get(pathname));
     return;
   }
-  const file = path.resolve(root, 'dist', `.${decodeURIComponent(pathname)}`);
-  if (!file.startsWith(path.join(root, 'dist') + path.sep)) { response.writeHead(403).end(); return; }
+  let directory = path.join(root, 'dist');
+  let relative = decodeURIComponent(pathname);
+  for (const folder of ['examples', 'schemas', 'themes', 'dist']) {
+    if (relative.startsWith(`/${folder}/`)) {
+      directory = path.join(root, folder);
+      relative = relative.slice(folder.length + 1);
+      break;
+    }
+  }
+  const file = path.resolve(directory, `.${relative}`);
+  if (!file.startsWith(directory + path.sep)) { response.writeHead(403).end(); return; }
   if (pathname === '/slow.json') {
     setTimeout(() => { response.setHeader('Content-Type', 'application/json'); response.end('{"id":"late"}'); }, 500);
     return;
@@ -365,14 +376,7 @@ try {
   await page.waitForSelector('[data-node="structviz"]');
   const boxes = await page.locator('[data-node="light"] [data-shape], [data-node="tree"] [data-shape]').evaluateAll(nodes => nodes.map(node => Number(node.getAttribute('width'))));
   assert.ok(Math.abs(boxes[0] - boxes[1]) < 0.001, 'Leaf-count sizing must ignore explicit weights');
-  await page.goto(`${base}/index.html`);
-  assert.equal(await page.locator('nav a').count(), 2);
-  for (const scheme of ['dark', 'light']) {
-    await page.emulateMedia({ colorScheme: scheme });
-    await page.waitForFunction(expected => getComputedStyle(document.body).backgroundColor === expected,
-      scheme === 'dark' ? 'rgb(22, 30, 34)' : 'rgb(246, 247, 244)');
-  }
-  await page.locator('a[href="tree.html"]').click();
+  await page.goto(`${base}/tree.html`);
   await page.waitForSelector('[data-node="structviz"]');
 
   const embeddingPage = `<!doctype html><html><head><style>
