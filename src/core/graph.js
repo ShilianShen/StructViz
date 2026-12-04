@@ -1,8 +1,8 @@
 import { validateGraph } from './validation.js';
 
-export function prepareGraph(data, kind = data?.directed ? 'directed-graph' : 'undirected-graph') {
+export function prepareGraph(data, kind = data?.directed ? 'digraph' : 'graph') {
   validateGraph(data);
-  const directed = kind !== 'undirected-graph';
+  const directed = kind !== 'graph';
   if (data.directed !== directed) throw new Error(`${kind} requires directed: ${directed}.`);
   const nodes = [];
   const byId = new Map();
@@ -39,7 +39,7 @@ export function prepareGraph(data, kind = data?.directed ? 'directed-graph' : 'u
         if (--indegree[target.index] === 0) queue.push(target);
       }
     }
-    if (queue.length !== nodes.length) throw new Error('DAG contains a directed cycle. Use directed-graph for cyclic data.');
+    if (queue.length !== nodes.length) throw new Error('DAG contains a directed cycle. Use digraph for cyclic data.');
     graph.ranks = ranks;
   }
   return graph;

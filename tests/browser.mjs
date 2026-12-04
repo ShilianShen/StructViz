@@ -7,8 +7,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const kinds = ['icicle', 'tree', 'directed-graph', 'undirected-graph', 'dag'];
-const graphKinds = ['directed-graph', 'undirected-graph', 'dag'];
+const kinds = ['icicle', 'tree', 'digraph', 'graph', 'dag'];
+const graphKinds = ['digraph', 'graph', 'dag'];
 assert.deepEqual((await readdir(path.join(root, 'dist'))).sort(), ['examples', 'structviz.js', ...kinds.map(kind => `${kind}.html`)].sort(),
   'The distribution must contain all standalone renderers, one component script, and separate examples');
 assert.deepEqual((await readdir(path.join(root, 'dist/examples'))).sort(), kinds.map(kind => `${kind}.json`).sort());
@@ -319,7 +319,7 @@ try {
     await assertViewportLayout();
     assert.match(await page.locator('[data-node] title').first().textContent(), /ID:/);
     assert.match(await page.locator('[data-edge] title').first().textContent(), data.directed ? /→/ : /—/);
-    if (kind === 'directed-graph') {
+    if (kind === 'digraph') {
       const routes = await page.locator('[data-source="client"][data-target="gateway"] path, [data-source="gateway"][data-target="client"] path').evaluateAll(paths => paths.map(element => element.getAttribute('d')));
       assert.equal(new Set(routes).size, 2, 'Reciprocal edges must have different routes');
       assert.match(await page.locator('[data-source="events"][data-target="events"] path').getAttribute('d'), /C/);
@@ -343,7 +343,7 @@ try {
     assert.match(await page.locator('#error').textContent(), /unknown node/);
     assert.equal(await page.locator('[data-edge]').count(), data.edges.length, 'Invalid data must retain the graph');
     if (kind === 'dag') {
-      await paste(graphSamples['directed-graph']);
+      await paste(graphSamples['digraph']);
       assert.match(await page.locator('#error').textContent(), /directed cycle/);
       assert.equal(await page.locator('[data-node]').count(), data.nodes.length);
     }
@@ -614,7 +614,7 @@ try {
     await component.evaluate((element, data) => { element.data = data; }, graphSamples[kind]);
     await component.locator('[data-node]').first().waitFor();
     assert.equal(await component.locator('[data-edge]').count(), graphSamples[kind].edges.length);
-    await component.evaluate((element, data) => { element.data = data; }, graphSamples[kind === 'undirected-graph' ? 'dag' : 'undirected-graph']);
+    await component.evaluate((element, data) => { element.data = data; }, graphSamples[kind === 'graph' ? 'dag' : 'graph']);
     assert.match(await component.locator('#error').textContent(), /requires directed/);
     assert.equal(await component.locator('[data-node]').count(), graphSamples[kind].nodes.length);
     await component.evaluate(element => { element.data = null; });

@@ -21,8 +21,8 @@ future work; see [project scope](docs/PROJECT.md).
 | --- | --- | --- | --- |
 | Icicle | `icicle.html` | `<structviz-icicle>` | `icicle.json` |
 | Tree | `tree.html` | `<structviz-tree>` | `tree.json` |
-| Directed graph | `directed-graph.html` | `<structviz-directed-graph>` | `directed-graph.json` |
-| Undirected graph | `undirected-graph.html` | `<structviz-undirected-graph>` | `undirected-graph.json` |
+| Directed graph | `digraph.html` | `<structviz-digraph>` | `digraph.json` |
+| Undirected graph | `graph.html` | `<structviz-graph>` | `graph.json` |
 | Layered DAG | `dag.html` | `<structviz-dag>` | `dag.json` |
 
 Use either a standalone HTML file or the embedded components from `structviz.js`.
@@ -179,13 +179,13 @@ finite numeric `weight`, and `attributes`. Nodes and the graph may also carry
 `attributes` for domain metadata. Edge weight is informational and does not change
 layout or appearance. Coordinates, colors, and unknown fields are rejected.
 
-- `directed-graph.html` requires `directed: true`, supports cycles, self-loops, and
+- `digraph.html` requires `directed: true`, supports cycles, self-loops, and
   reciprocal pairs with separate curved routes and arrowheads.
-- `undirected-graph.html` requires `directed: false`; edges have no arrowheads.
+- `graph.html` requires `directed: false`; edges have no arrowheads.
   Swapping `source` and `target` describes the same undirected edge.
 - `dag.html` requires `directed: true` and rejects all directed cycles, including
   self-loops and cycles in disconnected components. The exact same DAG JSON can
-  also be opened in `directed-graph.html` for a different perspective.
+  also be opened in `digraph.html` for a different perspective.
 
 Parallel edges are currently rejected: one edge per ordered pair for directed
 graphs, or unordered pair for undirected graphs. Isolated nodes, disconnected
@@ -199,8 +199,8 @@ Compact packing keeps disconnected components and isolated nodes nearby. DAG use
 topological ranks and alternating ordering sweeps to reduce crossings; arrows
 always advance to a later rank. This is a compact layered layout, not a guarantee
 of a crossing-free drawing. Layouts are cached across theme changes and resizing.
-See the [directed](examples/directed-graph.json),
-[undirected](examples/undirected-graph.json), and [DAG](examples/dag.json) examples.
+See the [directed](examples/digraph.json),
+[undirected](examples/graph.json), and [DAG](examples/dag.json) examples.
 
 For embedding, assign that same Graph object to the matching element:
 
@@ -361,15 +361,15 @@ script, and separate data examples:
 dist/
 ├── icicle.html
 ├── tree.html
-├── directed-graph.html
-├── undirected-graph.html
+├── digraph.html
+├── graph.html
 ├── dag.html
 ├── structviz.js
 └── examples/
     ├── icicle.json
     ├── tree.json
-    ├── directed-graph.json
-    ├── undirected-graph.json
+    ├── digraph.json
+    ├── graph.json
     └── dag.json
 ```
 

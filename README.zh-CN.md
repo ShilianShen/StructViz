@@ -19,8 +19,8 @@
 | --- | --- | --- | --- |
 | Icicle | `icicle.html` | `<structviz-icicle>` | `icicle.json` |
 | Tree | `tree.html` | `<structviz-tree>` | `tree.json` |
-| 有向图 | `directed-graph.html` | `<structviz-directed-graph>` | `directed-graph.json` |
-| 无向图 | `undirected-graph.html` | `<structviz-undirected-graph>` | `undirected-graph.json` |
+| 有向图 | `digraph.html` | `<structviz-digraph>` | `digraph.json` |
+| 无向图 | `graph.html` | `<structviz-graph>` | `graph.json` |
 | 分层 DAG | `dag.html` | `<structviz-dag>` | `dag.json` |
 
 可以直接打开独立 HTML，也可以使用 `structviz.js` 提供的嵌入组件。两种用法复用同一套渲染、校验、主题和布局代码。
@@ -128,13 +128,13 @@
 
 `directed` 必填，表达边是否具有逻辑方向。节点的 `id` 必须是全图唯一的非空字符串，`label` 可选，默认使用 ID。边通过 `source`、`target` 引用已有节点，可选 `label`、有限数值 `weight` 和 `attributes`；节点和图本身也可通过 `attributes` 保存领域元数据。边权重目前仅用于详细信息，不控制布局或样式。坐标、颜色和未知字段会被拒绝。
 
-- `directed-graph.html` 要求 `directed: true`，支持环、自环和双向边；双向边使用不同曲线路径，边末端显示箭头。
-- `undirected-graph.html` 要求 `directed: false`，不显示箭头。交换 `source`、`target` 仍表示同一条无向边。
-- `dag.html` 要求 `directed: true`，额外拒绝所有有向环，包括自环和不连通分量中的环。同一份合法 DAG JSON 也可以直接交给 `directed-graph.html`，获得另一种视图。
+- `digraph.html` 要求 `directed: true`，支持环、自环和双向边；双向边使用不同曲线路径，边末端显示箭头。
+- `graph.html` 要求 `directed: false`，不显示箭头。交换 `source`、`target` 仍表示同一条无向边。
+- `dag.html` 要求 `directed: true`，额外拒绝所有有向环，包括自环和不连通分量中的环。同一份合法 DAG JSON 也可以直接交给 `digraph.html`，获得另一种视图。
 
 目前不支持平行边：有向图的同一有序节点对只能出现一次，无向图的同一无序节点对只能出现一次。支持孤立节点、不连通图、多个 DAG 根节点和空图。运行时在 Schema 之外检查 ID 唯一性、端点引用和 DAG 无环性；输入无效时保留上一次有效图形。
 
-有向图和无向图通过确定性的有限次力模拟得到静态布局，不播放动画，也不提供节点拖动。不连通分量和孤立节点会紧凑排列。DAG 使用拓扑分层和交替排序降低交叉，所有箭头始终指向更后的层；这是精简的分层算法，不保证任意图都无交叉。切换主题或调整窗口时复用布局。参见[有向图](examples/directed-graph.json)、[无向图](examples/undirected-graph.json)和 [DAG](examples/dag.json) 示例。
+有向图和无向图通过确定性的有限次力模拟得到静态布局，不播放动画，也不提供节点拖动。不连通分量和孤立节点会紧凑排列。DAG 使用拓扑分层和交替排序降低交叉，所有箭头始终指向更后的层；这是精简的分层算法，不保证任意图都无交叉。切换主题或调整窗口时复用布局。参见[有向图](examples/digraph.json)、[无向图](examples/graph.json)和 [DAG](examples/dag.json) 示例。
 
 嵌入时，将同一份 Graph 对象赋给对应元素：
 
@@ -243,15 +243,15 @@ npm run check
 dist/
 ├── icicle.html
 ├── tree.html
-├── directed-graph.html
-├── undirected-graph.html
+├── digraph.html
+├── graph.html
 ├── dag.html
 ├── structviz.js
 └── examples/
     ├── icicle.json
     ├── tree.json
-    ├── directed-graph.json
-    ├── undirected-graph.json
+    ├── digraph.json
+    ├── graph.json
     └── dag.json
 ```
 

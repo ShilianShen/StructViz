@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import Ajv from 'ajv';
 import schema from '../schemas/graph.schema.json' with { type: 'json' };
-import directed from '../examples/directed-graph.json' with { type: 'json' };
-import undirected from '../examples/undirected-graph.json' with { type: 'json' };
+import directed from '../examples/digraph.json' with { type: 'json' };
+import undirected from '../examples/graph.json' with { type: 'json' };
 import dag from '../examples/dag.json' with { type: 'json' };
 import { validateGraph, GRAPH_LIMITS } from '../src/core/validation.js';
 import { prepareGraph } from '../src/core/graph.js';
@@ -15,7 +15,7 @@ const graph = (edges = [], nodes = [{ id: 'a' }, { id: 'b' }]) => ({ directed: t
 
 test('graph examples share a portable schema and prepare without changing source data', () => {
   const validate = new Ajv().compile(schema);
-  for (const [kind, data] of [['directed-graph', directed], ['undirected-graph', undirected], ['dag', dag]]) {
+  for (const [kind, data] of [['digraph', directed], ['graph', undirected], ['dag', dag]]) {
     const before = JSON.stringify(data);
     assert.equal(validate(data), true, JSON.stringify(validate.errors));
     const prepared = prepareGraph(data, kind);
@@ -24,7 +24,7 @@ test('graph examples share a portable schema and prepare without changing source
     assert.equal(JSON.stringify(data), before);
     assert.deepEqual(prepared.nodes.map(node => node.id), data.nodes.map(node => node.id));
   }
-  assert.equal(prepareGraph(dag, 'directed-graph').data, dag, 'DAG data is also a directed graph');
+  assert.equal(prepareGraph(dag, 'digraph').data, dag, 'DAG data is also a directed graph');
 });
 
 test('schema and runtime reject malformed graph data and visual fields', () => {
@@ -45,8 +45,8 @@ test('graph references, direction, and duplicate pairs are checked without ambig
   const edge = { source: 'a', target: 'b' };
   assert.throws(() => prepareGraph(graph([edge, edge])), /Duplicate edge/);
   assert.throws(() => prepareGraph({ ...graph([edge, { source: 'b', target: 'a' }]), directed: false }), /Duplicate edge/);
-  assert.throws(() => prepareGraph(undirected, 'directed-graph'), /requires directed: true/);
-  assert.throws(() => prepareGraph(directed, 'undirected-graph'), /requires directed: false/);
+  assert.throws(() => prepareGraph(undirected, 'digraph'), /requires directed: true/);
+  assert.throws(() => prepareGraph(directed, 'graph'), /requires directed: false/);
   assert.throws(() => prepareGraph(undirected, 'dag'), /requires directed: true/);
   const prepared = prepareGraph(graph([edge, { source: 'b', target: 'a' }, { source: 'a', target: 'a' }]));
   assert.equal(prepared.edges.length, 3, 'Directed reverse pairs and self-loops are supported');

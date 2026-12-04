@@ -12,7 +12,7 @@ import { layoutDAG } from '../renderers/dag.js';
 
 export const RENDERER_TITLES = Object.freeze({
   icicle: 'Icicle plot', tree: 'Tree diagram',
-  'directed-graph': 'Directed graph', 'undirected-graph': 'Undirected graph', dag: 'DAG',
+  'digraph': 'Directed graph', 'graph': 'Undirected graph', dag: 'DAG',
 });
 
 export function createRenderer(kind, {

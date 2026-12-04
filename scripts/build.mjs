@@ -13,7 +13,7 @@ const notices = [
     `\n--- ${file} ---\n${await readFile(`node_modules/${file}`, 'utf8')}`)),
 ].join('\n');
 const licenseComment = `\n<!--\n${notices.replace(/--/g, '- -')}\n-->\n`;
-for (const name of ['icicle', 'tree', 'directed-graph', 'undirected-graph', 'dag']) {
+for (const name of ['icicle', 'tree', 'digraph', 'graph', 'dag']) {
   const sample = await readFile(`examples/${name === 'icicle' ? 'tree' : name}.json`, 'utf8');
   const result = await build({
     stdin: {

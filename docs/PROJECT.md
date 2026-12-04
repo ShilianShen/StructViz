@@ -172,8 +172,8 @@ generated HTML customizations.
 
 Keep all five renderer HTML files fully standalone with their editable config
 blocks. Also build a single classic `structviz.js` script defining
-`structviz-icicle`, `structviz-tree`, `structviz-directed-graph`,
-`structviz-undirected-graph`, and `structviz-dag` custom elements. Both forms use the same
+`structviz-icicle`, `structviz-tree`, `structviz-digraph`,
+`structviz-graph`, and `structviz-dag` custom elements. Both forms use the same
 container-mounted rendering instance, validation, loading, themes, and layouts.
 No framework or plugin registry is introduced.
 
@@ -189,7 +189,7 @@ handling and remain embeddable through iframes.
 
 Keep `examples/embedded.html` in the source repository as a working integration
 example referencing `../dist/structviz.js`. The distribution contains
-`icicle.html`, `tree.html`, `directed-graph.html`, `undirected-graph.html`,
+`icicle.html`, `tree.html`, `digraph.html`, `graph.html`,
 `dag.html`, `structviz.js`, and an `examples/` directory with one JSON file per
 renderer, named identically to the corresponding HTML. Copy the shared source
 tree example into both Tree JSON files without creating duplicate source datasets.
