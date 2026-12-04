@@ -1,21 +1,14 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://structviz.dev/schemas/graph.schema.json",
-  "title": "StructViz Vertex-Edge Data v3",
-  "description": "Vertex pairs with optional indexed edge attributes. Direction and topology constraints belong to the renderer. Self-loops are allowed outside Tree and DAG views. No coordinates or styling belong in data.",
+  "title": "StructViz Vertex-Edge Data v4",
+  "description": "Vertices and edge objects with source, target, and optional attributes together. Direction and topology constraints belong to the renderer. Self-loops are allowed outside Tree and DAG views. No coordinates or styling belong in data.",
   "type": "object",
   "required": ["vertices", "edges"],
   "additionalProperties": false,
   "properties": {
-    "root": { "type": "string", "minLength": 1, "maxLength": 512, "description": "Optional logical root vertex ID; must reference an existing vertex." },
     "vertices": { "type": "array", "items": { "$ref": "#/definitions/vertex" } },
     "edges": { "type": "array", "items": { "$ref": "#/definitions/edge" } },
-    "edgeAttributes": {
-      "type": "object",
-      "propertyNames": { "pattern": "^(0|[1-9][0-9]*)$" },
-      "additionalProperties": { "$ref": "#/definitions/edgeAttributes" },
-      "description": "Optional sparse attributes indexed by zero-based position in edges. Each index must refer to an existing edge."
-    },
     "attributes": { "type": "object", "description": "Domain metadata, never interpreted as markup or styling." }
   },
   "definitions": {
@@ -28,18 +21,15 @@
         "attributes": { "type": "object" }
       }
     },
-    "edgeAttributes": {
-      "type": "object", "additionalProperties": false,
+    "edge": {
+      "type": "object", "required": ["source", "target"], "additionalProperties": false,
       "properties": {
+        "source": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "target": { "type": "string", "minLength": 1, "maxLength": 512 },
         "label": { "type": "string", "maxLength": 4096 },
         "weight": { "type": "number" },
         "attributes": { "type": "object" }
       }
-    },
-    "edge": {
-      "type": "array", "minItems": 2, "maxItems": 2,
-      "items": { "type": "string", "minLength": 1, "maxLength": 512 },
-      "description": "Exactly two vertex IDs. Directed views read [source, target]; the undirected view ignores endpoint order."
     }
   }
 }

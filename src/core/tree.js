@@ -7,7 +7,6 @@ export function prepareTree(data) {
   const roots = graph.nodes.filter(node => node.incoming.length === 0);
   if (roots.length !== 1) throw new Error('Tree requires exactly one root and must be acyclic.');
   const root = roots[0];
-  if (data.root !== undefined && data.root !== root.id) throw new Error(`Tree root must be ${root.id}, the unique vertex without a parent.`);
   for (const node of graph.nodes) {
     if (node !== root && node.incoming.length !== 1) throw new Error(`Tree vertex ${node.id} must have exactly one parent.`);
     if (node.outgoing.length && node.data.weight !== undefined) throw new Error(`Internal tree vertex ${node.id} cannot declare a leaf weight.`);

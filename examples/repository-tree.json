@@ -1,5 +1,4 @@
 {
-  "root": ".",
   "vertices": [
     {
       "id": ".",
@@ -444,253 +443,253 @@
     }
   ],
   "edges": [
-    [
-      ".",
-      ".github"
-    ],
-    [
-      ".github",
-      ".github/workflows"
-    ],
-    [
-      ".github/workflows",
-      ".github/workflows/ci.yml"
-    ],
-    [
-      ".github/workflows",
-      ".github/workflows/pages.yml"
-    ],
-    [
-      ".",
-      "docs"
-    ],
-    [
-      "docs",
-      "docs/assets"
-    ],
-    [
-      "docs/assets",
-      "docs/assets/repository-icicle-dark.svg"
-    ],
-    [
-      "docs/assets",
-      "docs/assets/repository-icicle.svg"
-    ],
-    [
-      "docs",
-      "docs/PROJECT.md"
-    ],
-    [
-      ".",
-      "examples"
-    ],
-    [
-      "examples",
-      "examples/dag.json"
-    ],
-    [
-      "examples",
-      "examples/digraph.json"
-    ],
-    [
-      "examples",
-      "examples/embedded.html"
-    ],
-    [
-      "examples",
-      "examples/graph.json"
-    ],
-    [
-      "examples",
-      "examples/minimal-tree.json"
-    ],
-    [
-      "examples",
-      "examples/repository-tree.json"
-    ],
-    [
-      "examples",
-      "examples/tree.json"
-    ],
-    [
-      ".",
-      "schemas"
-    ],
-    [
-      "schemas",
-      "schemas/graph.schema.json"
-    ],
-    [
-      "schemas",
-      "schemas/theme.schema.json"
-    ],
-    [
-      "schemas",
-      "schemas/tree.schema.json"
-    ],
-    [
-      ".",
-      "scripts"
-    ],
-    [
-      "scripts",
-      "scripts/build.mjs"
-    ],
-    [
-      "scripts",
-      "scripts/repository-icicle.mjs"
-    ],
-    [
-      ".",
-      "src"
-    ],
-    [
-      "src",
-      "src/core"
-    ],
-    [
-      "src/core",
-      "src/core/app.js"
-    ],
-    [
-      "src/core",
-      "src/core/config.js"
-    ],
-    [
-      "src/core",
-      "src/core/direction.js"
-    ],
-    [
-      "src/core",
-      "src/core/graph.js"
-    ],
-    [
-      "src/core",
-      "src/core/load.js"
-    ],
-    [
-      "src/core",
-      "src/core/script-data.js"
-    ],
-    [
-      "src/core",
-      "src/core/svg.js"
-    ],
-    [
-      "src/core",
-      "src/core/theme.js"
-    ],
-    [
-      "src/core",
-      "src/core/tree.js"
-    ],
-    [
-      "src/core",
-      "src/core/validation.js"
-    ],
-    [
-      "src",
-      "src/renderers"
-    ],
-    [
-      "src/renderers",
-      "src/renderers/dag.js"
-    ],
-    [
-      "src/renderers",
-      "src/renderers/graph.js"
-    ],
-    [
-      "src/renderers",
-      "src/renderers/icicle.js"
-    ],
-    [
-      "src/renderers",
-      "src/renderers/tree.js"
-    ],
-    [
-      "src",
-      "src/embed.js"
-    ],
-    [
-      "src",
-      "src/index.html"
-    ],
-    [
-      "src",
-      "src/shell.html"
-    ],
-    [
-      "src",
-      "src/styles.css"
-    ],
-    [
-      ".",
-      "tests"
-    ],
-    [
-      "tests",
-      "tests/browser.mjs"
-    ],
-    [
-      "tests",
-      "tests/core.test.js"
-    ],
-    [
-      "tests",
-      "tests/graph.test.js"
-    ],
-    [
-      "tests",
-      "tests/script-data.test.js"
-    ],
-    [
-      ".",
-      "themes"
-    ],
-    [
-      "themes",
-      "themes/dark.json"
-    ],
-    [
-      "themes",
-      "themes/default.json"
-    ],
-    [
-      ".",
-      ".editorconfig"
-    ],
-    [
-      ".",
-      ".gitattributes"
-    ],
-    [
-      ".",
-      ".gitignore"
-    ],
-    [
-      ".",
-      "AGENTS.md"
-    ],
-    [
-      ".",
-      "LICENSE"
-    ],
-    [
-      ".",
-      "README.md"
-    ],
-    [
-      ".",
-      "README.zh-CN.md"
-    ],
-    [
-      ".",
-      "package-lock.json"
-    ],
-    [
-      ".",
-      "package.json"
-    ]
+    {
+      "source": ".",
+      "target": ".github"
+    },
+    {
+      "source": ".github",
+      "target": ".github/workflows"
+    },
+    {
+      "source": ".github/workflows",
+      "target": ".github/workflows/ci.yml"
+    },
+    {
+      "source": ".github/workflows",
+      "target": ".github/workflows/pages.yml"
+    },
+    {
+      "source": ".",
+      "target": "docs"
+    },
+    {
+      "source": "docs",
+      "target": "docs/assets"
+    },
+    {
+      "source": "docs/assets",
+      "target": "docs/assets/repository-icicle-dark.svg"
+    },
+    {
+      "source": "docs/assets",
+      "target": "docs/assets/repository-icicle.svg"
+    },
+    {
+      "source": "docs",
+      "target": "docs/PROJECT.md"
+    },
+    {
+      "source": ".",
+      "target": "examples"
+    },
+    {
+      "source": "examples",
+      "target": "examples/dag.json"
+    },
+    {
+      "source": "examples",
+      "target": "examples/digraph.json"
+    },
+    {
+      "source": "examples",
+      "target": "examples/embedded.html"
+    },
+    {
+      "source": "examples",
+      "target": "examples/graph.json"
+    },
+    {
+      "source": "examples",
+      "target": "examples/minimal-tree.json"
+    },
+    {
+      "source": "examples",
+      "target": "examples/repository-tree.json"
+    },
+    {
+      "source": "examples",
+      "target": "examples/tree.json"
+    },
+    {
+      "source": ".",
+      "target": "schemas"
+    },
+    {
+      "source": "schemas",
+      "target": "schemas/graph.schema.json"
+    },
+    {
+      "source": "schemas",
+      "target": "schemas/theme.schema.json"
+    },
+    {
+      "source": "schemas",
+      "target": "schemas/tree.schema.json"
+    },
+    {
+      "source": ".",
+      "target": "scripts"
+    },
+    {
+      "source": "scripts",
+      "target": "scripts/build.mjs"
+    },
+    {
+      "source": "scripts",
+      "target": "scripts/repository-icicle.mjs"
+    },
+    {
+      "source": ".",
+      "target": "src"
+    },
+    {
+      "source": "src",
+      "target": "src/core"
+    },
+    {
+      "source": "src/core",
+      "target": "src/core/app.js"
+    },
+    {
+      "source": "src/core",
+      "target": "src/core/config.js"
+    },
+    {
+      "source": "src/core",
+      "target": "src/core/direction.js"
+    },
+    {
+      "source": "src/core",
+      "target": "src/core/graph.js"
+    },
+    {
+      "source": "src/core",
+      "target": "src/core/load.js"
+    },
+    {
+      "source": "src/core",
+      "target": "src/core/script-data.js"
+    },
+    {
+      "source": "src/core",
+      "target": "src/core/svg.js"
+    },
+    {
+      "source": "src/core",
+      "target": "src/core/theme.js"
+    },
+    {
+      "source": "src/core",
+      "target": "src/core/tree.js"
+    },
+    {
+      "source": "src/core",
+      "target": "src/core/validation.js"
+    },
+    {
+      "source": "src",
+      "target": "src/renderers"
+    },
+    {
+      "source": "src/renderers",
+      "target": "src/renderers/dag.js"
+    },
+    {
+      "source": "src/renderers",
+      "target": "src/renderers/graph.js"
+    },
+    {
+      "source": "src/renderers",
+      "target": "src/renderers/icicle.js"
+    },
+    {
+      "source": "src/renderers",
+      "target": "src/renderers/tree.js"
+    },
+    {
+      "source": "src",
+      "target": "src/embed.js"
+    },
+    {
+      "source": "src",
+      "target": "src/index.html"
+    },
+    {
+      "source": "src",
+      "target": "src/shell.html"
+    },
+    {
+      "source": "src",
+      "target": "src/styles.css"
+    },
+    {
+      "source": ".",
+      "target": "tests"
+    },
+    {
+      "source": "tests",
+      "target": "tests/browser.mjs"
+    },
+    {
+      "source": "tests",
+      "target": "tests/core.test.js"
+    },
+    {
+      "source": "tests",
+      "target": "tests/graph.test.js"
+    },
+    {
+      "source": "tests",
+      "target": "tests/script-data.test.js"
+    },
+    {
+      "source": ".",
+      "target": "themes"
+    },
+    {
+      "source": "themes",
+      "target": "themes/dark.json"
+    },
+    {
+      "source": "themes",
+      "target": "themes/default.json"
+    },
+    {
+      "source": ".",
+      "target": ".editorconfig"
+    },
+    {
+      "source": ".",
+      "target": ".gitattributes"
+    },
+    {
+      "source": ".",
+      "target": ".gitignore"
+    },
+    {
+      "source": ".",
+      "target": "AGENTS.md"
+    },
+    {
+      "source": ".",
+      "target": "LICENSE"
+    },
+    {
+      "source": ".",
+      "target": "README.md"
+    },
+    {
+      "source": ".",
+      "target": "README.zh-CN.md"
+    },
+    {
+      "source": ".",
+      "target": "package-lock.json"
+    },
+    {
+      "source": ".",
+      "target": "package.json"
+    }
   ]
 }

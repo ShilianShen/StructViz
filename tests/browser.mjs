@@ -10,10 +10,10 @@ import { runInNewContext } from 'node:vm';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const kinds = ['icicle', 'tree', 'digraph', 'graph', 'dag'];
 const graphKinds = ['digraph', 'graph', 'dag'];
-const star = (id, vertices) => ({ root: id,
-  vertices: [{ id }, ...vertices], edges: vertices.map(vertex => ([id, vertex.id])) });
+const star = (id, vertices) => ({
+  vertices: [{ id }, ...vertices], edges: vertices.map(vertex => ({ source: id, target: vertex.id })) });
 const chainData = ids => ({ vertices: ids.map(id => ({ id })),
-  edges: ids.slice(1).map((id, index) => ([ids[index], id])) });
+  edges: ids.slice(1).map((id, index) => ({ source: ids[index], target: id })) });
 assert.deepEqual((await readdir(path.join(root, 'dist'))).sort(), ['examples', 'structviz.js', ...kinds.map(kind => `${kind}.html`)].sort(),
   'The distribution must contain all standalone renderers, one component script, and separate examples');
 assert.deepEqual((await readdir(path.join(root, 'dist/examples'))).sort(), kinds.map(kind => `${kind}.js`).sort());
@@ -333,8 +333,8 @@ try {
       assert.match(await page.locator('[data-source="events"][data-target="events"] path').getAttribute('d'), /C/);
       assert.match(await page.locator('[data-source="client"][data-target="gateway"] title').textContent(), /request/);
       assert.match(await page.locator('[data-source="events"][data-target="events"] title').textContent(), /retry/);
-      await paste({ ...data, edgeAttributes: { '99': { label: 'missing edge' } } });
-      assert.match(await page.locator('#error').textContent(), /unknown edge index/);
+      await paste({ ...data, edges: data.edges.map((edge, index) => index === 0 ? { ...edge, label: 42 } : edge) });
+      assert.match(await page.locator('#error').textContent(), /Invalid graph/);
       assert.equal(await page.locator('[data-edge]').count(), data.edges.length);
       await paste(data);
     }
@@ -353,7 +353,7 @@ try {
     await assertBackground('#f6f7f4');
     assert.equal(await page.locator('[data-edge] path').first().getAttribute('stroke'), '#abc');
     await drop({}, true);
-    await paste({ vertices: data.vertices, edges: [[data.vertices[0].id, 'missing']] });
+    await paste({ vertices: data.vertices, edges: [{ source: data.vertices[0].id, target: 'missing' }] });
     assert.match(await page.locator('#error').textContent(), /unknown node/);
     assert.equal(await page.locator('[data-edge]').count(), data.edges.length, 'Invalid data must retain the graph');
     if (kind === 'dag') {
@@ -361,7 +361,7 @@ try {
       assert.match(await page.locator('#error').textContent(), /directed cycle/);
       assert.equal(await page.locator('[data-node]').count(), data.vertices.length);
     }
-    await paste({ vertices: [{ id: '<script>', label: '<img src=x onerror=alert(1)>' }], edges: kind === 'dag' ? [] : [['<script>', '<script>']], edgeAttributes: kind === 'dag' ? {} : { '0': { label: '<svg onload=alert(1)>' } } });
+    await paste({ vertices: [{ id: '<script>', label: '<img src=x onerror=alert(1)>' }], edges: kind === 'dag' ? [] : [{ source: '<script>', target: '<script>', label: '<svg onload=alert(1)>' }] });
     assert.equal(await page.locator('[data-node]').count(), 1);
     assert.equal(await page.locator('#viewport img, #viewport script, #viewport svg svg').count(), 0);
     await paste({ vertices: [], edges: [] });
@@ -381,8 +381,8 @@ try {
     await paste(data);
     if (kind === 'dag') {
       const positions = await page.locator('[data-shape]').evaluateAll(nodes => Object.fromEntries(nodes.map(node => [node.parentNode.getAttribute('data-node'), Number(node.getAttribute('cx'))])));
-      for (const edge of data.edges) assert.ok(positions[edge[1]] > positions[edge[0]], 'Every DAG edge must advance in the selected direction');
-      const chain = { vertices: Array.from({ length: 300 }, (_, index) => ({ id: `chain-${index}` })), edges: Array.from({ length: 299 }, (_, index) => ([`chain-${index}`, `chain-${index + 1}`])) };
+      for (const edge of data.edges) assert.ok(positions[edge.target] > positions[edge.source], 'Every DAG edge must advance in the selected direction');
+      const chain = { vertices: Array.from({ length: 300 }, (_, index) => ({ id: `chain-${index}` })), edges: Array.from({ length: 299 }, (_, index) => ({ source: `chain-${index}`, target: `chain-${index + 1}` })) };
       await paste(chain);
       assert.equal(await page.locator('[data-node]').count(), 300);
       await page.locator('#viewport').evaluate(element => { element.scrollLeft = element.scrollWidth; });
@@ -417,7 +417,7 @@ try {
     'syntax-error.js': 'window.STRUCTVIZ_DATA = ;',
     'runtime-error.js': 'throw new Error("Example data failed");',
     'first-data.js': 'window.STRUCTVIZ_DATA = {vertices:[{id:"first-script"}],edges:[]};',
-    'second-data.js': 'window.STRUCTVIZ_DATA = {vertices:[{id:"second-script"},{id:"second-child"}],edges:[["second-script", "second-child"]]};',
+    'second-data.js': 'window.STRUCTVIZ_DATA = {vertices:[{id:"second-script"},{id:"second-child"}],edges:[{"source": "second-script", "target": "second-child"}]};',
   };
   for (const [name, source] of Object.entries(scriptFixtures)) await writeFile(path.join(isolated, name), source);
   for (const [name, message] of [
@@ -593,7 +593,7 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.style.cssText), '', 'Components must not change the document theme');
   assert.equal(await page.evaluate(() => first.config.direction), 'right', 'Properties assigned before registration must survive upgrade');
   assert.equal(await page.locator('#first').locator('[data-node="root"] [data-shape]').getAttribute('fill'), '#abc');
-  await page.evaluate(() => { first.data = {vertices:[{id:'updated'},{id:'child'}],edges:[['updated', 'child']]}; });
+  await page.evaluate(() => { first.data = {vertices:[{id:'updated'},{id:'child'}],edges:[{ source: 'updated', target: 'child' }]}; });
   assert.equal(await page.locator('#first').locator('[data-node]').count(), 2);
   assert.equal(await page.locator('#second').locator('[data-node]').count(), 6, 'Instance updates must remain independent');
   await page.evaluate(() => { first.config = {direction:'up'}; });
@@ -702,7 +702,7 @@ try {
     await component.evaluate((element, data) => { element.data = data; }, graphSamples[kind]);
     await component.locator('[data-node]').first().waitFor();
     assert.equal(await component.locator('[data-edge]').count(), graphSamples[kind].edges.length);
-    await component.evaluate((element, data) => { element.data = { vertices: data.vertices, edges: [[data.vertices[0].id, 'missing']] }; }, graphSamples[kind]);
+    await component.evaluate((element, data) => { element.data = { vertices: data.vertices, edges: [{ source: data.vertices[0].id, target: 'missing' }] }; }, graphSamples[kind]);
     assert.match(await component.locator('#error').textContent(), /unknown node/);
     assert.equal(await component.locator('[data-node]').count(), graphSamples[kind].vertices.length);
     await component.evaluate(element => { element.data = null; });

@@ -8,18 +8,13 @@
     {"id": "events", "label": "Events"}
   ],
   "edges": [
-    ["client", "gateway"],
-    ["gateway", "client"],
-    ["gateway", "auth"],
-    ["gateway", "catalog"],
-    ["gateway", "orders"],
-    ["orders", "events"],
-    ["events", "catalog"],
-    ["events", "events"]
-  ],
-  "edgeAttributes": {
-    "0": {"label": "request"},
-    "1": {"label": "response"},
-    "7": {"label": "retry"}
-  }
+    {"source": "client", "target": "gateway", "label": "request"},
+    {"source": "gateway", "target": "client", "label": "response"},
+    {"source": "gateway", "target": "auth"},
+    {"source": "gateway", "target": "catalog"},
+    {"source": "gateway", "target": "orders"},
+    {"source": "orders", "target": "events"},
+    {"source": "events", "target": "catalog"},
+    {"source": "events", "target": "events", "label": "retry"}
+  ]
 }

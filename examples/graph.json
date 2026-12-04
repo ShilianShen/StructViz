@@ -8,11 +8,11 @@
     {"id": "frank", "label": "Frank"}
   ],
   "edges": [
-    ["alice", "bob"],
-    ["alice", "carol"],
-    ["bob", "carol"],
-    ["bob", "dave"],
-    ["carol", "erin"],
-    ["dave", "erin"]
+    {"source": "alice", "target": "bob"},
+    {"source": "alice", "target": "carol"},
+    {"source": "bob", "target": "carol"},
+    {"source": "bob", "target": "dave"},
+    {"source": "carol", "target": "erin"},
+    {"source": "dave", "target": "erin"}
   ]
 }

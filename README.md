@@ -72,7 +72,7 @@ Copy `dist/structviz.js` alongside your page, then use a custom element:
   plot.config = { direction: 'right', sizing: 'weight' };
   plot.data = {
     vertices: [{ id: 'root' }, { id: 'A' }, { id: 'B' }],
-    edges: [['root', 'A'], ['root', 'B']]
+    edges: [{ "source": 'root', "target": 'A' }, { "source": 'root', "target": 'B' }]
   };
   plot.theme = { fontSize: 14 };
 </script>
@@ -114,22 +114,21 @@ You can also embed an unchanged standalone file with an iframe:
   style="display: block; width: 100%; height: 400px; border: 0;"></iframe>
 ```
 
-## Data format v3
+## Data format v4
 
 All five renderers use the same `vertices` / `edges` declaration, in JSON or inside
 an external JS wrapper:
 
 ```json
 {
-  "root": "root",
   "vertices": [
     { "id": "root", "label": "Root" },
     { "id": "A", "label": "Alpha", "weight": 3 },
     { "id": "B", "weight": 1, "attributes": { "category": "example" } }
   ],
   "edges": [
-    ["root", "A"],
-    ["root", "B"]
+    { "source": "root", "target": "A" },
+    { "source": "root", "target": "B" }
   ]
 }
 ```
@@ -137,31 +136,29 @@ an external JS wrapper:
 | Property | Meaning |
 | --- | --- |
 | `vertices` | Required array of vertices with globally unique, nonempty string IDs. |
-| `edges` | Required array of two-element arrays, each containing exactly two existing vertex IDs. |
-| `edgeAttributes` | Optional sparse edge attributes, keyed by zero-based index in `edges`. |
-| `root` | Optional logical root ID. Must reference an existing vertex. Tree views infer it when omitted. |
+| `edges` | Required array of objects with `source`, `target`, and optional edge properties. |
 | `attributes` | Optional domain metadata on the whole structure. |
 
 Vertices accept `id`, optional plain-text `label` (defaults to ID), optional finite
-nonnegative `weight`, and optional `attributes`. Every edge is exactly `["A", "B"]`;
-direction is interpreted by the renderer, not a `directed` field.
-
-Optional edge labels, finite numeric weights, and domain attributes live separately:
+nonnegative `weight`, and optional `attributes`. Every edge is one object containing
+required `source` and `target` IDs, optional plain-text `label`, optional finite
+numeric `weight`, and optional domain `attributes`:
 
 ```json
 {
   "vertices": [{ "id": "A" }, { "id": "B" }],
-  "edges": [["A", "B"]],
-  "edgeAttributes": {
-    "0": { "label": "requires", "weight": 2, "attributes": { "category": "dependency" } }
-  }
+  "edges": [
+    { "source": "A", "target": "B", "label": "requires", "weight": 2,
+      "attributes": { "category": "dependency" } }
+  ]
 }
 ```
 
-`"0"` refers to the first edge. Omit entries for edges without attributes. Keys
-must be canonical nonnegative integer indices referencing existing edges; update
-them when reordering `edges`. Edge weights are informational. No colors, coordinates, fonts, or
-layout settings belong in data; unknown keys are rejected.
+Endpoint references and edge properties stay together when reordering edges.
+There is no separate indexed edge-attribute map. Edge weights are informational;
+custom domain metadata belongs in the edge's own `attributes` object. Direction
+is interpreted by the renderer, not a `directed` data field. No colors,
+coordinates, fonts, or layout settings belong in data; unknown keys are rejected.
 
 The [shared schema](schemas/graph.schema.json) describes the declaration. The
 [Tree schema](schemas/tree.schema.json) references it and adds a nonempty vertex
@@ -170,30 +167,34 @@ Runtime checks add unique IDs, valid references, duplicate-edge checks, and the
 structural requirements of the selected renderer. Parallel edges are rejected:
 one edge per ordered pair in directed views or unordered pair in the undirected view.
 
-This replaces v1/v2 declarations: nested `children`, `nodes`, `directed`, and
-object-shaped edges are rejected. Put each vertex in `vertices`, replace each
-edge object with `[source, target]`, and move its other properties into the matching
-`edgeAttributes` entry. The JS assignment wrapper, file names, and theme format
-are unchanged. No renderer-specific type tag is required.
+To migrate earlier declarations, remove `root` and `directed`, flatten nested `children`
+into `vertices` and `edges`, and rename `nodes` to `vertices`. Replace tuple edges
+with `{ "source": "A", "target": "B" }` and merge any matching `edgeAttributes`
+entry into that object. Tuple edges and the old indexed map are no longer accepted.
+The JS assignment wrapper, file names, and theme format are unchanged. No
+renderer-specific type tag is required.
 
 ## Renderer compatibility
 
 | Renderer | Requirements beyond the shared declaration |
 | --- | --- |
-| `tree.html`, `icicle.html` | Interpret tuples as parent-to-child edges; require a nonempty rooted tree: connected, acyclic, exactly one vertex without a parent, and exactly one parent for every other vertex. |
-| `dag.html` | Interpret `[A, B]` as A → B and reject directed cycles. Supports multiple roots and joins. |
-| `digraph.html` | Interpret `[A, B]` as A → B; allow cycles, self-loops, and reciprocal edges. |
-| `graph.html` | Interpret `[A, B]` as A — B; endpoint order is ignored. Allow cycles and self-loops. |
+| `tree.html`, `icicle.html` | Interpret source-to-target connections as parent-to-child edges; require a nonempty rooted tree: connected, acyclic, exactly one vertex without a parent, and exactly one parent for every other vertex. |
+| `dag.html` | Interpret `source` → `target` and reject directed cycles. Supports multiple roots and joins. |
+| `digraph.html` | Interpret `source` → `target`; allow cycles, self-loops, and reciprocal edges. |
+| `graph.html` | Connect `source` — `target`; endpoint order is ignored. Allow cycles and self-loops. |
 
 The same Tree data file works directly in all five renderers, within their resource
-limits. Compatible pairs can be viewed with or without arrows. Compatibility
-comes from the actual structure, not the filename. In Graph, `["A", "B"]` and
-`["B", "A"]` are duplicates, so a Digraph with reciprocal edges must remove the
+limits. The same edges can be viewed with or without arrows. Compatibility
+comes from the actual structure, not the filename. In Graph, `{ "source": "A", "target": "B" }` and
+`{ "source": "B", "target": "A" }` are duplicates, so a Digraph with reciprocal edges must remove the
 duplicate connection before using the undirected view. Empty and disconnected data are valid for general
 Graph/DAG views; Tree views enforce connectivity and a single root.
 
-For Tree, `root` must match the unique vertex with no incoming edges if provided.
-The relative order of tuples with the same first ID defines child order, independent
+Tree derives its root from the unique vertex with no incoming edges. No `root`
+field is accepted. In the undirected Graph view, a connected acyclic graph is an
+unrooted tree; the view does not designate a root. DAG alone does not imply Tree,
+since joins and multiple parentless vertices are allowed.
+The relative order of edges with the same `source` defines child order, independent
 of vertex array order or where other edges occur. Internal vertices cannot declare
 `weight`: their total is the sum of descendant leaf weights, and the whole tree
 must have a positive finite total. Leaf weights default to 1. Icicle uses these
@@ -259,7 +260,7 @@ For example, `examples/dag.js` contains:
 ```js
 window.STRUCTVIZ_DATA = {
   "vertices": [{ "id": "A" }, { "id": "B" }],
-  "edges": [["A", "B"]]
+  "edges": [{ "source": "A", "target": "B" }]
 };
 ```
 
@@ -431,7 +432,7 @@ Set `STRUCTVIZ_SCREENSHOT_DIR` to an existing directory to save screenshots.
 Embedding checks cover iframe sizing, offline components, values assigned before
 registration, independent instances, parent style/input isolation, live property
 updates, hidden elements, removal/reinsertion, and cancelled requests.
-Compatibility checks load the same Tree JS in all five views, verify sparse edge attributes, and reject legacy declarations. Graph checks cover arrowheads, reverse routes, self-loops, DAG cycle failures,
+Compatibility checks load the same Tree JS in all five views, verify edge properties remain attached when reordered, and reject legacy declarations. Graph checks cover arrowheads, reverse routes, self-loops, DAG cycle failures,
 empty graphs, external examples, graph themes, mobile layouts, and deep DAGs.
 Data script checks cover automatic offline startup, missing files, invalid and
 non-JSON payloads, syntax/runtime errors, parallel instances, restored parent

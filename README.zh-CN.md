@@ -52,7 +52,7 @@
   plot.config = { direction: 'right', sizing: 'weight' };
   plot.data = {
     vertices: [{ id: 'root' }, { id: 'A' }, { id: 'B' }],
-    edges: [['root', 'A'], ['root', 'B']]
+    edges: [{ "source": 'root', "target": 'A' }, { "source": 'root', "target": 'B' }]
   };
   plot.theme = { fontSize: 14 };
 </script>
@@ -78,21 +78,20 @@
   style="display: block; width: 100%; height: 400px; border: 0;"></iframe>
 ```
 
-## 数据格式 v3
+## 数据格式 v4
 
 五个 Renderer 统一使用 `vertices` / `edges` 声明方式，JSON 与外部 JS 包装中的数据结构完全相同：
 
 ```json
 {
-  "root": "root",
   "vertices": [
     { "id": "root", "label": "Root" },
     { "id": "A", "label": "Alpha", "weight": 3 },
     { "id": "B", "weight": 1, "attributes": { "category": "example" } }
   ],
   "edges": [
-    ["root", "A"],
-    ["root", "B"]
+    { "source": "root", "target": "A" },
+    { "source": "root", "target": "B" }
   ]
 }
 ```
@@ -100,43 +99,39 @@
 | 属性 | 含义 |
 | --- | --- |
 | `vertices` | 必填顶点数组，每个顶点的非空字符串 ID 必须全局唯一。 |
-| `edges` | 必填数组，每条边都是恰好包含两个已有顶点 ID 的数组。 |
-| `edgeAttributes` | 可选的稀疏边属性，以 `edges` 中从 0 开始的下标作为键。 |
-| `root` | 可选的逻辑根顶点 ID，必须引用已有顶点；Tree 视图在省略时自动推断。 |
+| `edges` | 必填边对象数组，每项包含 `source`、`target` 和可选的其他边属性。 |
 | `attributes` | 可选的整体领域元数据。 |
 
-顶点支持 `id`、可选的纯文本 `label`（默认使用 ID）、有限非负 `weight` 及 `attributes`。每条边严格采用 `["A", "B"]`，方向由 Renderer 解释，不再使用 `directed` 字段。
-
-边的标签、有限数值权重和领域元数据独立存放：
+顶点支持 `id`、可选的纯文本 `label`（默认使用 ID）、有限非负 `weight` 及 `attributes`。每条边使用一个对象，包含必需的 `source`、`target`，以及可选的纯文本 `label`、有限数值 `weight` 和领域元数据 `attributes`：
 
 ```json
 {
   "vertices": [{ "id": "A" }, { "id": "B" }],
-  "edges": [["A", "B"]],
-  "edgeAttributes": {
-    "0": { "label": "requires", "weight": 2, "attributes": { "category": "dependency" } }
-  }
+  "edges": [
+    { "source": "A", "target": "B", "label": "requires", "weight": 2,
+      "attributes": { "category": "dependency" } }
+  ]
 }
 ```
 
-`"0"` 对应第一条边，没有属性的边可以省略对应项。键必须是指向已有边的规范非负整数下标；调整 `edges` 顺序时需同步调整下标。边权重仅用于详细信息。颜色、坐标、字体及布局配置不属于数据，未知字段会被拒绝。
+端点和其他边属性放在同一个对象中，调整边顺序时会一起移动，不再使用独立的下标属性表。边权重仅用于详细信息；自定义领域元数据放在该边自己的 `attributes` 中。方向仍由 Renderer 解释，不加入 `directed` 数据字段。颜色、坐标、字体及布局配置不属于数据，未知字段会被拒绝。
 
 [共享 Schema](schemas/graph.schema.json) 描述统一声明格式；[Tree Schema](schemas/tree.schema.json) 引用共享 Schema，并要求非空顶点集合，外部校验 Tree 时需注册两份 Schema。运行时再检查 ID 唯一性、顶点引用、重复边及各 Renderer 所需的结构条件。暂不支持平行边：有向视图的同一有序顶点对、无向视图的同一无序顶点对均只能出现一次。
 
-本次替代 v1/v2 声明：不再接受嵌套 `children`、`nodes`、`directed` 或对象形式的边。顶点放进 `vertices`，边改为 `[source, target]`，其他边属性移到对应下标的 `edgeAttributes` 中即可迁移。JS 赋值包装、文件名和主题格式不变，也不增加按 Renderer 命名的类型字段。
+迁移旧声明时，移除 `root` 和 `directed`，将嵌套 `children` 展开为 `vertices` 和 `edges`，将 `nodes` 改为 `vertices`。二元数组边改为 `{ "source": "A", "target": "B" }`，原来对应下标的 `edgeAttributes` 内容合并进该边对象。不再接受二元数组或独立的下标属性表。JS 赋值包装、文件名和主题格式不变，也不增加按 Renderer 命名的类型字段。
 
 ## Renderer 兼容性
 
 | Renderer | 除共享格式外的要求 |
 | --- | --- |
-| `tree.html`、`icicle.html` | 将二元数组解释为父到子的边，要求非空有根树：连通、无环，恰有一个无父节点顶点，其余顶点恰有一个父节点。 |
-| `dag.html` | 将 `[A, B]` 解释为 A → B，拒绝有向环；允许多个根和汇合节点。 |
-| `digraph.html` | 将 `[A, B]` 解释为 A → B，允许环、自环和双向边。 |
-| `graph.html` | 将 `[A, B]` 解释为 A — B，忽略端点顺序；允许环和自环。 |
+| `tree.html`、`icicle.html` | 将 source 到 target 的连接解释为父到子的边，要求非空有根树：连通、无环，恰有一个无父节点顶点，其余顶点恰有一个父节点。 |
+| `dag.html` | 将 `source` → `target` 解释为有向边，拒绝有向环；允许多个根和汇合节点。 |
+| `digraph.html` | 将 `source` → `target` 解释为有向边，允许环、自环和双向边。 |
+| `graph.html` | 将 `source` — `target` 解释为无向边，忽略端点顺序；允许环和自环。 |
 
-同一份 Tree 数据文件可直接用于五个 Renderer，受各自的资源限额约束。同一组二元边可以按有向或无向方式查看，兼容性取决于实际结构，不取决于文件名。Graph 将 `["A", "B"]` 和 `["B", "A"]` 视为重复边，因此包含双向边的 Digraph 数据需先去除重复连接再用于无向视图。普通 Graph/DAG 视图允许空图和不连通图，Tree 视图则要求连通且只有一个根。
+同一份 Tree 数据文件可直接用于五个 Renderer，受各自的资源限额约束。同一组边可以按有向或无向方式查看，兼容性取决于实际结构，不取决于文件名。Graph 将 `{ "source": "A", "target": "B" }` 和 `{ "source": "B", "target": "A" }` 视为重复边，因此包含双向边的 Digraph 数据需先去除重复连接再用于无向视图。普通 Graph/DAG 视图允许空图和不连通图，Tree 视图则要求连通且只有一个根。
 
-Tree 的 `root` 如有指定，必须等于唯一没有入边的顶点。第一个 ID 相同的二元边在 `edges` 中的相对顺序决定子节点顺序，与 `vertices` 的排列及其他边的位置无关。内部顶点不能声明 `weight`，其总权重由后代叶顶点汇总，整棵树的总权重必须为正且有限；叶顶点权重默认 1。Icicle 默认按权重计算，也可通过 `"sizing": "leaves"` 按叶顶点数量计算。零权重叶顶点可以通过叶数量模式或 Tree Diagram 查看。其他图视图保留顶点权重，但不用于布局。标准化过程不修改源数据。
+Tree 从唯一没有入边的顶点推断根，不接受 `root` 字段。无向 Graph 视图中的连通无环图就是无根树，不指定根节点。DAG 仍可能包含汇合或多个无父节点顶点，不能仅凭无环就判定为有根树。`source` 相同的边在 `edges` 中的相对顺序决定子节点顺序，与 `vertices` 的排列及其他边的位置无关。内部顶点不能声明 `weight`，其总权重由后代叶顶点汇总，整棵树的总权重必须为正且有限；叶顶点权重默认 1。Icicle 默认按权重计算，也可通过 `"sizing": "leaves"` 按叶顶点数量计算。零权重叶顶点可以通过叶数量模式或 Tree Diagram 查看。其他图视图保留顶点权重，但不用于布局。标准化过程不修改源数据。
 
 普通图视图采用确定性的有限次力模拟，并紧凑排列不连通分量；DAG 采用拓扑分层和交替排序，箭头始终指向后面的层。这些布局均为静态，密集图仍可能重叠，也不保证消除所有交叉。主题和窗口变化时复用布局，输入无效时保留上一次有效图形。
 
@@ -171,7 +166,7 @@ JSON 仍是数据协议和源文件格式，构建时将各个示例包装成外
 ```js
 window.STRUCTVIZ_DATA = {
   "vertices": [{ "id": "A" }, { "id": "B" }],
-  "edges": [["A", "B"]]
+  "edges": [{ "source": "A", "target": "B" }]
 };
 ```
 

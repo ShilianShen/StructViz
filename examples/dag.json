@@ -10,14 +10,14 @@
     {"id": "publish", "label": "Publish"}
   ],
   "edges": [
-    ["source", "parse"],
-    ["source", "assets"],
-    ["parse", "validate"],
-    ["validate", "compile"],
-    ["compile", "bundle"],
-    ["assets", "bundle"],
-    ["compile", "test"],
-    ["bundle", "publish"],
-    ["test", "publish"]
+    {"source": "source", "target": "parse"},
+    {"source": "source", "target": "assets"},
+    {"source": "parse", "target": "validate"},
+    {"source": "validate", "target": "compile"},
+    {"source": "compile", "target": "bundle"},
+    {"source": "assets", "target": "bundle"},
+    {"source": "compile", "target": "test"},
+    {"source": "bundle", "target": "publish"},
+    {"source": "test", "target": "publish"}
   ]
 }

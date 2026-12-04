@@ -40,7 +40,7 @@ CI provides downloadable build artifacts. Build tools, Ajv, and browser testing
 tools are development dependencies; browser code is bundled into the HTML files.
 The English [README](../README.md) documents run and verification commands.
 
-## Unified Vertex-Edge v3 Data Contract
+## Unified Vertex-Edge v4 Data Contract
 
 All five renderers consume one declaration with required `vertices` and `edges`
 properties. Direction belongs to renderer interpretation, not a data field. Keep `graph.schema.json` as the shared portable schema;
@@ -51,27 +51,25 @@ of structural compatibility.
 - `vertices`: an array of objects with globally unique nonempty string IDs. Each
   vertex may have a plain-text label (defaulting to ID), finite nonnegative weight,
   and domain attributes.
-- `edges`: an array of two-element arrays `[source, target]` containing exactly
-  two existing vertex IDs. Directed views read the tuple as source to target; the
-  undirected view ignores endpoint order.
-- `edgeAttributes`: an optional sparse object keyed by canonical zero-based edge
-  index strings. Entries may contain plain-text label, finite numeric weight, and
-  domain attributes. Require every index to reference an existing edge. Reordering
-  edges requires corresponding metadata index changes. Weights remain metadata
-  and do not change layout.
-- `root`: an optional logical root ID referencing an existing vertex.
+- `edges`: an array of objects with required source/target vertex IDs and optional
+  plain-text label, finite numeric weight, and domain attributes. Endpoints and
+  properties remain in one edge object, including when reordered. Edge weights
+  are metadata and do not change layout. Custom fields live in the edge's own
+  attributes object; no indexed edgeAttributes map is used.
 - `attributes`: optional metadata on the whole structure.
 
-Reject unknown and visual keys, including the removed directed flag, object edges,
-nested children, and the legacy nodes field. This is a breaking replacement for v1/v2: migrate
+Reject unknown and visual keys, including removed root/directed fields, tuple edges,
+indexed edgeAttributes, nested children, and the legacy nodes field. Migrate
 all examples, docs, scripts, and integration fixtures to the new declaration.
 JSON sources and the JS assignment syntax remain otherwise unchanged.
 
-Tree and Icicle interpret tuples as parent-to-child edges and require a nonempty,
+Tree and Icicle interpret source-to-target edges as parent-to-child relations and require a nonempty,
 connected rooted tree: exactly one
 vertex with indegree zero, every other vertex with indegree one, and no cycles.
-Infer the root when omitted; if supplied, it must match the unique parentless
-vertex. Traverse outgoing edges in their declaration order to preserve child order,
+Derive the root from the unique parentless vertex; never accept a root field in
+source data. A connected acyclic graph interpreted without direction is an unrooted
+tree, and Graph does not designate a root. DAG alone is insufficient to identify a
+rooted tree because joins and multiple parentless vertices are valid. Traverse outgoing edges in their declaration order to preserve child order,
 regardless of vertex array order or interleaved edges from other parents. Build
 internal parent/children pointers without modifying input data.
 
@@ -82,11 +80,11 @@ natural topology. Graph/DAG views retain vertex weights without using them for
 layout. Runtime Tree validation adds depth, connectivity, root, parent-count, and
 aggregate constraints beyond the shared schema.
 
-DAG interprets tuples as directed edges, requires acyclicity, and supports multiple
+DAG interprets source-to-target connections as directed edges, requires acyclicity, and supports multiple
 roots and joins. Digraph also interprets directed edges and permits cycles,
-self-loops, and reciprocal pairs. Graph interprets the same tuples as undirected
+self-loops, and reciprocal pairs. Graph interprets the same endpoint references as undirected
 connections. Common checks
-reject duplicate IDs, missing endpoints or roots, and parallel edges (unordered
+reject duplicate IDs, missing endpoints, and parallel edges (unordered
 pairs for undirected data). Empty and disconnected data remain valid for Graph,
 Digraph, and DAG.
 
@@ -249,8 +247,8 @@ directly, with no generated root index page.
   or interactive node state. Drop, direct paste, Shift-drop themes, URL loading,
   native tooltips, and scrolling work. Configuration edits in the HTML take
   effect on reload, and address-bar parameters do not affect rendering.
-- All views share tuple-edge data; Tree specializes it, and each view interprets direction and validates endpoints,
-  render arrows only in directed views, validate sparse edge attributes, and reject cycles in the DAG view.
+- All views share object-edge data; Tree specializes it, and each view interprets direction and validates endpoints,
+  render arrows only in directed views, keep edge properties attached during reordering, and reject cycles in the DAG view.
 - Builds leave six runtime files and five renderer-named JS data examples in dist/,
   including when stale output existed before the build. No sample data is embedded.
   GitHub Pages can publish those files directly.
@@ -265,6 +263,6 @@ directly, with no generated root index page.
 
 Design contracts for Matrix and other structures, plus views such as
 Treemap and Sunburst, when actual needs arise. Future schema changes need an
-explicit compatibility strategy; the current contracts are vertex-edge data v3 (including the Tree specialization) and Theme v1.
+explicit compatibility strategy; the current contracts are vertex-edge data v4 (including the Tree specialization) and Theme v1.
 Do not prebuild an abstract plugin system for future structures, automatically
 publish the project, or create Git commits as part of this phase.

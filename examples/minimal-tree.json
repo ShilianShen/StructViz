@@ -1,5 +1,4 @@
 {
-  "root": "root",
   "vertices": [
     {"id": "root"},
     {"id": "A"},
@@ -9,10 +8,10 @@
     {"id": "B1"}
   ],
   "edges": [
-    ["root", "A"],
-    ["A", "A1"],
-    ["A", "A2"],
-    ["root", "B"],
-    ["B", "B1"]
+    {"source": "root", "target": "A"},
+    {"source": "A", "target": "A1"},
+    {"source": "A", "target": "A2"},
+    {"source": "root", "target": "B"},
+    {"source": "B", "target": "B1"}
   ]
 }

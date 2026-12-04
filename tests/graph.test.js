@@ -53,48 +53,52 @@ test('one tree declaration is compatible with all five renderers without convers
   }
   assert.equal(JSON.stringify(tree), before);
   assert.throws(() => prepareTree(dag), /exactly one parent/);
-  assert.throws(() => prepareGraph({ ...tree, root: 'missing' }), /unknown vertex/);
+  assert.throws(() => prepareGraph({ ...tree, root: 'missing' }), /Invalid graph/);
   assert.throws(() => prepareGraph({ nodes: [], edges: [] }), /Invalid graph/);
 });
 
 test('graph references, direction, and duplicate pairs are checked without ambiguous ID keys', () => {
   assert.throws(() => prepareGraph(graph([], [{ id: 'a' }, { id: 'a' }])), /Duplicate node ID/);
-  assert.throws(() => prepareGraph(graph([['a', 'missing']])), /unknown node/);
-  const edge = ['a', 'b'];
+  assert.throws(() => prepareGraph(graph([{ source: 'a', target: 'missing' }])), /unknown node/);
+  const edge = { source: 'a', target: 'b' };
   assert.throws(() => prepareGraph(graph([edge, edge])), /Duplicate edge/);
-  assert.throws(() => prepareGraph(graph([edge, ['b', 'a']]), 'graph'), /Duplicate edge/);
+  assert.throws(() => prepareGraph(graph([edge, { source: 'b', target: 'a' }]), 'graph'), /Duplicate edge/);
   assert.equal(prepareGraph(undirected, 'digraph').directed, true);
   assert.equal(prepareGraph(undirected, 'graph').directed, false);
   assert.throws(() => prepareGraph(directed, 'graph'), /Duplicate edge/);
   assert.equal(prepareGraph(undirected, 'dag').nodes.length, undirected.vertices.length);
-  const prepared = prepareGraph(graph([edge, ['b', 'a'], ['a', 'a']]));
+  const prepared = prepareGraph(graph([edge, { source: 'b', target: 'a' }, { source: 'a', target: 'a' }]));
   assert.equal(prepared.edges.length, 3, 'Directed reverse pairs and self-loops are supported');
   const ids = ['a:b', 'c', 'a', 'b:c', '__proto__'];
-  assert.equal(prepareGraph(graph([['a:b', 'c'], ['a', 'b:c']], ids.map(id => ({ id })))).nodes.length, 5);
+  assert.equal(prepareGraph(graph([{ source: 'a:b', target: 'c' }, { source: 'a', target: 'b:c' }], ids.map(id => ({ id })))).nodes.length, 5);
 });
 
-test('edges are exactly two IDs and sparse edge attributes retain labels, weights, and metadata', () => {
-  for (const edge of [[], ['a'], ['a', 'b', 'c'], ['a', 2], ['', 'b'], { source: 'a', target: 'b' }]) {
+test('edge objects keep endpoints, labels, weights, and metadata together when reordered', () => {
+  for (const edge of [[], ['a', 'b'], { source: 'a' }, { target: 'b' },
+    { source: '', target: 'b' }, { source: 'a', target: 2 },
+    { source: 'a', target: 'b', label: 42 }, { source: 'a', target: 'b', attributes: [] }]) {
     assert.throws(() => prepareGraph(graph([edge])), /Invalid graph/);
   }
-  const data = { ...graph([['a', 'b']]), edgeAttributes: { '0': { label: 'requires', weight: -2, attributes: { category: 'dependency' } } } };
+  const data = graph([
+    { source: 'a', target: 'b', label: 'requires', weight: -2, attributes: { category: 'dependency' } },
+    { source: 'a', target: 'c', label: 'next', weight: 4 }
+  ], [{ id: 'a' }, { id: 'b' }, { id: 'c' }]);
   const before = JSON.stringify(data);
   for (const kind of ['dag', 'digraph', 'graph']) {
     const prepared = prepareGraph(data, kind);
-    assert.deepEqual(prepared.edges[0].data, data.edgeAttributes['0']);
+    assert.deepEqual(prepared.edges[0].data, data.edges[0]);
+    const reordered = prepareGraph({ ...data, edges: [...data.edges].reverse() }, kind);
+    assert.equal(reordered.edges[0].data.label, 'next');
+    assert.equal(reordered.edges[1].data.attributes.category, 'dependency');
   }
   assert.equal(JSON.stringify(data), before);
-  for (const edgeAttributes of [{ '-1': {} }, { '01': {} }, { '0': { color: '#fff' } }, { '0': { weight: Infinity } }]) {
-    assert.throws(() => prepareGraph({ ...data, edgeAttributes }), /Invalid graph/);
-  }
-  assert.throws(() => prepareGraph({ ...data, edgeAttributes: { '1': {} } }), /unknown edge index/);
-  assert.throws(() => prepareGraph({ vertices: [], edges: [], edgeAttributes: { '0': {} } }), /unknown edge index/);
+  assert.throws(() => prepareGraph({ ...data, edgeAttributes: { '0': { label: 'legacy' } } }), /Invalid graph/);
 });
 
 test('DAG cycle checks cover self-loops, disconnected cycles, joins, and multiple roots', () => {
-  assert.throws(() => prepareGraph(graph([['a', 'a']]), 'dag'), /directed cycle/);
-  assert.throws(() => prepareGraph(graph([['a', 'b'], ['b', 'a']], [{ id: 'root' }, { id: 'a' }, { id: 'b' }]), 'dag'), /directed cycle/);
-  const prepared = prepareGraph(graph([['a', 'join'], ['b', 'join']], [{ id: 'a' }, { id: 'b' }, { id: 'join' }, { id: 'isolated' }]), 'dag');
+  assert.throws(() => prepareGraph(graph([{ source: 'a', target: 'a' }]), 'dag'), /directed cycle/);
+  assert.throws(() => prepareGraph(graph([{ source: 'a', target: 'b' }, { source: 'b', target: 'a' }], [{ id: 'root' }, { id: 'a' }, { id: 'b' }]), 'dag'), /directed cycle/);
+  const prepared = prepareGraph(graph([{ source: 'a', target: 'join' }, { source: 'b', target: 'join' }], [{ id: 'a' }, { id: 'b' }, { id: 'join' }, { id: 'isolated' }]), 'dag');
   assert.deepEqual(prepared.ranks, [0, 0, 1, 0]);
   for (const edge of prepareGraph(dag, 'dag').edges) assert.notEqual(edge.source, edge.target);
 });
@@ -128,7 +132,7 @@ test('layered DAG layout advances every edge, keeps layers distinct, and is stab
 
 test('graph bounds cap work and deep DAGs avoid recursive traversal', () => {
   const nodes = Array.from({ length: GRAPH_LIMITS.nodes }, (_, index) => ({ id: String(index) }));
-  const edges = nodes.slice(1).map((node, index) => ([String(index), node.id]));
+  const edges = nodes.slice(1).map((node, index) => ({ source: String(index), target: node.id }));
   const prepared = prepareGraph(graph(edges, nodes), 'dag');
   assert.equal(prepared.ranks.at(-1), GRAPH_LIMITS.nodes - 1);
   assert.equal(layoutDAG(prepared).length, GRAPH_LIMITS.nodes);
@@ -139,7 +143,7 @@ test('graph bounds cap work and deep DAGs avoid recursive traversal', () => {
 
 test('disconnected components pack compactly with separated isolated nodes', () => {
   const nodes = Array.from({ length: 40 }, (_, index) => ({ id: String(index) }));
-  const data = graph([['0', '1'], ['2', '3']], nodes);
+  const data = graph([{ source: '0', target: '1' }, { source: '2', target: '3' }], nodes);
   const positions = layoutGraph(prepareGraph(data));
   assert.deepEqual(positions.map(position => position.node.id), nodes.map(node => node.id));
   const width = Math.max(...positions.map(position => position.x)) - Math.min(...positions.map(position => position.x));

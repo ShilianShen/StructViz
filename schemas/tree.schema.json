@@ -1,8 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://structviz.dev/schemas/tree.schema.json",
-  "title": "StructViz Rooted Tree v3",
-  "description": "The shared vertex-edge format interpreted as a nonempty rooted tree with parent-to-child tuples. Runtime checks require one root, one parent per other vertex, connectivity, acyclicity, leaf-only weights, and bounded depth. Outgoing edge order defines child order.",
+  "title": "StructViz Rooted Tree v4",
+  "description": "The shared vertex-edge format interpreted as a nonempty rooted tree with parent-to-child edges. Runtime checks require one root, one parent per other vertex, connectivity, acyclicity, leaf-only weights, and bounded depth. Outgoing edge order defines child order.",
   "allOf": [
     {
       "$ref": "https://structviz.dev/schemas/graph.schema.json"
