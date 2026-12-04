@@ -24,8 +24,10 @@ Both use the same rendering, validation, themes, and layout code.
 Download the built distribution from the `structviz-standalone` GitHub Actions
 artifact, or build it locally using the developer commands below. Open
 `icicle.html` or `tree.html` from the downloaded directory (or `dist/` after a local
-build). You may copy either HTML file anywhere and open it directly. The built-in
-example and default theme work offline.
+build). You may copy either HTML file anywhere and open it directly. Default themes
+are embedded and work offline. No data is embedded: the page stays empty until
+you provide data. To try an example, drop `examples/icicle.json` into `icicle.html`
+or `examples/tree.json` into `tree.html` from the downloaded distribution.
 
 The renderer page shows only the visualization, with no toolbar, sidebar, forms,
 or node selection controls.
@@ -66,7 +68,7 @@ instances. The classic script bundles its CSS and dependencies and works offline
 including on local HTML pages. No framework or build is needed by the embedding
 page. A complete [example](examples/embedded.html) stays in the repository; after
 building, open `examples/embedded.html` directly. It references
-`../dist/structviz.js`. Examples are not copied into the distribution.
+`../dist/structviz.js`. This integration page is not copied into the distribution.
 
 | Property | Behavior |
 | --- | --- |
@@ -200,7 +202,7 @@ parameters do not configure the renderer.
 | --- | --- |
 | `direction` | `down` (default): descendants below their parents; `right`: descendants to the right. Both renderers support it. |
 | `sizing` | Icicle: `weight` (default) or `leaves`. Tree Diagram accepts but ignores it. |
-| `dataUrl` | `null` (default), or a relative/absolute HTTP(S) JSON URL. The built-in example is shown until other data is loaded. |
+| `dataUrl` | `null` (default), or a relative/absolute HTTP(S) JSON URL. The page stays empty until data is provided; there is no fallback dataset. |
 | `themeUrl` | `null` (default), or a relative/absolute HTTP(S) theme JSON URL. Without overrides, colors follow the system. |
 
 Keep logical data and theme contents in their own JSON files; `dataUrl` and
@@ -210,6 +212,9 @@ last for the current page session and must be repeated after a reload. The setti
 you save in the HTML persist.
 
 For a hosted renderer, the same block can load separate JSON files automatically:
+use `examples/tree.json` for Tree Diagram or `examples/icicle.json` for Icicle Plot.
+Both distributed examples contain the same tree. Custom theme files must be hosted
+separately if a `themeUrl` is configured.
 
 ```json
 {
@@ -260,20 +265,25 @@ npm ci
 npm run check
 ```
 
-`check` runs core tests and produces exactly three files:
+`check` runs core tests and produces three runtime files plus separate data examples:
 
 ```text
 dist/
 ├── icicle.html
 ├── tree.html
-└── structviz.js
+├── structviz.js
+└── examples/
+    ├── icicle.json
+    └── tree.json
 ```
 
-The build embeds JavaScript, dependencies, CSS, defaults, example data, and license
+The build embeds JavaScript, dependencies, CSS, default themes, and license
 notices in the runtime artifacts. After compilation succeeds, it replaces `dist/`
 and removes stale output. Keep your own data and theme files outside that generated
-directory. Samples, themes, schemas, and the project license remain in their source
-locations; no navigation page or companion files are copied into `dist/`.
+directory. The shared source `examples/tree.json` is copied to both renderer-named
+JSON files in `dist/examples/`; no data is bundled into HTML or JavaScript. Other
+examples, themes, schemas, and the project license remain in their source locations.
+No navigation page is generated.
 `structviz.js` supplies the two embedded custom elements with no extra assets.
 Generated files and dependencies are ignored by Git.
 
@@ -335,7 +345,7 @@ different view of the same structure.
 The Verify workflow tests changes and uploads `dist/` as a downloadable artifact.
 To publish, select **GitHub Actions** as the repository's Pages source, then run
 the **Publish GitHub Pages** workflow manually. It builds and verifies the project,
-uploads the three files in `dist/`, and deploys them. Open `/icicle.html` or
+uploads `dist/`, including its example JSON files, and deploys it. Open `/icicle.html` or
 `/tree.html` directly on the published site; no root `index.html` is generated.
 Host your own JSON alongside them if you configure source URLs. No deployment
 occurs until that workflow is run. Each renderer also works when downloaded from

@@ -1,4 +1,3 @@
-import sample from '../../examples/tree.json' with { type: 'json' };
 import { parseJSON, readFile, readURL } from './load.js';
 import { DEFAULT_CONFIG, parseConfig, validateConfig } from './config.js';
 import { prepareTree } from './tree.js';
@@ -10,7 +9,7 @@ import { layoutTree } from '../renderers/tree.js';
 
 export function createRenderer(kind, {
   viewer, errorBox, themeElement, inputTarget = viewer,
-  config: initialConfig = DEFAULT_CONFIG, data = sample, theme: initialTheme = {},
+  config: initialConfig = DEFAULT_CONFIG, data = null, theme: initialTheme = {},
   onError = () => {},
 }) {
   const title = kind === 'icicle' ? 'Icicle plot' : 'Tree diagram';

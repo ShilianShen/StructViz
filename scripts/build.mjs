@@ -7,6 +7,7 @@ process.chdir(root);
 const outputs = new Map();
 const styles = (await transform(await readFile('src/styles.css', 'utf8'), { loader: 'css', minify: true })).code;
 const shell = await readFile('src/shell.html', 'utf8');
+const sample = await readFile('examples/tree.json', 'utf8');
 const notices = [
   await readFile('LICENSE', 'utf8'),
   ...await Promise.all(['ajv/LICENSE', 'fast-deep-equal/LICENSE', 'fast-uri/LICENSE', 'json-schema-traverse/LICENSE', 'require-from-string/license'].map(async file =>
@@ -27,6 +28,7 @@ for (const name of ['icicle', 'tree']) {
   const script = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
   const html = shell.replace('/*__STYLES__*/', () => styles).replace('/*__SCRIPT__*/', () => script) + licenseComment;
   outputs.set(`${name}.html`, html);
+  outputs.set(`examples/${name}.json`, sample);
 }
 const embedded = await build({
   entryPoints: ['src/embed.js'], bundle: true, write: false,
@@ -38,6 +40,7 @@ outputs.set('structviz.js', `${embedded.outputFiles[0].text}\n/*\n${notices.repl
 // Compile everything before replacing the generated distribution and stale files.
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist');
+await mkdir('dist/examples');
 for (const [name, contents] of outputs) {
   await writeFile(`dist/${name}`, contents);
   console.log(`Built dist/${name} (${(Buffer.byteLength(contents) / 1024).toFixed(1)} KiB)`);

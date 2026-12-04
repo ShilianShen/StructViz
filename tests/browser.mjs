@@ -7,8 +7,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-assert.deepEqual((await readdir(path.join(root, 'dist'))).sort(), ['icicle.html', 'structviz.js', 'tree.html'],
-  'The distribution must contain exactly the three runtime artifacts');
+assert.deepEqual((await readdir(path.join(root, 'dist'))).sort(), ['examples', 'icicle.html', 'structviz.js', 'tree.html'],
+  'The distribution must contain three runtime artifacts and separate examples');
+assert.deepEqual((await readdir(path.join(root, 'dist/examples'))).sort(), ['icicle.json', 'tree.json']);
+const sample = JSON.parse(await readFile(path.join(root, 'dist/examples/tree.json'), 'utf8'));
+assert.deepEqual(JSON.parse(await readFile(path.join(root, 'dist/examples/icicle.json'), 'utf8')), sample,
+  'Both renderer examples must use the same shared tree data');
 const isolated = await mkdtemp(path.join(tmpdir(), 'structviz-browser-'));
 for (const kind of ['icicle', 'tree']) await cp(path.join(root, `dist/${kind}.html`), path.join(isolated, `${kind}.html`));
 await cp(path.join(root, 'dist/structviz.js'), path.join(isolated, 'structviz.js'));
@@ -89,6 +93,14 @@ try {
     }, { json: JSON.stringify(value), theme });
   }
 
+  async function openWithSample(url) {
+    await page.goto(url);
+    assert.equal(await page.locator('#viewport > svg').count(), 0, 'Renderers must start empty without data');
+    assert.equal(await page.locator('#error').isVisible(), false);
+    await drop(sample);
+    await page.waitForSelector('[data-node="structviz"]');
+  }
+
   async function assertMinimalPage() {
     assert.equal(await page.locator('button, input, select, textarea, aside, header, footer, dialog, [role="button"], [tabindex]').count(), 0);
     assert.equal(await page.locator('body > *:not(main):not(script):not(#error)').count(), 0);
@@ -122,7 +134,11 @@ try {
   const minimal = JSON.parse(await readFile(path.join(root, 'examples/minimal-tree.json'), 'utf8'));
   for (const kind of ['icicle', 'tree']) {
     await context.setOffline(true);
-    await page.goto(pathToFileURL(path.join(isolated, `${kind}.html`)).href);
+    const url = pathToFileURL(path.join(isolated, `${kind}.html`)).href;
+    await openWithSample(url);
+    await page.reload();
+    assert.equal(await page.locator('#viewport > svg').count(), 0, 'Reloading must not restore sample data');
+    await drop(sample);
     await page.waitForSelector('svg [data-node="structviz"]');
     assert.equal(await page.locator('svg [data-node]').count(), 13);
     await assertMinimalPage();
@@ -190,16 +206,13 @@ try {
   for (const kind of ['icicle', 'tree']) {
     await page.setViewportSize({ width: 1440, height: 900 });
     const url = pathToFileURL(path.join(isolated, `${kind}.html`)).href;
-    await page.goto(url);
-    await page.waitForSelector('[data-node="structviz"]');
+    await openWithSample(url);
     const defaultShapes = await page.locator('[data-shape]').evaluateAll(elements => elements.map(element => [...element.attributes].map(attribute => [attribute.name, attribute.value])));
-    await page.goto(await rendererURL(kind, { direction: 'down' }));
-    await page.waitForSelector('[data-node="structviz"]');
+    await openWithSample(await rendererURL(kind, { direction: 'down' }));
     const explicitShapes = await page.locator('[data-shape]').evaluateAll(elements => elements.map(element => [...element.attributes].map(attribute => [attribute.name, attribute.value])));
     assert.deepEqual(explicitShapes, defaultShapes, 'Explicit down mode must preserve the default geometry');
     const rightURL = await rendererURL(kind, { direction: 'right' });
-    await page.goto(rightURL);
-    await page.waitForSelector('[data-node="structviz"]');
+    await openWithSample(rightURL);
     await page.waitForTimeout(150);
     await assertViewportLayout();
     await assertMinimalPage();
@@ -239,7 +252,7 @@ try {
 
     for (const scheme of ['light', 'dark']) {
       await page.setViewportSize({ width: 1440, height: 900 });
-      await page.goto(rightURL);
+      await openWithSample(rightURL);
       await page.emulateMedia({ colorScheme: scheme });
       await assertBackground(scheme === 'dark' ? '#161e22' : '#f6f7f4');
       await page.waitForTimeout(150);
@@ -260,8 +273,7 @@ try {
   assert.match(await page.locator('#error').textContent(), /direction must be down or right/);
 
   const configured = await rendererURL('icicle', { direction: 'right' });
-  await page.goto(`${configured}?direction=down&data=missing.json&theme=missing.json&embed=invalid&sizing=invalid`);
-  await page.waitForSelector('[data-node="structviz"]');
+  await openWithSample(`${configured}?direction=down&data=missing.json&theme=missing.json&embed=invalid&sizing=invalid`);
   assert.equal(await page.locator('#error').isVisible(), false, 'Address-bar parameters must not configure the renderer');
   const rootBox = await page.locator('[data-node="structviz"] [data-shape]').evaluate(element => ({
     width: Number(element.getAttribute('width')), height: Number(element.getAttribute('height')),
@@ -270,6 +282,12 @@ try {
   assert.equal(requests.length, 0, 'Ignored address parameters must not trigger URL requests');
 
   await context.setOffline(false);
+  for (const kind of ['icicle', 'tree']) {
+    await page.goto(await rendererURL(kind, { dataUrl: `dist/examples/${kind}.json` }, 'http'));
+    await page.waitForSelector('[data-node="structviz"]');
+    assert.equal(await page.locator('[data-node]').count(), 13);
+    assert.equal(await page.locator('#error').isVisible(), false);
+  }
   for (const kind of ['icicle', 'tree']) {
     await page.goto(await rendererURL(kind, { dataUrl: 'examples/minimal-tree.json', themeUrl: 'themes/dark.json' }, 'http'));
     await page.waitForSelector('[data-node="root"]');
@@ -281,6 +299,7 @@ try {
   await page.waitForSelector('#error:not([hidden])');
   await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--background') === '#161e22');
   assert.match(await page.locator('#error').textContent(), /HTTP 404/);
+  assert.equal(await page.locator('#viewport > svg').count(), 0, 'Failed data loading must not show fallback data');
   await page.goto(await rendererURL('icicle', '{'));
   await page.waitForSelector('#error:not([hidden])');
   assert.match(await page.locator('#error').textContent(), /Renderer config is not valid JSON/);
@@ -291,20 +310,18 @@ try {
   await page.waitForSelector('#error:not([hidden])');
   assert.match(await page.locator('#error').textContent(), /HTTP\(S\).*drop/s);
   await page.goto(await rendererURL('icicle', { dataUrl: 'slow.json' }, 'http'));
-  await page.waitForSelector('[data-node="structviz"]');
+  assert.equal(await page.locator('#viewport > svg').count(), 0, 'Pending data loading must not show fallback data');
   await drop(minimal);
   await page.waitForSelector('[data-node="root"]');
   await page.waitForTimeout(650);
   assert.equal(await page.locator('[data-node="late"]').count(), 0, 'Stale requests must not replace a newer file');
 
   for (const kind of ['icicle', 'tree']) {
-    await page.goto(`${base}/${kind}.html`);
-    await page.waitForSelector('[data-node="structviz"]');
+    await openWithSample(`${base}/${kind}.html`);
     await paste({ id: 'large', children: Array.from({ length: 4999 }, (_, index) => ({ id: `node-${index}` })) });
     assert.equal(await page.locator('svg [data-node]').count(), 5000);
     await assertMinimalPage();
-    await page.goto(`${base}/${kind}.html`);
-    await page.waitForSelector('[data-node="structviz"]');
+    await openWithSample(`${base}/${kind}.html`);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.waitForTimeout(150);
     await assertViewportLayout();
@@ -324,8 +341,7 @@ try {
 
   for (const kind of ['icicle', 'tree']) {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${base}/${kind}.html`);
-    await page.waitForSelector('[data-node="structviz"]');
+    await openWithSample(`${base}/${kind}.html`);
     await page.waitForTimeout(150);
     await assertViewportLayout();
     const original = await page.locator('[data-node="light"] [data-shape]').evaluate(element => ({
@@ -372,12 +388,9 @@ try {
       await assertBackground('#f6f7f4');
     } else assert.ok(wideGeometry.width <= wideGeometry.viewportWidth, 'Icicle must retain the available width');
   }
-  await page.goto(await rendererURL('icicle', { sizing: 'leaves' }));
-  await page.waitForSelector('[data-node="structviz"]');
+  await openWithSample(await rendererURL('icicle', { sizing: 'leaves' }));
   const boxes = await page.locator('[data-node="light"] [data-shape], [data-node="tree"] [data-shape]').evaluateAll(nodes => nodes.map(node => Number(node.getAttribute('width'))));
   assert.ok(Math.abs(boxes[0] - boxes[1]) < 0.001, 'Leaf-count sizing must ignore explicit weights');
-  await page.goto(`${base}/tree.html`);
-  await page.waitForSelector('[data-node="structviz"]');
 
   const embeddingPage = `<!doctype html><html><head><style>
     body { margin:20px; background:#fff0f0; }
@@ -495,6 +508,12 @@ try {
   await page.goto(pathToFileURL(iframeFile).href);
   for (const kind of ['icicle','tree']) {
     const frame = page.frameLocator(`#frame-${kind}`);
+    assert.equal(await frame.locator('svg').count(), 0, 'Iframes must also start empty without data');
+    await frame.locator('#viewport').evaluate((element, data) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData('text/plain', JSON.stringify(data));
+      element.ownerDocument.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+    }, sample);
     await frame.locator('[data-node="structviz"]').waitFor();
     assert.equal(await frame.locator('[data-node]').count(),13);
     assert.equal(await frame.locator('#viewport').evaluate(element => element.clientHeight),260);

@@ -30,8 +30,8 @@ full frontend framework.
 | Node.js 22+, npm, and esbuild | Share modules during development; publish standalone HTML with embedded scripts and styles. |
 | JSON Schema draft-07 and Ajv | Keep the data contract independently usable and avoid an incomplete custom schema validator. |
 | Node's built-in tests and Playwright | Test pure functions and shared logic, plus offline loading and interactions in a real browser. |
-| Embedded default theme and example | Either renderer remains usable when copied alone, without companion files. |
-| Minimal dist/ and GitHub Actions | Publish only icicle.html, tree.html, and structviz.js; keep examples and contracts in the source repository. |
+| Embedded default themes; separate data | Renderers start empty and load user-provided data. Offline defaults do not depend on companion theme files. |
+| Minimal dist/ and GitHub Actions | Publish icicle.html, tree.html, structviz.js, and renderer-named JSON files under examples/; keep contracts in the source repository. |
 | MIT | Explicitly selected by the user; retain project and dependency notices inside every HTML file. |
 
 Keep source code separate from generated `dist/` files. Do not track `dist/` in Git;
@@ -125,7 +125,9 @@ in their HTML copy, save it, and reload without a build. The block contains
 `direction`, `sizing`, `dataUrl`, and `themeUrl`; it is preserved as readable text
 outside the bundled runtime. Unknown keys and invalid values are rejected. Data
 and theme contents remain separate JSON files; optional URL settings only refer
-to them. Leave URLs null for offline drop/paste workflows. Developer builds use
+to them. No data is bundled into either delivery format. Without supplied data,
+the page stays empty, including while an initial request is pending or fails.
+Leave URLs null for offline drop/paste workflows. Developer builds use
 `src/shell.html` as the template and overwrite generated HTML customizations.
 
 ## Standalone and Embedded Delivery
@@ -147,11 +149,14 @@ reconnection reinstates rendering. Standalone files retain document-level input
 handling and remain embeddable through iframes.
 
 Keep `examples/embedded.html` in the source repository as a working integration
-example referencing `../dist/structviz.js`. The distribution contains exactly
-`icicle.html`, `tree.html`, and `structviz.js`. Compile all artifacts before
+example referencing `../dist/structviz.js`. The distribution contains
+`icicle.html`, `tree.html`, `structviz.js`, `examples/icicle.json`, and
+`examples/tree.json`. Copy the shared source tree example into both JSON files so
+their names match the renderers without creating duplicate source datasets.
+Compile all artifacts and read example data before
 replacing the output directory, remove stale output, and embed project/dependency
-license notices in all three files. Examples, schemas, themes, and standalone
-license files are not copied into `dist/`. GitHub Pages hosts the three artifacts
+license notices in all three runtime files. Other examples, schemas, themes, and
+standalone license files are not copied into `dist/`. GitHub Pages hosts these artifacts
 directly, with no generated root index page.
 
 ## Phase One Acceptance Criteria
@@ -168,8 +173,9 @@ directly, with no generated root index page.
   or interactive node state. Drop, direct paste, Shift-drop themes, URL loading,
   native tooltips, and scrolling work. Configuration edits in the HTML take
   effect on reload, and address-bar parameters do not affect rendering.
-- Builds leave exactly three runtime files in dist/, including when stale output
-  existed before the build. GitHub Pages can publish those files directly.
+- Builds leave three runtime files and two renderer-named JSON examples in dist/,
+  including when stale output existed before the build. No sample data is embedded.
+  GitHub Pages can publish those files directly.
 - The primary README is English, with a Chinese translation in `README.zh-CN.md`.
   All other project files use English. Document the data contract, weight
   semantics, themes, loading restrictions, build steps, and verification commands.

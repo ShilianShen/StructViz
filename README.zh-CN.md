@@ -19,7 +19,7 @@
 
 ## 打开渲染器
 
-从 GitHub Actions 的 `structviz-standalone` 构建产物中下载发布文件，或按照下方开发命令在本地构建。解压后直接打开 `icicle.html` 或 `tree.html`，本地构建时则在 `dist/` 中打开。也可以只复制其中任一 HTML 到任意目录并直接打开。内置示例和默认主题均可离线使用。
+从 GitHub Actions 的 `structviz-standalone` 构建产物中下载发布文件，或按照下方开发命令在本地构建。解压后直接打开 `icicle.html` 或 `tree.html`，本地构建时则在 `dist/` 中打开。也可以只复制其中任一 HTML 到任意目录并直接打开。默认主题已内嵌，可离线使用；数据不内嵌，提供数据前页面保持空白。体验示例时，将发布目录中的 `examples/icicle.json` 拖入 `icicle.html`，或将 `examples/tree.json` 拖入 `tree.html`。
 
 渲染器页面只显示图形，不包含工具栏、侧栏、表单或节点选择控件。
 
@@ -47,7 +47,7 @@
 </script>
 ```
 
-Tree Diagram 使用 `<structviz-tree>`。同一页面只需加载一次脚本，即可放置多个实例。普通脚本已打包 CSS 和依赖，可在本地 HTML 中离线使用，父页面不需要框架或构建流程。仓库提供了[完整示例](examples/embedded.html)，构建后直接打开仓库中的 `examples/embedded.html` 即可，它引用 `../dist/structviz.js`。示例不会复制到发布目录。
+Tree Diagram 使用 `<structviz-tree>`。同一页面只需加载一次脚本，即可放置多个实例。普通脚本已打包 CSS 和依赖，可在本地 HTML 中离线使用，父页面不需要框架或构建流程。仓库提供了[完整示例](examples/embedded.html)，构建后直接打开仓库中的 `examples/embedded.html` 即可，它引用 `../dist/structviz.js`。这个集成示例页面不会复制到发布目录。
 
 | 属性 | 行为 |
 | --- | --- |
@@ -141,7 +141,7 @@ Tree Diagram 使用 `<structviz-tree>`。同一页面只需加载一次脚本，
 | --- | --- |
 | `direction` | `down`（默认）将后代放在父节点下方；`right` 将后代放在右方。两个渲染器均支持。 |
 | `sizing` | Icicle：`weight`（默认）或 `leaves`。Tree Diagram 接受该配置但不使用它。 |
-| `dataUrl` | `null`（默认），或相对/绝对 HTTP(S) JSON URL。加载其他数据前显示内置示例。 |
+| `dataUrl` | `null`（默认），或相对/绝对 HTTP(S) JSON URL。提供数据前页面保持空白，没有默认示例数据回退。 |
 | `themeUrl` | `null`（默认），或相对/绝对 HTTP(S) 主题 JSON URL。没有自定义覆盖时跟随系统深浅模式。 |
 
 原始数据和主题内容仍保存在各自的 JSON 文件里；`dataUrl` 和 `themeUrl` 只是引用，不用于内嵌数据或主题对象。离线使用时，将两者保留为 `null`，拖入或粘贴数据，按住 Shift 拖入主题。这些导入只对当前页面会话有效，刷新后需要重新导入；保存到 HTML 的配置则会保留。
@@ -158,6 +158,8 @@ Tree Diagram 使用 `<structviz-tree>`。同一页面只需加载一次脚本，
 ```
 
 相对 URL 以 HTML 的 URL 为基准解析。浏览器**不允许任意访问本地文件系统**，`file://` 页面无法自动读取旁边的 `tree.json`，请改用拖拽或粘贴。HTTP(S) 请求仍受 CORS 限制，从本地 HTML 发起请求也一样。可以使用 GitHub Pages 或其他静态 HTTP 服务同时托管 HTML 与 JSON，无须后端。渲染器默认即可用于 iframe 嵌入，错误提示始终可见。
+
+托管后可使用发布目录中的 `examples/tree.json`（Tree Diagram）或 `examples/icicle.json`（Icicle Plot）；两份示例包含相同的树数据。配置 `themeUrl` 时，需要另行托管对应主题文件。
 
 构建会在每个独立 HTML 中保留这个可编辑配置块。开发者可修改 `src/shell.html` 来调整发布时的默认配置。运行 `npm run build` 会重新生成 `dist/`，覆盖直接在生成 HTML 中做的修改。
 
@@ -178,16 +180,19 @@ npm ci
 npm run check
 ```
 
-`check` 执行核心测试，发布目录仅包含三个文件：
+`check` 执行核心测试，发布目录包含三个运行文件和独立的数据示例：
 
 ```text
 dist/
 ├── icicle.html
 ├── tree.html
-└── structviz.js
+├── structviz.js
+└── examples/
+    ├── icicle.json
+    └── tree.json
 ```
 
-构建将 JavaScript、依赖、CSS、默认值、示例数据和许可声明内嵌到运行产物中。编译成功后会替换 `dist/` 并清除旧产物，请将自己的数据和主题文件放在这个生成目录之外。示例、主题、Schema 和项目许可证保留在仓库原目录；不再向 `dist/` 复制导航页或配套文件。`structviz.js` 提供两个嵌入自定义元素，无须额外样式或运行时文件。生成文件和依赖目录由 Git 忽略。
+构建将 JavaScript、依赖、CSS、默认主题和许可声明内嵌到运行产物中。编译成功后会替换 `dist/` 并清除旧产物，请将自己的数据和主题文件放在这个生成目录之外。共享源文件 `examples/tree.json` 会复制为 `dist/examples/` 下以两个 Renderer 命名的 JSON；HTML 和 JavaScript 都不打包数据。其他示例、主题、Schema 和项目许可证保留在仓库原目录，不生成导航页。`structviz.js` 提供两个嵌入自定义元素，无须额外样式或运行时文件。生成文件和依赖目录由 Git 忽略。
 
 ```sh
 npm test                          # 数据协议、布局、主题、加载器和大树测试
@@ -226,7 +231,7 @@ dist/                  生成的发布文件与 GitHub Pages 内容
 
 ## GitHub Pages
 
-**Verify** 工作流会测试改动，并将 `dist/` 上传为可下载的构建产物。发布时，先在仓库 Pages 设置中将来源选为 **GitHub Actions**，然后手动运行 **Publish GitHub Pages** 工作流。它会构建并验证项目，上传并部署 `dist/` 中的三个文件。访问已发布站点的 `/icicle.html` 或 `/tree.html`，不生成根目录的 `index.html`；如配置了 JSON 来源地址，需要另行托管自己的数据文件。在手动运行该工作流之前不会部署。各个渲染器从已发布站点下载后，也可以独立打开使用。
+**Verify** 工作流会测试改动，并将 `dist/` 上传为可下载的构建产物。发布时，先在仓库 Pages 设置中将来源选为 **GitHub Actions**，然后手动运行 **Publish GitHub Pages** 工作流。它会构建并验证项目，上传并部署 `dist/`，包括独立的示例 JSON。访问已发布站点的 `/icicle.html` 或 `/tree.html`，不生成根目录的 `index.html`；如配置了自己的 JSON 来源地址，需要另行托管对应文件。在手动运行该工作流之前不会部署。各个渲染器从已发布站点下载后，也可以独立打开使用。
 
 ## 许可证
 
