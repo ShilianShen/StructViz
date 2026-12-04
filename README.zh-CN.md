@@ -17,17 +17,19 @@
 
 | 视图 | 独立文件 | 嵌入元素 | `dist/examples/` 中的示例 |
 | --- | --- | --- | --- |
-| Icicle | `icicle.html` | `<structviz-icicle>` | `icicle.js` |
-| Tree | `tree.html` | `<structviz-tree>` | `tree.js` |
-| 有向图 | `digraph.html` | `<structviz-digraph>` | `digraph.js` |
-| 无向图 | `graph.html` | `<structviz-graph>` | `graph.js` |
-| 分层 DAG | `dag.html` | `<structviz-dag>` | `dag.js` |
+| Icicle | `rooted-tree-icicle.html` | `<structviz-icicle>` | `rooted-tree.js` |
+| Tree | `rooted-tree-tree.html` | `<structviz-tree>` | `rooted-tree.js` |
+| 有向图 | `digraph-force-directed.html` | `<structviz-digraph>` | `digraph.js` |
+| 无向图 | `graph-force-directed.html` | `<structviz-graph>` | `graph.js` |
+| 分层 DAG | `dag-layered.html` | `<structviz-dag>` | `dag.js` |
+
+独立 HTML 按 `<数据类型>-<可视化名字>.html` 命名，前缀只取支持范围最大的结构。例如有向图力导向视图也接受 DAG 和有根树，因此使用 `digraph`；分层 DAG 视图要求无环，因此使用 `dag`。Tree 和 Icicle 都要求有根树，使用 `rooted-tree`。嵌入元素名称见上表。
 
 可以直接打开独立 HTML，也可以使用 `structviz.js` 提供的嵌入组件。两种用法复用同一套渲染、校验、主题和布局代码。
 
 ## 打开渲染器
 
-从 GitHub Actions 的 `structviz-standalone` 构建产物中下载发布文件，或按照下方开发命令在本地构建。双击 HTML 即可自动加载外部 `examples/<renderer>.js`，例如 `dag.html` 加载 `examples/dag.js`，无须服务器。请保留该相对路径，或将 `dataUrl` 改为自己的数据脚本。默认主题已内嵌，数据仍独立存放。也可以单独复制 HTML 到任意目录，将 `dataUrl` 设为 `null`，然后拖入或粘贴 JSON。
+从 GitHub Actions 的 `structviz-standalone` 构建产物中下载发布文件，或按照下方开发命令在本地构建。双击 HTML 即可自动加载按数据结构命名的外部脚本：Tree 和 Icicle 共用 `examples/rooted-tree.js`，DAG 使用 `examples/dag.js`，无须服务器。请保留该相对路径，或将 `dataUrl` 改为自己的数据脚本。默认主题已内嵌，数据仍独立存放。也可以单独复制 HTML 到任意目录，将 `dataUrl` 设为 `null`，然后拖入或粘贴 JSON。
 
 渲染器页面只显示图形，不包含工具栏、侧栏、表单或节点选择控件。
 
@@ -74,7 +76,7 @@
 也可以通过 iframe 嵌入不作修改的独立文件：
 
 ```html
-<iframe src="./icicle.html" title="Icicle plot"
+<iframe src="./rooted-tree-icicle.html" title="Icicle plot"
   style="display: block; width: 100%; height: 400px; border: 0;"></iframe>
 ```
 
@@ -124,10 +126,10 @@
 
 | Renderer | 除共享格式外的要求 |
 | --- | --- |
-| `tree.html`、`icicle.html` | 将 source 到 target 的连接解释为父到子的边，要求非空有根树：连通、无环，恰有一个无父节点顶点，其余顶点恰有一个父节点。 |
-| `dag.html` | 将 `source` → `target` 解释为有向边，拒绝有向环；允许多个根和汇合节点。 |
-| `digraph.html` | 将 `source` → `target` 解释为有向边，允许环、自环和双向边。 |
-| `graph.html` | 将 `source` — `target` 解释为无向边，忽略端点顺序；允许环和自环。 |
+| `rooted-tree-tree.html`、`rooted-tree-icicle.html` | 将 source 到 target 的连接解释为父到子的边，要求非空有根树：连通、无环，恰有一个无父节点顶点，其余顶点恰有一个父节点。 |
+| `dag-layered.html` | 将 `source` → `target` 解释为有向边，拒绝有向环；允许多个根和汇合节点。 |
+| `digraph-force-directed.html` | 将 `source` → `target` 解释为有向边，允许环、自环和双向边。 |
+| `graph-force-directed.html` | 将 `source` — `target` 解释为无向边，忽略端点顺序；允许环和自环。 |
 
 同一份 Tree 数据文件可直接用于五个 Renderer，受各自的资源限额约束。同一组边可以按有向或无向方式查看，兼容性取决于实际结构，不取决于文件名。Graph 将 `{ "source": "A", "target": "B" }` 和 `{ "source": "B", "target": "A" }` 视为重复边，因此包含双向边的 Digraph 数据需先去除重复连接再用于无向视图。普通 Graph/DAG 视图允许空图和不连通图，Tree 视图则要求连通且只有一个根。
 
@@ -183,7 +185,7 @@ window.STRUCTVIZ_DATA = {
 {
   "direction": "down",
   "sizing": "weight",
-  "dataUrl": "examples/tree.js",
+  "dataUrl": "examples/rooted-tree.js",
   "themeUrl": null
 }
 </script>
@@ -195,12 +197,12 @@ window.STRUCTVIZ_DATA = {
 | --- | --- |
 | `direction` | Tree 和 DAG：`down`（默认）将深度/层级向下展开，`right` 向右展开。普通图视图则交换布局坐标轴。 |
 | `sizing` | Icicle：`weight`（默认）或 `leaves`。其他视图接受该配置但不使用它。 |
-| `dataUrl` | 发布 HTML 默认为 `examples/<renderer>.js`。`.js` URL 从本地或 HTTP(S) 加载数据脚本；其他 URL 通过 HTTP(S) 加载 JSON。设为 `null` 可关闭自动加载，没有内嵌数据回退。 |
+| `dataUrl` | 发布 HTML 默认引用上表所列的兼容数据结构脚本。`.js` URL 从本地或 HTTP(S) 加载数据脚本；其他 URL 通过 HTTP(S) 加载 JSON。设为 `null` 可关闭自动加载，没有内嵌数据回退。 |
 | `themeUrl` | `null`（默认），或相对/绝对 HTTP(S) 主题 JSON URL。没有自定义覆盖时跟随系统深浅模式。 |
 
 数据和主题仍保存在各自的文件里；`dataUrl` 和 `themeUrl` 只是引用，不用于内嵌对象。离线自动加载采用 JS 数据文件；手动加载时，将两者设为 `null`，拖入或粘贴 JSON 数据，按住 Shift 拖入主题。这些手动导入只对当前页面会话有效，刷新后需要重新导入；保存到 HTML 的配置则会保留。
 
-上面的配置示例对应 `tree.html`，其他发布 HTML 默认采用各自同名的示例路径。嵌入组件的 `dataUrl` 默认仍为 `null`。
+上面的配置示例同时适用于 `rooted-tree-tree.html` 和 `rooted-tree-icicle.html`；示例按数据结构命名，兼容的 Renderer 可以共用一份文件。嵌入组件的 `dataUrl` 默认仍为 `null`。
 
 通过 HTTP(S) 托管时，也可以在同一个配置块中引用独立 JSON 文件，自动加载：
 
@@ -215,7 +217,7 @@ window.STRUCTVIZ_DATA = {
 
 相对 URL 以 HTML 的 URL 为基准解析。浏览器**不允许任意访问本地文件系统**，`file://` 页面无法自动读取旁边的 `tree.json`，请使用外部 JS 包装或拖拽、粘贴。HTTP(S) 请求仍受 CORS 限制，从本地 HTML 发起请求也一样。可以使用 GitHub Pages 或其他静态 HTTP 服务同时托管 HTML 与 JSON，无须后端。渲染器默认即可用于 iframe 嵌入，错误提示始终可见。
 
-发布目录中的 `examples/tree.js`（Tree Diagram）和 `examples/icicle.js`（Icicle Plot）包含相同的树数据；其他视图使用对应的 `examples/<renderer>.js`。若改用上面的 HTTP(S) JSON 配置，需要另行托管对应的 JSON 和主题文件，构建不会将它们复制到发布目录。
+Tree 和 Icicle 共用 `examples/rooted-tree.js`；DAG、Digraph、Graph 分别使用 `examples/dag.js`、`examples/digraph.js`、`examples/graph.js`。若改用上面的 HTTP(S) JSON 配置，需要另行托管对应的 JSON 和主题文件，构建不会将它们复制到发布目录。
 
 构建会在每个独立 HTML 中保留这个可编辑配置块。开发者可修改 `src/shell.html` 来调整共享配置，构建脚本会将数据 URL 占位符替换为各个 Renderer 的示例路径。运行 `npm run build` 会重新生成 `dist/`，覆盖直接在生成 HTML 中做的修改。
 
@@ -241,21 +243,20 @@ npm run check
 
 ```text
 dist/
-├── icicle.html
-├── tree.html
-├── digraph.html
-├── graph.html
-├── dag.html
+├── rooted-tree-icicle.html
+├── rooted-tree-tree.html
+├── digraph-force-directed.html
+├── graph-force-directed.html
+├── dag-layered.html
 ├── structviz.js
 └── examples/
-    ├── icicle.js
-    ├── tree.js
+    ├── rooted-tree.js
     ├── digraph.js
     ├── graph.js
     └── dag.js
 ```
 
-构建将 JavaScript、依赖、CSS、默认主题和许可声明内嵌到运行产物中。编译成功后会替换 `dist/` 并清除旧产物，请将自己的数据和主题文件放在这个生成目录之外。源示例仍为 JSON：共享的 `examples/tree.json` 生成两个树视图的数据脚本，图示例生成各自同名脚本，均放在 `dist/examples/`。数据保存在这些外部脚本中，不打包进 Renderer HTML 或 `structviz.js`。其他示例、主题、Schema 和项目许可证保留在仓库原目录，不生成导航页。`structviz.js` 提供五个嵌入自定义元素，无须额外样式或运行时文件。生成文件和依赖目录由 Git 忽略。
+构建将 JavaScript、依赖、CSS、默认主题和许可声明内嵌到运行产物中。编译成功后会替换 `dist/` 并清除旧产物，请将自己的数据和主题文件放在这个生成目录之外。源示例仍为 JSON：共享的 `examples/tree.json` 只生成一份供 Tree 和 Icicle 共用的 `dist/examples/rooted-tree.js`，其他示例生成 `dag.js`、`digraph.js`、`graph.js`，文件名描述数据结构。数据保存在这些外部脚本中，不打包进 Renderer HTML 或 `structviz.js`。其他示例、主题、Schema 和项目许可证保留在仓库原目录，不生成导航页。`structviz.js` 提供五个嵌入自定义元素，无须额外样式或运行时文件。生成文件和依赖目录由 Git 忽略。
 
 ```sh
 npm test                          # 数据协议、布局、主题、加载器和大树测试
@@ -294,7 +295,7 @@ dist/                  生成的发布文件与 GitHub Pages 内容
 
 ## GitHub Pages
 
-**Verify** 工作流会测试改动，并将 `dist/` 上传为可下载的构建产物。发布时，先在仓库 Pages 设置中将来源选为 **GitHub Actions**，然后手动运行 **Publish GitHub Pages** 工作流。它会构建并验证项目，上传并部署 `dist/`，包括外部示例数据脚本。访问已发布站点的 `/icicle.html` 或 `/tree.html`，不生成根目录的 `index.html`；如配置了自己的 JSON 来源地址，需要另行托管对应文件。在手动运行该工作流之前不会部署。各个渲染器从已发布站点下载后，也可以独立打开使用。
+**Verify** 工作流会测试改动，并将 `dist/` 上传为可下载的构建产物。发布时，先在仓库 Pages 设置中将来源选为 **GitHub Actions**，然后手动运行 **Publish GitHub Pages** 工作流。它会构建并验证项目，上传并部署 `dist/`，包括外部示例数据脚本。访问已发布站点的 `/rooted-tree-icicle.html` 或 `/rooted-tree-tree.html`，不生成根目录的 `index.html`；如配置了自己的 JSON 来源地址，需要另行托管对应文件。在手动运行该工作流之前不会部署。各个渲染器从已发布站点下载后，也可以独立打开使用。
 
 ## 许可证
 

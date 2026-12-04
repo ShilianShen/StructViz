@@ -264,7 +264,7 @@ test('JSON parsing, file limits, and URL resolution give actionable errors', asy
   assert.throws(() => parseJSON(' '.repeat(LIMITS.bytes + 1)), /10 MiB/);
   assert.deepEqual(await readFile(new File(['{"id":"r"}'], 'tree.json')), { id: 'r' });
   await assert.rejects(readFile(), /Choose/);
-  assert.equal(resolveURL('tree.json', 'https://example.org/path/tree.html').href, 'https://example.org/path/tree.json');
+  assert.equal(resolveURL('tree.json', 'https://example.org/path/rooted-tree-tree.html').href, 'https://example.org/path/tree.json');
   for (const value of ['file:///tmp/tree.json', 'javascript:alert(1)', 'data:application/json,{}']) {
     assert.throws(() => resolveURL(value, 'file:///tmp/a.html'), /HTTP\(S\)/);
   }

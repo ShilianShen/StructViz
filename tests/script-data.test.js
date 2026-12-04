@@ -12,14 +12,14 @@ test('plain JSON data URLs retain fetch validation and credential handling', asy
   assert.equal(request.url, 'https://example.org/views/tree.json?version=1');
   assert.equal(request.credentials, 'omit');
   assert.equal(request.referrerPolicy, 'no-referrer');
-  await assert.rejects(readDataURL('./tree.json', 'file:///views/tree.html'), /HTTP\(S\)/);
+  await assert.rejects(readDataURL('./tree.json', 'file:///views/rooted-tree-tree.html'), /HTTP\(S\)/);
 });
 
 test('data script URLs reject unsupported schemes, embedded credentials, and pre-cancelled requests', async () => {
   for (const url of ['ftp://example.org/tree.js', 'https://user:password@example.org/tree.js']) {
-    await assert.rejects(readDataURL(url, 'file:///views/tree.html'), /without credentials/);
+    await assert.rejects(readDataURL(url, 'file:///views/rooted-tree-tree.html'), /without credentials/);
   }
   const controller = new AbortController();
   controller.abort();
-  await assert.rejects(readDataURL('tree.js?version=1', 'file:///views/tree.html', { signal: controller.signal }), /cancelled/);
+  await assert.rejects(readDataURL('tree.js?version=1', 'file:///views/rooted-tree-tree.html', { signal: controller.signal }), /cancelled/);
 });

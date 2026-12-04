@@ -13,8 +13,15 @@ const notices = [
     `\n--- ${file} ---\n${await readFile(`node_modules/${file}`, 'utf8')}`)),
 ].join('\n');
 const licenseComment = `\n<!--\n${notices.replace(/--/g, '- -')}\n-->\n`;
-for (const name of ['icicle', 'tree', 'digraph', 'graph', 'dag']) {
-  const sample = await readFile(`examples/${name === 'icicle' ? 'tree' : name}.json`, 'utf8');
+const renderers = {
+  icicle: { example: 'rooted-tree', file: 'rooted-tree-icicle.html' },
+  tree: { example: 'rooted-tree', file: 'rooted-tree-tree.html' },
+  digraph: { example: 'digraph', file: 'digraph-force-directed.html' },
+  graph: { example: 'graph', file: 'graph-force-directed.html' },
+  dag: { example: 'dag', file: 'dag-layered.html' },
+};
+for (const [name, { example, file }] of Object.entries(renderers)) {
+  const sample = await readFile(`examples/${example === 'rooted-tree' ? 'tree' : example}.json`, 'utf8');
   const result = await build({
     stdin: {
       contents: `import { boot } from './src/core/app.js';\nboot(${JSON.stringify(name)});`,
@@ -26,10 +33,10 @@ for (const name of ['icicle', 'tree', 'digraph', 'graph', 'dag']) {
     legalComments: 'inline', charset: 'ascii',
   });
   const script = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
-  const html = shell.replace('__DATA_URL__', () => `examples/${name}.js`)
+  const html = shell.replace('__DATA_URL__', () => `examples/${example}.js`)
     .replace('/*__STYLES__*/', () => styles).replace('/*__SCRIPT__*/', () => script) + licenseComment;
-  outputs.set(`${name}.html`, html);
-  outputs.set(`examples/${name}.js`, `window.STRUCTVIZ_DATA = ${JSON.stringify(JSON.parse(sample), null, 2)};\n`);
+  outputs.set(file, html);
+  outputs.set(`examples/${example}.js`, `window.STRUCTVIZ_DATA = ${JSON.stringify(JSON.parse(sample), null, 2)};\n`);
 }
 const embedded = await build({
   entryPoints: ['src/embed.js'], bundle: true, write: false,

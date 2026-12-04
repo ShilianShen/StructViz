@@ -19,11 +19,16 @@ future work; see [project scope](docs/PROJECT.md).
 
 | View | Standalone file | Embedded element | Example in `dist/examples/` |
 | --- | --- | --- | --- |
-| Icicle | `icicle.html` | `<structviz-icicle>` | `icicle.js` |
-| Tree | `tree.html` | `<structviz-tree>` | `tree.js` |
-| Directed graph | `digraph.html` | `<structviz-digraph>` | `digraph.js` |
-| Undirected graph | `graph.html` | `<structviz-graph>` | `graph.js` |
-| Layered DAG | `dag.html` | `<structviz-dag>` | `dag.js` |
+| Icicle | `rooted-tree-icicle.html` | `<structviz-icicle>` | `rooted-tree.js` |
+| Tree | `rooted-tree-tree.html` | `<structviz-tree>` | `rooted-tree.js` |
+| Directed graph | `digraph-force-directed.html` | `<structviz-digraph>` | `digraph.js` |
+| Undirected graph | `graph-force-directed.html` | `<structviz-graph>` | `graph.js` |
+| Layered DAG | `dag-layered.html` | `<structviz-dag>` | `dag.js` |
+
+Standalone filenames follow `<data-type>-<visualization>.html`. The prefix names
+the broadest supported structure: a force-directed digraph view also accepts DAGs
+and rooted trees, while the layered DAG view requires acyclic data. Tree and
+Icicle require rooted trees. Embedded element names follow the table above.
 
 Use either a standalone HTML file or the embedded components from `structviz.js`.
 Both use the same rendering, validation, themes, and layout code.
@@ -34,7 +39,8 @@ Download the built distribution from the `structviz-standalone` GitHub Actions
 artifact, or build it locally using the developer commands below. Open
 any renderer HTML from the downloaded directory (or `dist/` after a local
 build). Double-click the HTML: it automatically loads the matching external
-`examples/<renderer>.js`, such as `examples/dag.js` for `dag.html`. No server is
+a data script named by structure, such as `examples/rooted-tree.js` for both Tree
+and Icicle or `examples/dag.js` for DAG. No server is
 needed. Keep the example script alongside the HTML at that relative path, or edit
 `dataUrl` to point to your own data script. Default themes are embedded and work
 offline; data is not embedded. You may copy an HTML alone, set `dataUrl` to `null`,
@@ -110,7 +116,7 @@ theme URLs require HTTP(S), just as in standalone files.
 You can also embed an unchanged standalone file with an iframe:
 
 ```html
-<iframe src="./icicle.html" title="Icicle plot"
+<iframe src="./rooted-tree-icicle.html" title="Icicle plot"
   style="display: block; width: 100%; height: 400px; border: 0;"></iframe>
 ```
 
@@ -178,10 +184,10 @@ renderer-specific type tag is required.
 
 | Renderer | Requirements beyond the shared declaration |
 | --- | --- |
-| `tree.html`, `icicle.html` | Interpret source-to-target connections as parent-to-child edges; require a nonempty rooted tree: connected, acyclic, exactly one vertex without a parent, and exactly one parent for every other vertex. |
-| `dag.html` | Interpret `source` → `target` and reject directed cycles. Supports multiple roots and joins. |
-| `digraph.html` | Interpret `source` → `target`; allow cycles, self-loops, and reciprocal edges. |
-| `graph.html` | Connect `source` — `target`; endpoint order is ignored. Allow cycles and self-loops. |
+| `rooted-tree-tree.html`, `rooted-tree-icicle.html` | Interpret source-to-target connections as parent-to-child edges; require a nonempty rooted tree: connected, acyclic, exactly one vertex without a parent, and exactly one parent for every other vertex. |
+| `dag-layered.html` | Interpret `source` → `target` and reject directed cycles. Supports multiple roots and joins. |
+| `digraph-force-directed.html` | Interpret `source` → `target`; allow cycles, self-loops, and reciprocal edges. |
+| `graph-force-directed.html` | Connect `source` — `target`; endpoint order is ignored. Allow cycles and self-loops. |
 
 The same Tree data file works directly in all five renderers, within their resource
 limits. The same edges can be viewed with or without arrows. Compatibility
@@ -287,15 +293,15 @@ Open your copy of any renderer HTML in a text editor. Near the top, find
 {
   "direction": "down",
   "sizing": "weight",
-  "dataUrl": "examples/tree.js",
+  "dataUrl": "examples/rooted-tree.js",
   "themeUrl": null
 }
 </script>
 ```
 
 For a left-to-right layout, change `"direction": "down"` to `"direction": "right"`.
-The example block above is for `tree.html`; each generated HTML uses its own
-matching example filename. Embedded components retain `dataUrl: null` by default.
+The example block above is shared by `rooted-tree-tree.html` and `rooted-tree-icicle.html`. Examples are
+named by data structure; compatible renderers may share a file. Embedded components retain `dataUrl: null` by default.
 Save the HTML, then open or reload it in your browser. No build or installation is
 needed. This block uses JSON, so keep double quotes and omit comments or trailing
 commas. Invalid values and unknown keys produce clear errors. Address-bar query
@@ -305,7 +311,7 @@ parameters do not configure the renderer.
 | --- | --- |
 | `direction` | Tree and DAG: `down` (default) advances depth/rank downward; `right` advances it rightward. General graph views transpose the layout axes. |
 | `sizing` | Icicle: `weight` (default) or `leaves`. Other views accept but ignore it. |
-| `dataUrl` | Published HTML defaults to `examples/<renderer>.js`. A `.js` URL loads a data script from local files or HTTP(S); other URLs load JSON over HTTP(S). Use `null` to disable automatic loading. There is no embedded fallback dataset. |
+| `dataUrl` | Published HTML defaults to a compatible structure-named script listed above. A `.js` URL loads a data script from local files or HTTP(S); other URLs load JSON over HTTP(S). Use `null` to disable automatic loading. There is no embedded fallback dataset. |
 | `themeUrl` | `null` (default), or a relative/absolute HTTP(S) theme JSON URL. Without overrides, colors follow the system. |
 
 Keep logical data and theme contents in their own files; `dataUrl` and
@@ -315,8 +321,8 @@ data, and Shift-drop a theme. Those imports
 last for the current page session and must be repeated after a reload. The settings
 you save in the HTML persist.
 
-The distributed `examples/tree.js` and `examples/icicle.js` contain the same tree.
-Other views use their matching `examples/<renderer>.js`. A hosted renderer can
+Tree and Icicle share `examples/rooted-tree.js`. DAG, Digraph, and Graph use
+`examples/dag.js`, `examples/digraph.js`, and `examples/graph.js`, respectively. A hosted renderer can
 also load plain JSON, as in the example below. Host that JSON and any configured
 theme separately; they are not copied into `dist/`.
 
@@ -380,15 +386,14 @@ script, and separate data examples:
 
 ```text
 dist/
-├── icicle.html
-├── tree.html
-├── digraph.html
-├── graph.html
-├── dag.html
+├── rooted-tree-icicle.html
+├── rooted-tree-tree.html
+├── digraph-force-directed.html
+├── graph-force-directed.html
+├── dag-layered.html
 ├── structviz.js
 └── examples/
-    ├── icicle.js
-    ├── tree.js
+    ├── rooted-tree.js
     ├── digraph.js
     ├── graph.js
     └── dag.js
@@ -398,8 +403,9 @@ The build embeds JavaScript, dependencies, CSS, default themes, and license
 notices in the runtime artifacts. After compilation succeeds, it replaces `dist/`
 and removes stale output. Keep your own data and theme files outside that generated
 directory. Canonical source examples remain JSON. The shared `examples/tree.json`
-generates both Tree data scripts in `dist/examples/`; graph examples generate their
-own renderer-named scripts. Data lives in those external scripts and is not bundled
+generates one `dist/examples/rooted-tree.js` for Tree and Icicle. Other examples
+generate `dag.js`, `digraph.js`, and `graph.js`; names describe data structures,
+not visualizations. Data lives in those external scripts and is not bundled
 into renderer HTML or `structviz.js`. Other
 examples, themes, schemas, and the project license remain in their source locations.
 No navigation page is generated.
@@ -470,7 +476,7 @@ The Verify workflow tests changes and uploads `dist/` as a downloadable artifact
 To publish, select **GitHub Actions** as the repository's Pages source, then run
 the **Publish GitHub Pages** workflow manually. It builds and verifies the project,
 uploads `dist/`, including its external data scripts, and deploys it. Open a renderer
-directly on the published site, such as `/icicle.html` or `/dag.html`; no root
+directly on the published site, such as `/rooted-tree-icicle.html` or `/dag-layered.html`; no root
 `index.html` is generated.
 Host your own JSON alongside them if you configure source URLs. No deployment
 occurs until that workflow is run. Each renderer also works when downloaded from
