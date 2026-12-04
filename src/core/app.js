@@ -232,7 +232,7 @@ export function createRenderer(kind, {
   setConfig(initialConfig);
 
   return {
-    get data() { return (graphKind ? structure?.data : structure?.root.data) ?? null; },
+    get data() { return structure?.data ?? null; },
     get theme() { return copyTheme(themeOverrides); },
     get config() { return { ...config }; },
     get error() { return errors.values().next().value ?? null; },

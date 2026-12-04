@@ -23,10 +23,16 @@
   <script src="../dist/structviz.js"></script>
   <script>
     const data = {
-      id: 'root',
-      children: [
-        { id: 'A', children: [{ id: 'A1', weight: 3 }, { id: 'A2', weight: 1 }] },
-        { id: 'B', children: [{ id: 'B1', weight: 2 }] }
+      directed: true,
+      root: 'root',
+      vertices: [
+        { id: 'root' }, { id: 'A' }, { id: 'A1', weight: 3 },
+        { id: 'A2', weight: 1 }, { id: 'B' }, { id: 'B1', weight: 2 }
+      ],
+      edges: [
+        { source: 'root', target: 'A' }, { source: 'A', target: 'A1' },
+        { source: 'A', target: 'A2' }, { source: 'root', target: 'B' },
+        { source: 'B', target: 'B1' }
       ]
     };
     const icicle = document.getElementById('icicle');

@@ -1,366 +1,384 @@
 {
-  "id": ".",
-  "label": "StructViz",
-  "attributes": {
-    "kind": "directory"
-  },
-  "children": [
+  "directed": true,
+  "root": ".",
+  "vertices": [
+    {
+      "id": ".",
+      "label": "StructViz",
+      "attributes": {
+        "kind": "directory"
+      }
+    },
     {
       "id": ".github",
       "label": ".github",
       "attributes": {
         "kind": "directory"
-      },
-      "children": [
-        {
-          "id": ".github/workflows",
-          "label": "workflows",
-          "attributes": {
-            "kind": "directory"
-          },
-          "children": [
-            {
-              "id": ".github/workflows/ci.yml",
-              "label": "ci.yml",
-              "attributes": {
-                "kind": "file"
-              }
-            },
-            {
-              "id": ".github/workflows/pages.yml",
-              "label": "pages.yml",
-              "attributes": {
-                "kind": "file"
-              }
-            }
-          ]
-        }
-      ]
+      }
+    },
+    {
+      "id": ".github/workflows",
+      "label": "workflows",
+      "attributes": {
+        "kind": "directory"
+      }
+    },
+    {
+      "id": ".github/workflows/ci.yml",
+      "label": "ci.yml",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": ".github/workflows/pages.yml",
+      "label": "pages.yml",
+      "attributes": {
+        "kind": "file"
+      }
     },
     {
       "id": "docs",
       "label": "docs",
       "attributes": {
         "kind": "directory"
-      },
-      "children": [
-        {
-          "id": "docs/assets",
-          "label": "assets",
-          "attributes": {
-            "kind": "directory"
-          },
-          "children": [
-            {
-              "id": "docs/assets/repository-icicle-dark.svg",
-              "label": "repository-icicle-dark.svg",
-              "attributes": {
-                "kind": "file"
-              }
-            },
-            {
-              "id": "docs/assets/repository-icicle.svg",
-              "label": "repository-icicle.svg",
-              "attributes": {
-                "kind": "file"
-              }
-            }
-          ]
-        },
-        {
-          "id": "docs/PROJECT.md",
-          "label": "PROJECT.md",
-          "attributes": {
-            "kind": "file"
-          }
-        }
-      ]
+      }
+    },
+    {
+      "id": "docs/assets",
+      "label": "assets",
+      "attributes": {
+        "kind": "directory"
+      }
+    },
+    {
+      "id": "docs/assets/repository-icicle-dark.svg",
+      "label": "repository-icicle-dark.svg",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "docs/assets/repository-icicle.svg",
+      "label": "repository-icicle.svg",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "docs/PROJECT.md",
+      "label": "PROJECT.md",
+      "attributes": {
+        "kind": "file"
+      }
     },
     {
       "id": "examples",
       "label": "examples",
       "attributes": {
         "kind": "directory"
-      },
-      "children": [
-        {
-          "id": "examples/minimal-tree.json",
-          "label": "minimal-tree.json",
-          "attributes": {
-            "kind": "file"
-          }
-        },
-        {
-          "id": "examples/repository-tree.json",
-          "label": "repository-tree.json",
-          "attributes": {
-            "kind": "file"
-          }
-        },
-        {
-          "id": "examples/tree.json",
-          "label": "tree.json",
-          "attributes": {
-            "kind": "file"
-          }
-        }
-      ]
+      }
+    },
+    {
+      "id": "examples/dag.json",
+      "label": "dag.json",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "examples/digraph.json",
+      "label": "digraph.json",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "examples/embedded.html",
+      "label": "embedded.html",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "examples/graph.json",
+      "label": "graph.json",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "examples/minimal-tree.json",
+      "label": "minimal-tree.json",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "examples/repository-tree.json",
+      "label": "repository-tree.json",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "examples/tree.json",
+      "label": "tree.json",
+      "attributes": {
+        "kind": "file"
+      }
     },
     {
       "id": "schemas",
       "label": "schemas",
       "attributes": {
         "kind": "directory"
-      },
-      "children": [
-        {
-          "id": "schemas/theme.schema.json",
-          "label": "theme.schema.json",
-          "attributes": {
-            "kind": "file"
-          }
-        },
-        {
-          "id": "schemas/tree.schema.json",
-          "label": "tree.schema.json",
-          "attributes": {
-            "kind": "file"
-          }
-        }
-      ]
+      }
+    },
+    {
+      "id": "schemas/graph.schema.json",
+      "label": "graph.schema.json",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "schemas/theme.schema.json",
+      "label": "theme.schema.json",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "schemas/tree.schema.json",
+      "label": "tree.schema.json",
+      "attributes": {
+        "kind": "file"
+      }
     },
     {
       "id": "scripts",
       "label": "scripts",
       "attributes": {
         "kind": "directory"
-      },
-      "children": [
-        {
-          "id": "scripts/build.mjs",
-          "label": "build.mjs",
-          "attributes": {
-            "kind": "file"
-          }
-        },
-        {
-          "id": "scripts/repository-icicle.mjs",
-          "label": "repository-icicle.mjs",
-          "attributes": {
-            "kind": "file"
-          }
-        }
-      ]
+      }
+    },
+    {
+      "id": "scripts/build.mjs",
+      "label": "build.mjs",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "scripts/repository-icicle.mjs",
+      "label": "repository-icicle.mjs",
+      "attributes": {
+        "kind": "file"
+      }
     },
     {
       "id": "src",
       "label": "src",
       "attributes": {
         "kind": "directory"
-      },
-      "children": [
-        {
-          "id": "src/core",
-          "label": "core",
-          "attributes": {
-            "kind": "directory"
-          },
-          "children": [
-            {
-              "id": "src/core/app.js",
-              "label": "app.js",
-              "attributes": {
-                "kind": "file"
-              }
-            },
-            {
-              "id": "src/core/config.js",
-              "label": "config.js",
-              "attributes": {
-                "kind": "file"
-              }
-            },
-            {
-              "id": "src/core/direction.js",
-              "label": "direction.js",
-              "attributes": {
-                "kind": "file"
-              }
-            },
-            {
-              "id": "src/core/export.js",
-              "label": "export.js",
-              "attributes": {
-                "kind": "file"
-              }
-            },
-            {
-              "id": "src/core/load.js",
-              "label": "load.js",
-              "attributes": {
-                "kind": "file"
-              }
-            },
-            {
-              "id": "src/core/svg.js",
-              "label": "svg.js",
-              "attributes": {
-                "kind": "file"
-              }
-            },
-            {
-              "id": "src/core/theme.js",
-              "label": "theme.js",
-              "attributes": {
-                "kind": "file"
-              }
-            },
-            {
-              "id": "src/core/tree.js",
-              "label": "tree.js",
-              "attributes": {
-                "kind": "file"
-              }
-            },
-            {
-              "id": "src/core/validation.js",
-              "label": "validation.js",
-              "attributes": {
-                "kind": "file"
-              }
-            }
-          ]
-        },
-        {
-          "id": "src/renderers",
-          "label": "renderers",
-          "attributes": {
-            "kind": "directory"
-          },
-          "children": [
-            {
-              "id": "src/renderers/icicle",
-              "label": "icicle",
-              "attributes": {
-                "kind": "directory"
-              },
-              "children": [
-                {
-                  "id": "src/renderers/icicle/index.js",
-                  "label": "index.js",
-                  "attributes": {
-                    "kind": "file"
-                  }
-                },
-                {
-                  "id": "src/renderers/icicle/layout.js",
-                  "label": "layout.js",
-                  "attributes": {
-                    "kind": "file"
-                  }
-                }
-              ]
-            },
-            {
-              "id": "src/renderers/tree",
-              "label": "tree",
-              "attributes": {
-                "kind": "directory"
-              },
-              "children": [
-                {
-                  "id": "src/renderers/tree/index.js",
-                  "label": "index.js",
-                  "attributes": {
-                    "kind": "file"
-                  }
-                },
-                {
-                  "id": "src/renderers/tree/layout.js",
-                  "label": "layout.js",
-                  "attributes": {
-                    "kind": "file"
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "id": "src/index.css",
-          "label": "index.css",
-          "attributes": {
-            "kind": "file"
-          }
-        },
-        {
-          "id": "src/index.html",
-          "label": "index.html",
-          "attributes": {
-            "kind": "file"
-          }
-        },
-        {
-          "id": "src/shell.html",
-          "label": "shell.html",
-          "attributes": {
-            "kind": "file"
-          }
-        },
-        {
-          "id": "src/styles.css",
-          "label": "styles.css",
-          "attributes": {
-            "kind": "file"
-          }
-        }
-      ]
+      }
+    },
+    {
+      "id": "src/core",
+      "label": "core",
+      "attributes": {
+        "kind": "directory"
+      }
+    },
+    {
+      "id": "src/core/app.js",
+      "label": "app.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "src/core/config.js",
+      "label": "config.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "src/core/direction.js",
+      "label": "direction.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "src/core/graph.js",
+      "label": "graph.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "src/core/load.js",
+      "label": "load.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "src/core/script-data.js",
+      "label": "script-data.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "src/core/svg.js",
+      "label": "svg.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "src/core/theme.js",
+      "label": "theme.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "src/core/tree.js",
+      "label": "tree.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "src/core/validation.js",
+      "label": "validation.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "src/renderers",
+      "label": "renderers",
+      "attributes": {
+        "kind": "directory"
+      }
+    },
+    {
+      "id": "src/renderers/dag.js",
+      "label": "dag.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "src/renderers/graph.js",
+      "label": "graph.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "src/renderers/icicle.js",
+      "label": "icicle.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "src/renderers/tree.js",
+      "label": "tree.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "src/embed.js",
+      "label": "embed.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "src/index.html",
+      "label": "index.html",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "src/shell.html",
+      "label": "shell.html",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "src/styles.css",
+      "label": "styles.css",
+      "attributes": {
+        "kind": "file"
+      }
     },
     {
       "id": "tests",
       "label": "tests",
       "attributes": {
         "kind": "directory"
-      },
-      "children": [
-        {
-          "id": "tests/browser.mjs",
-          "label": "browser.mjs",
-          "attributes": {
-            "kind": "file"
-          }
-        },
-        {
-          "id": "tests/core.test.js",
-          "label": "core.test.js",
-          "attributes": {
-            "kind": "file"
-          }
-        }
-      ]
+      }
+    },
+    {
+      "id": "tests/browser.mjs",
+      "label": "browser.mjs",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "tests/core.test.js",
+      "label": "core.test.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "tests/graph.test.js",
+      "label": "graph.test.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "tests/script-data.test.js",
+      "label": "script-data.test.js",
+      "attributes": {
+        "kind": "file"
+      }
     },
     {
       "id": "themes",
       "label": "themes",
       "attributes": {
         "kind": "directory"
-      },
-      "children": [
-        {
-          "id": "themes/dark.json",
-          "label": "dark.json",
-          "attributes": {
-            "kind": "file"
-          }
-        },
-        {
-          "id": "themes/default.json",
-          "label": "default.json",
-          "attributes": {
-            "kind": "file"
-          }
-        }
-      ]
+      }
+    },
+    {
+      "id": "themes/dark.json",
+      "label": "dark.json",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "themes/default.json",
+      "label": "default.json",
+      "attributes": {
+        "kind": "file"
+      }
     },
     {
       "id": ".editorconfig",
@@ -424,6 +442,256 @@
       "attributes": {
         "kind": "file"
       }
+    }
+  ],
+  "edges": [
+    {
+      "source": ".",
+      "target": ".github"
+    },
+    {
+      "source": ".github",
+      "target": ".github/workflows"
+    },
+    {
+      "source": ".github/workflows",
+      "target": ".github/workflows/ci.yml"
+    },
+    {
+      "source": ".github/workflows",
+      "target": ".github/workflows/pages.yml"
+    },
+    {
+      "source": ".",
+      "target": "docs"
+    },
+    {
+      "source": "docs",
+      "target": "docs/assets"
+    },
+    {
+      "source": "docs/assets",
+      "target": "docs/assets/repository-icicle-dark.svg"
+    },
+    {
+      "source": "docs/assets",
+      "target": "docs/assets/repository-icicle.svg"
+    },
+    {
+      "source": "docs",
+      "target": "docs/PROJECT.md"
+    },
+    {
+      "source": ".",
+      "target": "examples"
+    },
+    {
+      "source": "examples",
+      "target": "examples/dag.json"
+    },
+    {
+      "source": "examples",
+      "target": "examples/digraph.json"
+    },
+    {
+      "source": "examples",
+      "target": "examples/embedded.html"
+    },
+    {
+      "source": "examples",
+      "target": "examples/graph.json"
+    },
+    {
+      "source": "examples",
+      "target": "examples/minimal-tree.json"
+    },
+    {
+      "source": "examples",
+      "target": "examples/repository-tree.json"
+    },
+    {
+      "source": "examples",
+      "target": "examples/tree.json"
+    },
+    {
+      "source": ".",
+      "target": "schemas"
+    },
+    {
+      "source": "schemas",
+      "target": "schemas/graph.schema.json"
+    },
+    {
+      "source": "schemas",
+      "target": "schemas/theme.schema.json"
+    },
+    {
+      "source": "schemas",
+      "target": "schemas/tree.schema.json"
+    },
+    {
+      "source": ".",
+      "target": "scripts"
+    },
+    {
+      "source": "scripts",
+      "target": "scripts/build.mjs"
+    },
+    {
+      "source": "scripts",
+      "target": "scripts/repository-icicle.mjs"
+    },
+    {
+      "source": ".",
+      "target": "src"
+    },
+    {
+      "source": "src",
+      "target": "src/core"
+    },
+    {
+      "source": "src/core",
+      "target": "src/core/app.js"
+    },
+    {
+      "source": "src/core",
+      "target": "src/core/config.js"
+    },
+    {
+      "source": "src/core",
+      "target": "src/core/direction.js"
+    },
+    {
+      "source": "src/core",
+      "target": "src/core/graph.js"
+    },
+    {
+      "source": "src/core",
+      "target": "src/core/load.js"
+    },
+    {
+      "source": "src/core",
+      "target": "src/core/script-data.js"
+    },
+    {
+      "source": "src/core",
+      "target": "src/core/svg.js"
+    },
+    {
+      "source": "src/core",
+      "target": "src/core/theme.js"
+    },
+    {
+      "source": "src/core",
+      "target": "src/core/tree.js"
+    },
+    {
+      "source": "src/core",
+      "target": "src/core/validation.js"
+    },
+    {
+      "source": "src",
+      "target": "src/renderers"
+    },
+    {
+      "source": "src/renderers",
+      "target": "src/renderers/dag.js"
+    },
+    {
+      "source": "src/renderers",
+      "target": "src/renderers/graph.js"
+    },
+    {
+      "source": "src/renderers",
+      "target": "src/renderers/icicle.js"
+    },
+    {
+      "source": "src/renderers",
+      "target": "src/renderers/tree.js"
+    },
+    {
+      "source": "src",
+      "target": "src/embed.js"
+    },
+    {
+      "source": "src",
+      "target": "src/index.html"
+    },
+    {
+      "source": "src",
+      "target": "src/shell.html"
+    },
+    {
+      "source": "src",
+      "target": "src/styles.css"
+    },
+    {
+      "source": ".",
+      "target": "tests"
+    },
+    {
+      "source": "tests",
+      "target": "tests/browser.mjs"
+    },
+    {
+      "source": "tests",
+      "target": "tests/core.test.js"
+    },
+    {
+      "source": "tests",
+      "target": "tests/graph.test.js"
+    },
+    {
+      "source": "tests",
+      "target": "tests/script-data.test.js"
+    },
+    {
+      "source": ".",
+      "target": "themes"
+    },
+    {
+      "source": "themes",
+      "target": "themes/dark.json"
+    },
+    {
+      "source": "themes",
+      "target": "themes/default.json"
+    },
+    {
+      "source": ".",
+      "target": ".editorconfig"
+    },
+    {
+      "source": ".",
+      "target": ".gitattributes"
+    },
+    {
+      "source": ".",
+      "target": ".gitignore"
+    },
+    {
+      "source": ".",
+      "target": "AGENTS.md"
+    },
+    {
+      "source": ".",
+      "target": "LICENSE"
+    },
+    {
+      "source": ".",
+      "target": "README.md"
+    },
+    {
+      "source": ".",
+      "target": "README.zh-CN.md"
+    },
+    {
+      "source": ".",
+      "target": "package-lock.json"
+    },
+    {
+      "source": ".",
+      "target": "package.json"
     }
   ]
 }

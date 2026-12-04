@@ -1,6 +1,6 @@
 {
   "directed": false,
-  "nodes": [
+  "vertices": [
     { "id": "alice", "label": "Alice" },
     { "id": "bob", "label": "Bob" },
     { "id": "carol", "label": "Carol" },

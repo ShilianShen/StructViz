@@ -1,6 +1,6 @@
 {
   "directed": true,
-  "nodes": [
+  "vertices": [
     { "id": "client", "label": "Client" },
     { "id": "gateway", "label": "Gateway" },
     { "id": "auth", "label": "Auth" },

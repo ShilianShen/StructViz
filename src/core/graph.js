@@ -1,17 +1,18 @@
-import { validateGraph } from './validation.js';
+import { validateGraph, GRAPH_LIMITS } from './validation.js';
 
-export function prepareGraph(data, kind = data?.directed ? 'digraph' : 'graph') {
-  validateGraph(data);
+export function prepareGraph(data, kind = data?.directed ? 'digraph' : 'graph', { limits = GRAPH_LIMITS } = {}) {
+  validateGraph(data, limits);
   const directed = kind !== 'graph';
   if (data.directed !== directed) throw new Error(`${kind} requires directed: ${directed}.`);
   const nodes = [];
   const byId = new Map();
-  for (const item of data.nodes) {
+  for (const item of data.vertices) {
     if (byId.has(item.id)) throw new Error(`Duplicate node ID: ${item.id}`);
     const node = { id: item.id, label: item.label ?? item.id, data: item, index: nodes.length, incoming: [], outgoing: [] };
     nodes.push(node);
     byId.set(node.id, node);
   }
+  if (data.root !== undefined && !byId.has(data.root)) throw new Error(`Root references an unknown vertex: ${data.root}`);
   const pairs = new Map();
   const edges = data.edges.map((item, index) => {
     const source = byId.get(item.source);

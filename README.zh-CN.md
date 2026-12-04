@@ -13,7 +13,7 @@
 - **Renderer（渲染器）**决定如何观察结构。
 - **Theme（主题）**决定结构的视觉外观。
 
-目前支持 **Icicle Plot（冰柱图）**、**Tree Diagram（树形图）**、**有向图**、**无向图**和 **DAG（有向无环图）**，均采用 SVG 渲染。树视图共享 Tree 数据格式，图视图共享 Graph 数据格式。其他数据结构属于后续计划，详见[项目范围](docs/PROJECT.md)。
+目前支持 **Icicle Plot（冰柱图）**、**Tree Diagram（树形图）**、**有向图**、**无向图**和 **DAG（有向无环图）**，均采用 SVG 渲染。所有视图共享顶点与边的数据格式，各自校验所需的结构条件。其他数据结构属于后续计划，详见[项目范围](docs/PROJECT.md)。
 
 | 视图 | 独立文件 | 嵌入元素 | `dist/examples/` 中的示例 |
 | --- | --- | --- | --- |
@@ -50,7 +50,11 @@
 <script>
   const plot = document.getElementById('plot');
   plot.config = { direction: 'right', sizing: 'weight' };
-  plot.data = { id: 'root', children: [{ id: 'A' }, { id: 'B' }] };
+  plot.data = {
+    directed: true,
+    vertices: [{ id: 'root' }, { id: 'A' }, { id: 'B' }],
+    edges: [{ source: 'root', target: 'A' }, { source: 'root', target: 'B' }]
+  };
   plot.theme = { fontSize: 14 };
 </script>
 ```
@@ -59,7 +63,7 @@
 
 | 属性 | 行为 |
 | --- | --- |
-| `data` | 对应视图兼容的 Tree 或 Graph JSON 对象。重新赋值会更新图形，赋值为 `null` 会清空图形。 |
+| `data` | 对应视图兼容的顶点与边数据对象。重新赋值会更新图形，赋值为 `null` 会清空图形。 |
 | `theme` | 部分 Theme 对象。赋值为 `{}` 恢复自动深浅配色。 |
 | `config` | 与下文独立 HTML 相同的配置项。每次赋值替换配置，省略项采用默认值。 |
 | `error` | 只读：当前校验或加载错误 `Error`，没有错误时为 `null`。 |
@@ -75,82 +79,56 @@
   style="display: block; width: 100%; height: 400px; border: 0;"></iframe>
 ```
 
-## Tree 数据格式 v1
+## 数据格式 v2
 
-```json
-{
-  "id": "root",
-  "label": "Root",
-  "children": [
-    { "id": "A", "label": "Alpha", "weight": 3 },
-    { "id": "B", "weight": 1, "attributes": { "category": "example" } }
-  ]
-}
-```
-
-根对象本身就是节点，无须添加渲染器专用的包装层。
-
-| 属性 | 含义 |
-| --- | --- |
-| `id` | 必需的非空字符串，在整棵树中唯一。 |
-| `label` | 可选的显示标签，默认采用 `id`；仅作为纯文本处理。 |
-| `children` | 可选的有序子节点数组；省略或为空数组时表示叶节点。 |
-| `weight` | 可选的有限、非负**叶节点**权重，默认值为 1。 |
-| `attributes` | 可选对象，用于存放领域相关的逻辑元数据。 |
-
-内部节点不能声明 `weight`，其面积由后代叶节点的权重之和决定。整棵树的总权重必须为正且有限。Icicle 默认按叶节点权重计算宽度；`"sizing": "leaves"` 模式忽略权重，将每个叶节点按一个单位计算。权重为零的叶节点在加权模式中没有宽度，可通过 `"sizing": "leaves"` 查看。Tree Diagram 显示所有节点，按拓扑位置而非权重安排间距。两个渲染器均保留 `children` 的原始顺序。
-
-数据中不应包含颜色、坐标、字体、方向等表现层属性。未知的节点属性会被拒绝。领域相关的值应放在 `attributes` 中；它们作为元数据保留，不会被解释为样式或标记语言。
-
-可移植的 [Tree JSON Schema](schemas/tree.schema.json) 使用 JSON Schema draft-07。运行时还会检查全树 ID 唯一性、资源限额和汇总权重，这些条件无法仅靠该 Schema 表达。运行时的节点校验规则来自同一份 Schema，并以迭代方式遍历树。
-
-参见[共享示例](examples/tree.json)和[最小示例](examples/minimal-tree.json)。
-
-## Graph 数据格式 v1
-
-有向图、无向图和 DAG 共享同一份 [Graph JSON Schema](schemas/graph.schema.json)：
+五个 Renderer 统一使用 `vertices` / `edges` 声明方式，JSON 与外部 JS 包装中的数据结构完全相同：
 
 ```json
 {
   "directed": true,
-  "nodes": [
-    { "id": "source", "label": "Source" },
-    { "id": "build", "label": "Build" },
-    { "id": "test", "label": "Test" }
+  "root": "root",
+  "vertices": [
+    { "id": "root", "label": "Root" },
+    { "id": "A", "label": "Alpha", "weight": 3 },
+    { "id": "B", "weight": 1, "attributes": { "category": "example" } }
   ],
   "edges": [
-    { "source": "source", "target": "build" },
-    { "source": "source", "target": "test" },
-    { "source": "build", "target": "test", "label": "requires" }
+    { "source": "root", "target": "A" },
+    { "source": "root", "target": "B" }
   ]
 }
 ```
 
-`directed` 必填，表达边是否具有逻辑方向。节点的 `id` 必须是全图唯一的非空字符串，`label` 可选，默认使用 ID。边通过 `source`、`target` 引用已有节点，可选 `label`、有限数值 `weight` 和 `attributes`；节点和图本身也可通过 `attributes` 保存领域元数据。边权重目前仅用于详细信息，不控制布局或样式。坐标、颜色和未知字段会被拒绝。
+| 属性 | 含义 |
+| --- | --- |
+| `directed` | 必填布尔值，表示边是否具有逻辑方向。 |
+| `vertices` | 必填顶点数组，每个顶点的非空字符串 ID 必须全局唯一。 |
+| `edges` | 必填边数组，通过 `source`、`target` 引用已声明的顶点 ID。 |
+| `root` | 可选的逻辑根顶点 ID，必须引用已有顶点；Tree 视图在省略时自动推断。 |
+| `attributes` | 可选的整体领域元数据。 |
 
-- `digraph.html` 要求 `directed: true`，支持环、自环和双向边；双向边使用不同曲线路径，边末端显示箭头。
-- `graph.html` 要求 `directed: false`，不显示箭头。交换 `source`、`target` 仍表示同一条无向边。
-- `dag.html` 要求 `directed: true`，额外拒绝所有有向环，包括自环和不连通分量中的环。同一份合法 DAG JSON 也可以直接交给 `digraph.html`，获得另一种视图。
+顶点支持 `id`、可选的纯文本 `label`（默认使用 ID）、有限非负 `weight` 及 `attributes`。边支持 `source`、`target`、可选的纯文本 `label`、有限数值 `weight` 及 `attributes`。边权重仅用于详细信息。颜色、坐标、字体及布局配置不属于数据，未知字段会被拒绝。
 
-目前不支持平行边：有向图的同一有序节点对只能出现一次，无向图的同一无序节点对只能出现一次。支持孤立节点、不连通图、多个 DAG 根节点和空图。运行时在 Schema 之外检查 ID 唯一性、端点引用和 DAG 无环性；输入无效时保留上一次有效图形。
+[共享 Schema](schemas/graph.schema.json) 描述统一声明格式；[Tree Schema](schemas/tree.schema.json) 引用共享 Schema，并要求非空且有向，外部校验 Tree 时需注册两份 Schema。运行时再检查 ID 唯一性、顶点引用、重复边及各 Renderer 所需的结构条件。暂不支持平行边：有向数据的同一有序顶点对、无向数据的同一无序顶点对均只能出现一次。
 
-有向图和无向图通过确定性的有限次力模拟得到静态布局，不播放动画，也不提供节点拖动。不连通分量和孤立节点会紧凑排列。DAG 使用拓扑分层和交替排序降低交叉，所有箭头始终指向更后的层；这是精简的分层算法，不保证任意图都无交叉。切换主题或调整窗口时复用布局。参见[有向图](examples/digraph.json)、[无向图](examples/graph.json)和 [DAG](examples/dag.json) 示例。
+本次替代 v1 协议：不再接受嵌套 `children` 或旧的 `nodes` 字段。将每个顶点放进 `vertices`，每条父子关系放进 `edges` 即可迁移。JS 赋值包装、文件名和主题格式不变，也不增加按 Renderer 命名的 `type` 字段。
 
-嵌入时，将同一份 Graph 对象赋给对应元素：
+## Renderer 兼容性
 
-```html
-<script src="./structviz.js"></script>
-<structviz-dag id="dependencies" style="height: 400px"></structviz-dag>
-<script>
-  const dependencies = document.getElementById('dependencies');
-  dependencies.config = { direction: 'right' };
-  dependencies.data = {
-    directed: true,
-    nodes: [{ id: 'source' }, { id: 'build' }],
-    edges: [{ source: 'source', target: 'build' }]
-  };
-</script>
-```
+| Renderer | 除共享格式外的要求 |
+| --- | --- |
+| `tree.html`、`icicle.html` | 非空的有向有根树：连通、无环，恰有一个无父节点顶点，其余顶点恰有一个父节点。 |
+| `dag.html` | 有向无环，允许多个根和汇合节点。 |
+| `digraph.html` | 有向，允许环、自环和双向边。 |
+| `graph.html` | 无向（`directed: false`），允许环和自环。 |
+
+同一份 Tree 数据文件可直接用于 Tree、Icicle、DAG 和 Digraph，受各 Renderer 的资源限额约束；DAG 数据也可直接用于 Digraph。兼容性取决于实际结构，不取决于文件名。不会自动把有向数据转成无向数据。普通 Graph/DAG 视图允许空图和不连通图，Tree 视图则要求连通且只有一个根。
+
+Tree 的 `root` 如有指定，必须等于唯一没有入边的顶点。具有相同 `source` 的边在 `edges` 中的相对顺序决定子节点顺序，与 `vertices` 的排列及其他边的位置无关。内部顶点不能声明 `weight`，其总权重由后代叶顶点汇总，整棵树的总权重必须为正且有限；叶顶点权重默认 1。Icicle 默认按权重计算，也可通过 `"sizing": "leaves"` 按叶顶点数量计算。零权重叶顶点可以通过叶数量模式或 Tree Diagram 查看。其他图视图保留顶点权重，但不用于布局。标准化过程不修改源数据。
+
+普通图视图采用确定性的有限次力模拟，并紧凑排列不连通分量；DAG 采用拓扑分层和交替排序，箭头始终指向后面的层。这些布局均为静态，密集图仍可能重叠，也不保证消除所有交叉。主题和窗口变化时复用布局，输入无效时保留上一次有效图形。
+
+参见 [Tree](examples/tree.json)、[最小 Tree](examples/minimal-tree.json)、[Digraph](examples/digraph.json)、[Graph](examples/graph.json) 和 [DAG](examples/dag.json) 源示例；嵌入元素通过 `data` 属性接收同一个对象。
 
 ## 主题
 
@@ -181,7 +159,7 @@ JSON 仍是数据协议和源文件格式，构建时将各个示例包装成外
 ```js
 window.STRUCTVIZ_DATA = {
   "directed": true,
-  "nodes": [{ "id": "A" }, { "id": "B" }],
+  "vertices": [{ "id": "A" }, { "id": "B" }],
   "edges": [{ "source": "A", "target": "B" }]
 };
 ```
@@ -286,7 +264,7 @@ npm run test:browser               # 构建并执行浏览器集成测试
 PLAYWRIGHT_CHANNEL=chrome npm run test:browser
 ```
 
-浏览器测试覆盖所有渲染器作为独立离线 `file://` 页面打开，检查页面中没有应用控件，并验证拖拽、粘贴、Shift 拖入主题、不安全文本、校验失败、配置的 HTTP URL 加载、过期请求处理、5,000 节点树渲染和移动端尺寸；同时验证深浅模式实时切换、自定义覆盖保留、两份 README 的图片选择，以及两种布局方向和滚动边界。图视图还验证箭头、双向边、自环、DAG 环错误、空图、外部示例、图主题和深层 DAG。数据脚本测试还覆盖离线自动加载、文件缺失、无效或非 JSON 数据、语法和运行错误、并行实例、父页面全局变量恢复及过期导入。配置测试会直接修改独立 HTML 文件，并确认地址栏参数不生效。测试仅为 HTTP 场景启动临时本机回环服务器。将 `STRUCTVIZ_SCREENSHOT_DIR` 设置为已存在的目录，可保存截图。
+浏览器测试覆盖所有渲染器作为独立离线 `file://` 页面打开，检查页面中没有应用控件，并验证拖拽、粘贴、Shift 拖入主题、不安全文本、校验失败、配置的 HTTP URL 加载、过期请求处理、5,000 节点树渲染和移动端尺寸；同时验证深浅模式实时切换、自定义覆盖保留、两份 README 的图片选择，以及两种布局方向和滚动边界。兼容性测试验证同一份 Tree JS 可用于 Tree、Icicle、DAG 和 Digraph，并拒绝旧协议。图视图还验证箭头、双向边、自环、DAG 环错误、空图、外部示例、图主题和深层 DAG。数据脚本测试还覆盖离线自动加载、文件缺失、无效或非 JSON 数据、语法和运行错误、并行实例、父页面全局变量恢复及过期导入。配置测试会直接修改独立 HTML 文件，并确认地址栏参数不生效。测试仅为 HTTP 场景启动临时本机回环服务器。将 `STRUCTVIZ_SCREENSHOT_DIR` 设置为已存在的目录，可保存截图。
 
 嵌入测试覆盖 iframe 尺寸、本地离线组件、注册前赋值、多实例独立性、父页面样式与输入隔离、属性实时更新、隐藏元素、移除后重挂载，以及请求取消。
 

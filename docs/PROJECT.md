@@ -40,58 +40,67 @@ CI provides downloadable build artifacts. Build tools, Ajv, and browser testing
 tools are development dependencies; browser code is bundled into the HTML files.
 The English [README](../README.md) documents run and verification commands.
 
-## Tree v1 Data Contract
+## Unified Vertex-Edge v2 Data Contract
 
-The root object is itself a node. Do not add a renderer-specific envelope.
+All five renderers consume one declaration with required `directed`, `vertices`,
+and `edges` properties. Keep `graph.schema.json` as the shared portable schema;
+`tree.schema.json` references it and adds nonempty directed shape requirements.
+Do not add a renderer-specific type tag. The external JS wrapper is independent
+of structural compatibility.
 
-- `id`: a required nonempty string, unique across the entire tree.
-- `label`: optional plain text, defaulting to `id`.
-- `children`: an ordered array; missing or empty means a leaf.
-- `weight`: an optional nonnegative finite number on leaves only, defaulting to 1.
-- `attributes`: optional domain metadata, never interpreted as CSS, HTML, or layout
-  instructions.
+- `vertices`: an array of objects with globally unique nonempty string IDs. Each
+  vertex may have a plain-text label (defaulting to ID), finite nonnegative weight,
+  and domain attributes.
+- `edges`: an array of objects with source/target vertex IDs, optional plain-text
+  label, finite numeric weight, and domain attributes. Edge weights are metadata
+  and do not change layout.
+- `directed`: a required boolean describing logical edge direction.
+- `root`: an optional logical root ID referencing an existing vertex.
+- `attributes`: optional metadata on the whole structure.
 
-Internal node weights are the sum of descendant leaf weights. Internal nodes
-cannot also declare their own `weight`, avoiding ambiguity about whether their
-own weight contributes to area. Total weight must be positive and must not
-overflow. Icicle defaults to weight-based layout and also supports leaf counts.
-Zero-weight nodes can be viewed in leaf-count mode or Tree Diagram. Both renderers
-share the contract and preserve `children` order.
+Reject unknown and visual keys. Source declarations contain no nested children
+or legacy nodes field. This is a breaking replacement for Tree/Graph v1: migrate
+all examples, docs, scripts, and integration fixtures to the new declaration.
+JSON sources and the JS assignment syntax remain otherwise unchanged.
 
-The schema validates structure; runtime checks add global ID uniqueness, aggregate
-weights, and resource limits. Each node's rules come directly from the published
-schema. Validation traverses nodes iteratively to avoid exhausting the call stack.
-Each file is limited to 10 MiB, each tree to 20,000 nodes, and each root-to-leaf path
-to 256 edges. These are implementation limits, not portable schema constraints.
+Tree and Icicle require a nonempty, connected directed rooted tree: exactly one
+vertex with indegree zero, every other vertex with indegree one, and no cycles.
+Infer the root when omitted; if supplied, it must match the unique parentless
+vertex. Traverse outgoing edges in their declaration order to preserve child order,
+regardless of vertex array order or interleaved edges from other parents. Build
+internal parent/children pointers without modifying input data.
 
-## Graph v1 Data Contract
+Only leaf vertices may declare weight in Tree views, defaulting to 1. Internal
+vertex totals are sums of descendant leaf weights. Reject nonpositive root totals
+and overflow. Icicle supports weight or leaf-count sizing; Tree Diagram preserves
+natural topology. Graph/DAG views retain vertex weights without using them for
+layout. Runtime Tree validation adds depth, connectivity, root, parent-count, and
+aggregate constraints beyond the shared schema.
 
-Use one `graph.schema.json` for directed graphs, undirected graphs, and DAGs.
-The root requires `directed` (boolean), `nodes`, and `edges`. Nodes require unique
-nonempty string IDs and may have labels and domain attributes. Edges require
-`source` and `target` referencing existing nodes, and may have labels, finite
-numeric weights, and domain attributes. The root may carry attributes as well.
-Weights are informational; they do not select a layout or change visual style.
+DAG requires directed acyclic data and supports multiple roots and joins. Digraph
+requires directed data and permits cycles, self-loops, and reciprocal pairs. Graph
+requires undirected data; never discard directions implicitly. Common checks
+reject duplicate IDs, missing endpoints or roots, and parallel edges (unordered
+pairs for undirected data). Empty and disconnected data remain valid for Graph,
+Digraph, and DAG.
 
-The directed renderer requires `directed: true`; the undirected renderer requires
-`directed: false`. DAG uses the same directed data and additionally checks acyclicity
-with iterative topological traversal. The same DAG data is compatible with the
-directed renderer. Reject missing endpoints, duplicate node IDs, and parallel
-edges (unordered pairs for undirected data). General graph views support self-loops
-and reciprocal directed edges; DAG rejects self-loops and every other directed
-cycle, including in disconnected components. Empty and disconnected graphs,
-isolated nodes, and multiple roots are valid. Preserve valid drawings on errors.
+The exact same Tree declaration is usable in Tree, Icicle, DAG, and Digraph within
+each renderer's resource limits. DAG is also directly usable in Digraph. A general
+DAG with joins is rejected by Tree views. Compatibility depends on structure,
+not filenames, and no conversion or extra data file is needed.
 
-Limit each graph to 1,000 nodes and 5,000 edges in addition to the shared 10 MiB
-input limit. General graphs use a deterministic force simulation with pairwise
-repulsion and bounded iterations, then packs disconnected components compactly.
-DAG uses longest-path ranks and alternating
-barycenter sweeps for layer ordering; crossings and dense-graph overlap remain
-possible. Layouts are static and cached across resizing and theme changes.
-Use curved reciprocal paths, visible self-loops, clipped edge endpoints, and SVG
-arrowheads only for directed views. Omit node labels above 150 nodes and edge
-labels above 120 edges, while retaining full native hover information. Place edge
-labels clear of node shapes and labels where possible; otherwise omit their text.
+Each input has the shared 10 MiB limit. Tree views permit 20,000 vertices and 256
+edges of depth; Graph/DAG views retain limits of 1,000 vertices and 5,000 edges.
+These are renderer implementation limits, not portable schema constraints.
+
+General graphs use a deterministic force simulation with pairwise repulsion and
+bounded iterations, then pack disconnected components compactly. DAG uses
+longest-path ranks and alternating barycenter sweeps. Crossings and dense-graph
+overlap remain possible. Layouts are static and cached across resizing and theme
+changes. Use separate reciprocal routes, visible self-loops, clipped endpoints,
+and arrowheads only for directed views. Omit node labels above 150 vertices and
+edge labels above 120 edges, retaining native hover information. Omit edge labels
+that cannot be placed clear of node shapes and existing labels.
 
 ## Layout and Appearance Boundaries
 
@@ -220,7 +229,7 @@ directly, with no generated root index page.
 
 ## Acceptance Criteria
 
-- Both renderers consume the shared example and minimal tree without requiring
+- Tree and Icicle consume the shared example and minimal tree without requiring
   color or layout fields in data.
 - Each final HTML works alone in another directory, loading local JSON and optional
   themes manually while offline. With its external JS data file present, it also
@@ -233,7 +242,7 @@ directly, with no generated root index page.
   or interactive node state. Drop, direct paste, Shift-drop themes, URL loading,
   native tooltips, and scrolling work. Configuration edits in the HTML take
   effect on reload, and address-bar parameters do not affect rendering.
-- Directed/undirected/DAG views share Graph data, validate direction and endpoints,
+- All views share vertex-edge data; Tree specializes it, and graph views validate direction and endpoints,
   render arrows only when appropriate, and reject cycles in the DAG view.
 - Builds leave six runtime files and five renderer-named JS data examples in dist/,
   including when stale output existed before the build. No sample data is embedded.
@@ -249,6 +258,6 @@ directly, with no generated root index page.
 
 Design contracts for Matrix and other structures, plus views such as
 Treemap and Sunburst, when actual needs arise. Future schema changes need an
-explicit compatibility strategy; the current contracts are Tree v1, Graph v1, and Theme v1.
+explicit compatibility strategy; the current contracts are vertex-edge data v2 (including the Tree specialization) and Theme v1.
 Do not prebuild an abstract plugin system for future structures, automatically
 publish the project, or create Git commits as part of this phase.

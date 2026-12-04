@@ -1,7 +1,19 @@
 {
-  "id": "root",
-  "children": [
-    { "id": "A", "children": [{ "id": "A1" }, { "id": "A2" }] },
-    { "id": "B", "children": [{ "id": "B1" }] }
+  "directed": true,
+  "root": "root",
+  "vertices": [
+    {"id": "root"},
+    {"id": "A"},
+    {"id": "A1"},
+    {"id": "A2"},
+    {"id": "B"},
+    {"id": "B1"}
+  ],
+  "edges": [
+    {"source": "root", "target": "A"},
+    {"source": "A", "target": "A1"},
+    {"source": "A", "target": "A2"},
+    {"source": "root", "target": "B"},
+    {"source": "B", "target": "B1"}
   ]
 }

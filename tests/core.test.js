@@ -10,17 +10,21 @@ import { DEFAULT_CONFIG, parseConfig } from '../src/core/config.js';
 import { layoutIcicle } from '../src/renderers/icicle.js';
 import { layoutTree } from '../src/renderers/tree.js';
 import { orientPoint, orientRectangle, treeLinkPath } from '../src/core/direction.js';
+import graphSchema from '../schemas/graph.schema.json' with { type: 'json' };
 import schema from '../schemas/tree.schema.json' with { type: 'json' };
 import minimal from '../examples/minimal-tree.json' with { type: 'json' };
 import sample from '../examples/tree.json' with { type: 'json' };
 
-test('both examples conform to the published recursive schema and prepare without mutation', () => {
-  const validate = new Ajv({ strictRequired: false }).compile(schema);
+const treeData = (vertices, edges = [], root = vertices[0]?.id) => ({ directed: true, root, vertices, edges });
+
+test('both examples use the shared vertex-edge schema and prepare without mutation', () => {
+  const validate = new Ajv({ strictRequired: false }).addSchema(graphSchema).compile(schema);
   for (const data of [minimal, sample]) {
     const before = JSON.stringify(data);
     assert.equal(validate(data), true, JSON.stringify(validate.errors));
     const tree = prepareTree(data);
-    assert.equal(tree.root.id, data.id);
+    assert.equal(tree.root.id, data.root);
+    assert.equal(tree.data, data);
     assert.equal(JSON.stringify(data), before);
   }
   const tree = prepareTree(minimal);
@@ -30,36 +34,62 @@ test('both examples conform to the published recursive schema and prepare withou
   assert.equal(tree.depth, 2);
 });
 
-test('published schema and iterative validator reject the same structural errors', () => {
-  const validate = new Ajv({ strictRequired: false }).compile(schema);
-  const invalid = [null, [], {}, { id: 1 }, { id: '' }, { id: 'x', children: {} },
-    { id: 'x', color: 'red' }, { id: 'x', weight: -1 }, { id: 'x', label: false },
-    { id: 'x', attributes: [] }, { id: 'x', children: [null] },
-    { id: 'x', weight: 4, children: [{ id: 'y' }] }];
+test('tree schema and runtime reject malformed declarations and legacy nested data', () => {
+  const validate = new Ajv({ strictRequired: false }).addSchema(graphSchema).compile(schema);
+  const invalid = [null, [], {}, { id: 'root', children: [{ id: 'child' }] },
+    { directed: true, nodes: [], edges: [] }, treeData([]),
+    { ...treeData([{ id: 'a' }]), directed: false }, treeData([{ id: 1 }]),
+    treeData([{ id: '' }]), treeData([{ id: 'a', color: 'red' }]),
+    treeData([{ id: 'a', weight: -1 }]), treeData([{ id: 'a', label: false }]),
+    treeData([{ id: 'a', attributes: [] }]), treeData([{ id: 'a', children: [] }]),
+    treeData([{ id: 'a' }], [{ source: 'a' }])];
   for (const data of invalid) {
     assert.equal(validate(data), false, JSON.stringify(data));
-    assert.throws(() => validateTree(data), /Invalid tree node/);
+    assert.throws(() => validateTree(data), /Invalid tree data/);
   }
-  const emptyChildren = { id: 'x', children: [], weight: 2 };
-  assert.equal(validate(emptyChildren), true);
-  assert.equal(prepareTree(emptyChildren).root.value, 2);
+  assert.equal(prepareTree(treeData([{ id: 'leaf', weight: 2 }])).root.value, 2);
 });
 
-test('duplicates, shared references, deep trees, and nonfinite or empty totals are rejected', () => {
-  assert.throws(() => prepareTree({ id: 'x', children: [{ id: 'x' }] }), /Duplicate/);
-  const shared = { id: 'child' };
-  assert.throws(() => prepareTree({ id: 'root', children: [shared, shared] }), /shared node/);
-  assert.throws(() => prepareTree({ id: 'zero', weight: 0 }), /positive total/);
-  assert.throws(() => prepareTree({ id: 'inf', weight: Infinity }), /Invalid tree/);
-  assert.throws(() => prepareTree({ id: 'r', children: [{ id: 'a', weight: 1e308 }, { id: 'b', weight: 1e308 }] }), /overflows/);
-  let root = { id: '0' };
-  let node = root;
-  for (let i = 1; i <= LIMITS.depth + 1; i++) { node.children = [{ id: String(i) }]; node = node.children[0]; }
-  assert.throws(() => prepareTree(root), /maximum depth/);
+test('tree topology rejects duplicate IDs, invalid roots, joins, cycles, and disconnected data', () => {
+  assert.throws(() => prepareTree(treeData([{ id: 'a' }, { id: 'a' }])), /Duplicate/);
+  assert.throws(() => prepareTree(treeData([{ id: 'a' }], [], 'missing')), /unknown vertex/);
+  const pair = treeData([{ id: 'a' }, { id: 'b' }], [{ source: 'a', target: 'b' }]);
+  assert.throws(() => prepareTree({ ...pair, root: 'b' }), /unique vertex without a parent/);
+  assert.throws(() => prepareTree(treeData([{ id: 'a' }, { id: 'b' }])), /exactly one root/);
+  assert.throws(() => prepareTree({ ...pair, edges: [...pair.edges, { source: 'b', target: 'a' }] }), /acyclic/);
+  assert.throws(() => prepareTree(treeData([{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+    [{ source: 'a', target: 'b' }, { source: 'a', target: 'c' }, { source: 'b', target: 'c' }])), /exactly one parent/);
+  assert.throws(() => prepareTree(treeData([{ id: 'root' }, { id: 'a' }, { id: 'b' }],
+    [{ source: 'a', target: 'b' }, { source: 'b', target: 'a' }])), /connected and acyclic/);
+  assert.throws(() => prepareTree({ ...pair, edges: [{ source: 'a', target: 'missing' }] }), /unknown node/);
+  assert.throws(() => prepareTree({ ...pair, edges: [...pair.edges, ...pair.edges] }), /Duplicate edge/);
 });
 
-test('20,000-node trees are handled iteratively, preserving input order', () => {
-  const data = { id: 'root', children: Array.from({ length: LIMITS.nodes - 1 }, (_, i) => ({ id: String(i) })) };
+test('tree roots are inferred and outgoing edge order overrides vertex array order', () => {
+  const data = treeData([{ id: 'a' }, { id: 'root' }, { id: 'b' }],
+    [{ source: 'root', target: 'b' }, { source: 'root', target: 'a' }]);
+  delete data.root;
+  const tree = prepareTree(data);
+  assert.equal(tree.root.id, 'root');
+  assert.deepEqual(tree.root.children.map(node => node.id), ['b', 'a']);
+  assert.deepEqual(tree.nodes.map(node => node.id), ['root', 'b', 'a']);
+});
+
+test('tree leaf weights and depth retain explicit safety limits', () => {
+  assert.throws(() => prepareTree(treeData([{ id: 'zero', weight: 0 }])), /positive total/);
+  assert.throws(() => prepareTree(treeData([{ id: 'inf', weight: Infinity }])), /Invalid tree/);
+  assert.throws(() => prepareTree(treeData([{ id: 'r', weight: 1 }, { id: 'leaf' }],
+    [{ source: 'r', target: 'leaf' }])), /cannot declare a leaf weight/);
+  assert.throws(() => prepareTree(treeData([{ id: 'r' }, { id: 'a', weight: 1e308 }, { id: 'b', weight: 1e308 }],
+    [{ source: 'r', target: 'a' }, { source: 'r', target: 'b' }])), /overflows/);
+  const vertices = Array.from({ length: LIMITS.depth + 2 }, (_, index) => ({ id: String(index) }));
+  const edges = vertices.slice(1).map((vertex, index) => ({ source: String(index), target: vertex.id }));
+  assert.throws(() => prepareTree(treeData(vertices, edges)), /maximum depth/);
+});
+
+test('20,000-vertex trees preserve edge order without recursion or input mutation', () => {
+  const vertices = [{ id: 'root' }, ...Array.from({ length: LIMITS.nodes - 1 }, (_, i) => ({ id: String(i) }))];
+  const data = treeData(vertices, vertices.slice(1).map(vertex => ({ source: 'root', target: vertex.id })));
   const tree = prepareTree(data);
   assert.equal(tree.nodes.length, LIMITS.nodes);
   assert.equal(tree.root.leaves, LIMITS.nodes - 1);
@@ -67,15 +97,15 @@ test('20,000-node trees are handled iteratively, preserving input order', () => 
   assert.equal(tree.nodes.at(-1).id, String(LIMITS.nodes - 2));
   assert.equal(layoutIcicle(tree.root).length, LIMITS.nodes);
   assert.equal(layoutTree(tree.root).length, LIMITS.nodes);
-  data.children.push({ id: 'extra' });
+  data.vertices.push({ id: 'extra' });
   assert.throws(() => prepareTree(data), /node limit/);
 });
 
-test('icicle uses summed leaf weights, preserves order, and tiles each parent', () => {
-  const tree = prepareTree({ id: 'root', children: [
-    { id: 'a', children: [{ id: 'a1', weight: 3 }, { id: 'a2', weight: 1 }] },
-    { id: 'b', weight: 2 }, { id: 'zero', weight: 0 },
-  ] });
+test('icicle uses summed leaf weights, preserves edge order, and tiles each parent', () => {
+  const tree = prepareTree(treeData([{ id: 'root' }, { id: 'a' }, { id: 'a1', weight: 3 },
+    { id: 'a2', weight: 1 }, { id: 'b', weight: 2 }, { id: 'zero', weight: 0 }],
+    [{ source: 'root', target: 'a' }, { source: 'a', target: 'a1' }, { source: 'a', target: 'a2' },
+      { source: 'root', target: 'b' }, { source: 'root', target: 'zero' }]));
   const boxes = layoutIcicle(tree.root, { width: 600 });
   const byId = new Map(boxes.map(box => [box.node.id, box]));
   assert.equal(byId.get('a').width, 400);

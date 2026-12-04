@@ -39,7 +39,16 @@ for (const directory of directories.values()) {
   });
 }
 
-const tree = prepareTree(data);
+const structure = { directed: true, root: data.id, vertices: [], edges: [] };
+const stack = [{ node: data, parent: null }];
+while (stack.length) {
+  const { node, parent } = stack.pop();
+  const { children = [], ...vertex } = node;
+  structure.vertices.push(vertex);
+  if (parent !== null) structure.edges.push({ source: parent, target: node.id });
+  for (let index = children.length - 1; index >= 0; index--) stack.push({ node: children[index], parent: node.id });
+}
+const tree = prepareTree(structure);
 const width = 1200;
 const padding = 12;
 const rowHeight = 42;
@@ -92,7 +101,7 @@ function renderSVG(colorScheme) {
 }
 
 await mkdir(new URL('../docs/assets/', import.meta.url), { recursive: true });
-await writeFile(new URL('../examples/repository-tree.json', import.meta.url), `${JSON.stringify(data, null, 2)}\n`);
+await writeFile(new URL('../examples/repository-tree.json', import.meta.url), `${JSON.stringify(structure, null, 2)}\n`);
 await writeFile(new URL('../docs/assets/repository-icicle.svg', import.meta.url), renderSVG('light'));
 await writeFile(new URL('../docs/assets/repository-icicle-dark.svg', import.meta.url), renderSVG('dark'));
 console.log(`Generated repository Tree JSON and light/dark README icicles from ${paths.length} Git-tracked files.`);

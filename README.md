@@ -13,8 +13,8 @@ the person viewing a diagram.
 - **Theme** describes how it looks.
 
 StructViz supports **Icicle Plot**, **Tree Diagram**, **Directed Graph**,
-**Undirected Graph**, and **DAG**. All renderers use SVG. Tree views share an
-ordered Tree format; graph views share a Graph format. Other structures remain
+**Undirected Graph**, and **DAG**. All renderers use SVG. All views share one
+vertex-edge data format, with structural validation for each renderer. Other structures remain
 future work; see [project scope](docs/PROJECT.md).
 
 | View | Standalone file | Embedded element | Example in `dist/examples/` |
@@ -70,7 +70,11 @@ Copy `dist/structviz.js` alongside your page, then use a custom element:
 <script>
   const plot = document.getElementById('plot');
   plot.config = { direction: 'right', sizing: 'weight' };
-  plot.data = { id: 'root', children: [{ id: 'A' }, { id: 'B' }] };
+  plot.data = {
+    directed: true,
+    vertices: [{ id: 'root' }, { id: 'A' }, { id: 'B' }],
+    edges: [{ source: 'root', target: 'A' }, { source: 'root', target: 'B' }]
+  };
   plot.theme = { fontSize: 14 };
 </script>
 ```
@@ -84,7 +88,7 @@ building, open `examples/embedded.html` directly. It references
 
 | Property | Behavior |
 | --- | --- |
-| `data` | A compatible Tree or Graph JSON object. Assign new data to redraw; `null` clears the drawing. |
+| `data` | A compatible vertex-edge data object. Assign new data to redraw; `null` clears the drawing. |
 | `theme` | A partial Theme object. Assign `{}` to restore automatic light/dark colors. |
 | `config` | The same settings as the standalone HTML config below. Assignments replace the config; omitted keys use defaults. |
 | `error` | Read-only: the current validation/loading `Error`, or `null`. |
@@ -111,114 +115,87 @@ You can also embed an unchanged standalone file with an iframe:
   style="display: block; width: 100%; height: 400px; border: 0;"></iframe>
 ```
 
-## Tree data v1
+## Data format v2
 
-```json
-{
-  "id": "root",
-  "label": "Root",
-  "children": [
-    { "id": "A", "label": "Alpha", "weight": 3 },
-    { "id": "B", "weight": 1, "attributes": { "category": "example" } }
-  ]
-}
-```
-
-The root object is itself a node. There is no renderer-specific envelope.
-
-| Property | Meaning |
-| --- | --- |
-| `id` | Required nonempty string, unique across the entire tree. |
-| `label` | Optional display label; defaults to `id`. Plain text only. |
-| `children` | Optional ordered array of child nodes. Missing or empty means leaf. |
-| `weight` | Optional finite, nonnegative **leaf** weight; defaults to 1. |
-| `attributes` | Optional object containing logical domain metadata. |
-
-Internal nodes cannot declare `weight`: their area is the sum of their descendant
-leaf weights. The total tree weight must be positive and finite. Icicle's default
-mode uses leaf weights; `"sizing": "leaves"` ignores weights and assigns each leaf
-one unit. Zero-weight leaves have no width in weighted mode; use `"sizing": "leaves"` to
-display them. Tree Diagram shows every node and uses topological position, not
-weight, for spacing. Both renderers preserve `children` order.
-
-No color, coordinate, font, direction, or other presentation key belongs in data.
-Unknown node keys are rejected. Put domain-specific values in `attributes`; they
-remain metadata and are never interpreted as styling or markup.
-
-The portable [Tree JSON Schema](schemas/tree.schema.json) uses JSON Schema draft-07.
-Runtime validation also checks global ID uniqueness, resource limits, and aggregate
-weights, which the schema alone does not express. Runtime node validation derives
-from the same schema and traverses the tree iteratively.
-
-See [the shared example](examples/tree.json) and
-[the minimal example](examples/minimal-tree.json).
-
-## Graph data v1
-
-Directed Graph, Undirected Graph, and DAG use the same
-[Graph JSON Schema](schemas/graph.schema.json):
+All five renderers use the same `vertices` / `edges` declaration, in JSON or inside
+an external JS wrapper:
 
 ```json
 {
   "directed": true,
-  "nodes": [
-    { "id": "source", "label": "Source" },
-    { "id": "build", "label": "Build" },
-    { "id": "test", "label": "Test" }
+  "root": "root",
+  "vertices": [
+    { "id": "root", "label": "Root" },
+    { "id": "A", "label": "Alpha", "weight": 3 },
+    { "id": "B", "weight": 1, "attributes": { "category": "example" } }
   ],
   "edges": [
-    { "source": "source", "target": "build" },
-    { "source": "source", "target": "test" },
-    { "source": "build", "target": "test", "label": "requires" }
+    { "source": "root", "target": "A" },
+    { "source": "root", "target": "B" }
   ]
 }
 ```
 
-`directed` is required and describes logical edge direction. Each node has a
-unique nonempty string `id` and an optional `label` defaulting to its ID. Each edge
-references existing node IDs through `source` and `target`, with optional `label`,
-finite numeric `weight`, and `attributes`. Nodes and the graph may also carry
-`attributes` for domain metadata. Edge weight is informational and does not change
-layout or appearance. Coordinates, colors, and unknown fields are rejected.
+| Property | Meaning |
+| --- | --- |
+| `directed` | Required boolean describing logical edge direction. |
+| `vertices` | Required array of vertices with globally unique, nonempty string IDs. |
+| `edges` | Required array of connections referencing existing IDs through `source` and `target`. |
+| `root` | Optional logical root ID. Must reference an existing vertex. Tree views infer it when omitted. |
+| `attributes` | Optional domain metadata on the whole structure. |
 
-- `digraph.html` requires `directed: true`, supports cycles, self-loops, and
-  reciprocal pairs with separate curved routes and arrowheads.
-- `graph.html` requires `directed: false`; edges have no arrowheads.
-  Swapping `source` and `target` describes the same undirected edge.
-- `dag.html` requires `directed: true` and rejects all directed cycles, including
-  self-loops and cycles in disconnected components. The exact same DAG JSON can
-  also be opened in `digraph.html` for a different perspective.
+Vertices accept `id`, optional plain-text `label` (defaults to ID), optional finite
+nonnegative `weight`, and optional `attributes`. Edges accept `source`, `target`,
+optional plain-text `label`, optional finite numeric `weight`, and optional
+`attributes`. Edge weights are informational. No colors, coordinates, fonts, or
+layout settings belong in data; unknown keys are rejected.
 
-Parallel edges are currently rejected: one edge per ordered pair for directed
-graphs, or unordered pair for undirected graphs. Isolated nodes, disconnected
-components, multiple DAG roots, and empty graphs are supported. Structural checks
-extend the portable schema with global uniqueness, endpoint references, and DAG
-acyclicity. Invalid data retains the last valid drawing.
+The [shared schema](schemas/graph.schema.json) describes the declaration. The
+[Tree schema](schemas/tree.schema.json) references it and adds nonempty directed
+shape requirements; register both schemas when validating Tree data externally.
+Runtime checks add unique IDs, valid references, duplicate-edge checks, and the
+structural requirements of the selected renderer. Parallel edges are rejected:
+one edge per ordered pair in directed data or unordered pair in undirected data.
 
-The two general graph views use a deterministic, bounded force simulation to
-produce a static layout. There is no ongoing animation or node dragging.
-Compact packing keeps disconnected components and isolated nodes nearby. DAG uses
-topological ranks and alternating ordering sweeps to reduce crossings; arrows
-always advance to a later rank. This is a compact layered layout, not a guarantee
-of a crossing-free drawing. Layouts are cached across theme changes and resizing.
-See the [directed](examples/digraph.json),
-[undirected](examples/graph.json), and [DAG](examples/dag.json) examples.
+This is a breaking replacement for v1: nested `children` and the old `nodes` field
+are no longer accepted. Put each vertex in `vertices` and each parent-child
+relationship in `edges`. The JS assignment wrapper, file names, and theme format
+are unchanged. There is no renderer-specific `type` field.
 
-For embedding, assign that same Graph object to the matching element:
+## Renderer compatibility
 
-```html
-<script src="./structviz.js"></script>
-<structviz-dag id="dependencies" style="height: 400px"></structviz-dag>
-<script>
-  const dependencies = document.getElementById('dependencies');
-  dependencies.config = { direction: 'right' };
-  dependencies.data = {
-    directed: true,
-    nodes: [{ id: 'source' }, { id: 'build' }],
-    edges: [{ source: 'source', target: 'build' }]
-  };
-</script>
-```
+| Renderer | Requirements beyond the shared declaration |
+| --- | --- |
+| `tree.html`, `icicle.html` | Nonempty directed rooted tree: connected, acyclic, exactly one vertex without a parent, and exactly one parent for every other vertex. |
+| `dag.html` | Directed acyclic data. Supports multiple roots and joins. |
+| `digraph.html` | Directed data, including cycles, self-loops, and reciprocal edges. |
+| `graph.html` | Undirected data (`directed: false`), including cycles and self-loops. |
+
+The same Tree data file works directly in Tree, Icicle, DAG, and Digraph, within
+each renderer's resource limits. DAG data also works in Digraph. Compatibility
+comes from the actual structure, not the filename. Directed data is not silently
+converted into undirected data. Empty and disconnected data are valid for general
+Graph/DAG views; Tree views enforce connectivity and a single root.
+
+For Tree, `root` must match the unique vertex with no incoming edges if provided.
+The relative order of edges with the same `source` defines child order, independent
+of vertex array order or where other edges occur. Internal vertices cannot declare
+`weight`: their total is the sum of descendant leaf weights, and the whole tree
+must have a positive finite total. Leaf weights default to 1. Icicle uses these
+weights by default, or counts leaves with `"sizing": "leaves"`. Zero-weight leaves
+can be viewed in leaf-count mode or Tree Diagram. Other graph views retain vertex
+weights without using them for layout. Normalization does not modify source data.
+
+The two general graph views use a deterministic bounded force simulation and
+compact component packing. DAG uses topological ranks and alternating ordering
+sweeps; arrows advance to later ranks. These are static layouts; dense graphs may
+overlap and crossings are not guaranteed to disappear. Layouts are cached across
+theme changes and resizing. Invalid input preserves the last valid drawing.
+
+See [Tree](examples/tree.json), [minimal Tree](examples/minimal-tree.json),
+[Digraph](examples/digraph.json), [Graph](examples/graph.json), and
+[DAG](examples/dag.json) source examples. Embedded elements accept this same object
+through their `data` property.
 
 ## Themes
 
@@ -267,7 +244,7 @@ For example, `examples/dag.js` contains:
 ```js
 window.STRUCTVIZ_DATA = {
   "directed": true,
-  "nodes": [{ "id": "A" }, { "id": "B" }],
+  "vertices": [{ "id": "A" }, { "id": "B" }],
   "edges": [{ "source": "A", "target": "B" }]
 };
 ```
@@ -440,7 +417,7 @@ Set `STRUCTVIZ_SCREENSHOT_DIR` to an existing directory to save screenshots.
 Embedding checks cover iframe sizing, offline components, values assigned before
 registration, independent instances, parent style/input isolation, live property
 updates, hidden elements, removal/reinsertion, and cancelled requests.
-Graph checks cover arrowheads, reverse routes, self-loops, DAG cycle failures,
+Compatibility checks load the same Tree JS in Tree, Icicle, DAG, and Digraph, and reject legacy v1 data. Graph checks cover arrowheads, reverse routes, self-loops, DAG cycle failures,
 empty graphs, external examples, graph themes, mobile layouts, and deep DAGs.
 Data script checks cover automatic offline startup, missing files, invalid and
 non-JSON payloads, syntax/runtime errors, parallel instances, restored parent

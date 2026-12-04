@@ -1,23 +1,25 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://structviz.dev/schemas/graph.schema.json",
-  "title": "StructViz Graph v1",
-  "description": "A directed or undirected graph without parallel edges. Self-loops are allowed outside DAG views. IDs, references, duplicate edges, and DAG acyclicity are checked at runtime. No coordinates or styling belong in data.",
+  "title": "StructViz Vertex-Edge Data v2",
+  "description": "A directed or undirected graph without parallel edges. Tree and DAG constraints are checked at runtime. Self-loops are allowed outside Tree and DAG views. No coordinates or styling belong in data.",
   "type": "object",
-  "required": ["directed", "nodes", "edges"],
+  "required": ["directed", "vertices", "edges"],
   "additionalProperties": false,
   "properties": {
     "directed": { "type": "boolean", "description": "Whether edges have a logical source-to-target direction." },
-    "nodes": { "type": "array", "items": { "$ref": "#/definitions/node" } },
+    "root": { "type": "string", "minLength": 1, "maxLength": 512, "description": "Optional logical root vertex ID; must reference an existing vertex." },
+    "vertices": { "type": "array", "items": { "$ref": "#/definitions/vertex" } },
     "edges": { "type": "array", "items": { "$ref": "#/definitions/edge" } },
     "attributes": { "type": "object", "description": "Domain metadata, never interpreted as markup or styling." }
   },
   "definitions": {
-    "node": {
+    "vertex": {
       "type": "object", "required": ["id"], "additionalProperties": false,
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 512 },
         "label": { "type": "string", "maxLength": 4096 },
+        "weight": { "type": "number", "minimum": 0, "description": "Nonnegative vertex weight. Tree views use leaf weights, defaulting to 1; other graph views retain it as metadata." },
         "attributes": { "type": "object" }
       }
     },
