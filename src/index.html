@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>StructViz</title>
+  <title>StructViz Gallery</title>
   <style>/*__STYLES__*/
-    .navigation {
-      max-width: 560px;
-      margin: 64px auto;
-      padding: 0 24px;
+    main {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 32px;
     }
     h1 {
       margin: 0;
@@ -19,29 +19,49 @@
     p {
       margin: 8px 0 24px;
     }
-    nav {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 12px;
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+    }
+    article {
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid #d4dcd6;
+      border-radius: 8px;
+    }
+    h2 {
+      margin: 0;
+      padding: 16px 20px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    iframe {
+      display: block;
+      width: 100%;
+      height: 360px;
+      border: 0;
     }
     a {
       color: inherit;
       text-underline-offset: 4px;
     }
+    @media (prefers-color-scheme: dark) {
+      article { border-color: #364348; }
+    }
+    @media (max-width: 800px) {
+      main { padding: 20px 12px; }
+      .gallery { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    }
   </style>
 </head>
 <body>
-  <main class="navigation">
+  <main>
     <h1>StructViz</h1>
     <p>One structure. Many perspectives.</p>
-    <nav aria-label="Renderers">
-      <a href="rooted-tree-icicle.html">Icicle plot</a>
-      <a href="rooted-tree-tree.html">Tree diagram</a>
-      <a href="digraph-force-directed.html">Directed graph</a>
-      <a href="graph-force-directed.html">Undirected graph</a>
-      <a href="dag-layered.html">DAG</a>
-    </nav>
+    <section class="gallery" aria-label="Visualization gallery">
+      <!--__RENDERERS__-->
+    </section>
   </main>
 </body>
 </html>

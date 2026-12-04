@@ -146,7 +146,7 @@ that cannot be placed clear of node shapes and existing labels.
 
 Renderer pages show only the SVG visualization and necessary errors. Do not include
 headers, toolbars, sidebars, forms, node selection, branch focus, zoom controls,
-or export buttons. No navigation page is published.
+or export buttons. A separate index page previews all renderers and links to them.
 Interactive application interfaces are deferred until requested.
 
 Support data through JSON file drop, direct JSON text paste, and source URLs
@@ -157,8 +157,13 @@ Hold Shift while dropping a file to load it as a theme. Do not infer the target
 from filenames. File pickers and import dialogs are deferred along with the rest
 of the application controls. Export support is deferred; no unused export module
 is kept. Pure layouts live in the flat `src/renderers/` directory, and the build
-generates the small boot entries. The navigation template in `src/index.html` is
-not part of the distribution.
+generates the small boot entries. The gallery template in `src/index.html` generates
+`dist/index.html`, embedding every standalone renderer with its default data in an
+iframe. Derive preview links and frames from the build targets to keep the gallery
+complete. Preview headings link to the full standalone files. Support offline use,
+responsive columns, and system light/dark themes without additional controls.
+The generated gallery is ignored by Git under the existing `dist/` rule and
+recreated on each build; its source template remains tracked.
 
 Respect browser security restrictions: `file://` cannot read arbitrary local JSON
 files. Reject relative local paths with a clear error directing users to drop or
@@ -221,7 +226,7 @@ reconnection reinstates rendering. Standalone files retain document-level input
 handling and remain embeddable through iframes.
 
 Keep `examples/embedded.html` in the source repository as a working integration
-example referencing `../dist/structviz.js`. The distribution contains
+example referencing `../dist/structviz.js`. The distribution contains `index.html`,
 `rooted-tree-icicle.html`, `rooted-tree-tree.html`, `digraph-force-directed.html`, `graph-force-directed.html`,
 `dag-layered.html`, `structviz.js`, and an `examples/` directory containing `rooted-tree.js`,
 `dag.js`, `digraph.js`, and `graph.js`. Name examples by data structure, not renderer.
@@ -238,7 +243,7 @@ Compile all artifacts and read example data before
 replacing the output directory, remove stale output, and embed project/dependency
 license notices in all six runtime files. Other examples, schemas, themes, and
 standalone license files are not copied into `dist/`. GitHub Pages hosts these artifacts
-directly, with no generated root index page.
+directly, with the gallery as the root index page.
 
 ## Acceptance Criteria
 

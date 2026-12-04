@@ -23,6 +23,8 @@
 | 无向图 | `graph-force-directed.html` | `<structviz-graph>` | `graph.js` |
 | 分层 DAG | `dag-layered.html` | `<structviz-dag>` | `dag.js` |
 
+构建后打开 `dist/index.html`，即可同时预览全部五种可视化，点击标题进入对应的独立 Renderer。展示页支持离线使用、窄屏布局和系统深浅色模式。它与整个 `dist/` 一样被 Git 忽略，每次构建都会重新生成。
+
 独立 HTML 按 `<数据类型>-<可视化名字>.html` 命名，前缀只取支持范围最大的结构。例如有向图力导向视图也接受 DAG 和有根树，因此使用 `digraph`；分层 DAG 视图要求无环，因此使用 `dag`。Tree 和 Icicle 都要求有根树，使用 `rooted-tree`。嵌入元素名称见上表。
 
 可以直接打开独立 HTML，也可以使用 `structviz.js` 提供的嵌入组件。两种用法复用同一套渲染、校验、主题和布局代码。
@@ -239,10 +241,11 @@ npm ci
 npm run check
 ```
 
-`check` 执行核心测试，发布目录包含五个独立 Renderer、一个组件脚本和独立的数据示例：
+`check` 执行核心测试，发布目录包含一个展示页、五个独立 Renderer、一个组件脚本和独立的数据示例：
 
 ```text
 dist/
+├── index.html
 ├── rooted-tree-icicle.html
 ├── rooted-tree-tree.html
 ├── digraph-force-directed.html
@@ -256,7 +259,7 @@ dist/
     └── dag.js
 ```
 
-构建将 JavaScript、依赖、CSS、默认主题和许可声明内嵌到运行产物中。编译成功后会替换 `dist/` 并清除旧产物，请将自己的数据和主题文件放在这个生成目录之外。源示例仍为 JSON：共享的 `examples/tree.json` 只生成一份供 Tree 和 Icicle 共用的 `dist/examples/rooted-tree.js`，其他示例生成 `dag.js`、`digraph.js`、`graph.js`，文件名描述数据结构。数据保存在这些外部脚本中，不打包进 Renderer HTML 或 `structviz.js`。其他示例、主题、Schema 和项目许可证保留在仓库原目录，不生成导航页。`structviz.js` 提供五个嵌入自定义元素，无须额外样式或运行时文件。生成文件和依赖目录由 Git 忽略。
+构建将 JavaScript、依赖、CSS、默认主题和许可声明内嵌到运行产物中。编译成功后会替换 `dist/` 并清除旧产物，请将自己的数据和主题文件放在这个生成目录之外。源示例仍为 JSON：共享的 `examples/tree.json` 只生成一份供 Tree 和 Icicle 共用的 `dist/examples/rooted-tree.js`，其他示例生成 `dag.js`、`digraph.js`、`graph.js`，文件名描述数据结构。数据保存在这些外部脚本中，不打包进 Renderer HTML 或 `structviz.js`。其他示例、主题、Schema 和项目许可证保留在仓库原目录。展示页通过 iframe 加载各个独立 Renderer 及其默认数据。`structviz.js` 提供五个嵌入自定义元素，无须额外样式或运行时文件。生成文件和依赖目录由 Git 忽略。
 
 ```sh
 npm test                          # 数据协议、布局、主题、加载器和大树测试
@@ -282,7 +285,7 @@ src/core/              共享加载、配置、校验、主题与 SVG 模块
 src/renderers/         Tree、Icicle、Graph 和 DAG 的纯布局函数
 src/embed.js           复用共享渲染器的嵌入组件
 src/shell.html         极简图形页面
-src/index.html         导航模板（不发布）
+src/index.html         展示页模板，生成 dist/index.html
 schemas/               可移植的 JSON Schema 协议
 themes/                默认主题与示例主题
 examples/              共享逻辑数据
@@ -295,7 +298,7 @@ dist/                  生成的发布文件与 GitHub Pages 内容
 
 ## GitHub Pages
 
-**Verify** 工作流会测试改动，并将 `dist/` 上传为可下载的构建产物。发布时，先在仓库 Pages 设置中将来源选为 **GitHub Actions**，然后手动运行 **Publish GitHub Pages** 工作流。它会构建并验证项目，上传并部署 `dist/`，包括外部示例数据脚本。访问已发布站点的 `/rooted-tree-icicle.html` 或 `/rooted-tree-tree.html`，不生成根目录的 `index.html`；如配置了自己的 JSON 来源地址，需要另行托管对应文件。在手动运行该工作流之前不会部署。各个渲染器从已发布站点下载后，也可以独立打开使用。
+**Verify** 工作流会测试改动，并将 `dist/` 上传为可下载的构建产物。发布时，先在仓库 Pages 设置中将来源选为 **GitHub Actions**，然后手动运行 **Publish GitHub Pages** 工作流。它会构建并验证项目，上传并部署 `dist/`，包括展示页和外部示例数据脚本。访问已发布站点的 `/index.html` 查看全部视图，或直接打开 `/rooted-tree-icicle.html` 等独立 Renderer；如配置了自己的 JSON 来源地址，需要另行托管对应文件。在手动运行该工作流之前不会部署。各个渲染器从已发布站点下载后，也可以独立打开使用。
 
 ## 许可证
 

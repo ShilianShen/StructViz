@@ -35,6 +35,11 @@ Both use the same rendering, validation, themes, and layout code.
 
 ## Open a renderer
 
+Open `dist/index.html` after building to preview all five visualizations together.
+Click a preview heading to open its standalone renderer. The gallery works offline,
+adapts to narrow screens, and follows the system light or dark theme. Like the rest
+of `dist/`, this generated page is ignored by Git and recreated on each build.
+
 Download the built distribution from the `structviz-standalone` GitHub Actions
 artifact, or build it locally using the developer commands below. Open
 any renderer HTML from the downloaded directory (or `dist/` after a local
@@ -381,11 +386,12 @@ npm ci
 npm run check
 ```
 
-`check` runs core tests and produces five standalone renderers, one component
-script, and separate data examples:
+`check` runs core tests and produces a gallery, five standalone renderers, one
+component script, and separate data examples:
 
 ```text
 dist/
+├── index.html
 ├── rooted-tree-icicle.html
 ├── rooted-tree-tree.html
 ├── digraph-force-directed.html
@@ -408,7 +414,7 @@ generate `dag.js`, `digraph.js`, and `graph.js`; names describe data structures,
 not visualizations. Data lives in those external scripts and is not bundled
 into renderer HTML or `structviz.js`. Other
 examples, themes, schemas, and the project license remain in their source locations.
-No navigation page is generated.
+The gallery embeds each standalone renderer in an iframe with its default data.
 `structviz.js` supplies all five embedded custom elements with no extra assets.
 Generated files and dependencies are ignored by Git.
 
@@ -455,7 +461,7 @@ src/core/              Shared loading, configuration, validation, themes, and SV
 src/renderers/         Pure Tree, Icicle, Graph, and DAG layouts
 src/embed.js           Embedded custom elements using the shared renderer
 src/shell.html         Minimal diagram page
-src/index.html         Navigation template (not distributed)
+src/index.html         Gallery template for generated dist/index.html
 schemas/               Portable JSON Schema contracts
 themes/                Default and example theme
 examples/              Shared logical data
@@ -475,9 +481,9 @@ different view of the same structure.
 The Verify workflow tests changes and uploads `dist/` as a downloadable artifact.
 To publish, select **GitHub Actions** as the repository's Pages source, then run
 the **Publish GitHub Pages** workflow manually. It builds and verifies the project,
-uploads `dist/`, including its external data scripts, and deploys it. Open a renderer
-directly on the published site, such as `/rooted-tree-icicle.html` or `/dag-layered.html`; no root
-`index.html` is generated.
+uploads `dist/`, including its gallery and external data scripts, and deploys it.
+Open `/index.html` to browse all views, or a renderer directly, such as
+`/rooted-tree-icicle.html` or `/dag-layered.html`.
 Host your own JSON alongside them if you configure source URLs. No deployment
 occurs until that workflow is run. Each renderer also works when downloaded from
 the published site and opened alone.

@@ -14,11 +14,11 @@ const notices = [
 ].join('\n');
 const licenseComment = `\n<!--\n${notices.replace(/--/g, '- -')}\n-->\n`;
 const renderers = {
-  icicle: { example: 'rooted-tree', file: 'rooted-tree-icicle.html' },
-  tree: { example: 'rooted-tree', file: 'rooted-tree-tree.html' },
-  digraph: { example: 'digraph', file: 'digraph-force-directed.html' },
-  graph: { example: 'graph', file: 'graph-force-directed.html' },
-  dag: { example: 'dag', file: 'dag-layered.html' },
+  icicle: { title: 'Icicle plot', example: 'rooted-tree', file: 'rooted-tree-icicle.html' },
+  tree: { title: 'Tree diagram', example: 'rooted-tree', file: 'rooted-tree-tree.html' },
+  digraph: { title: 'Directed force graph', example: 'digraph', file: 'digraph-force-directed.html' },
+  graph: { title: 'Undirected force graph', example: 'graph', file: 'graph-force-directed.html' },
+  dag: { title: 'Layered DAG', example: 'dag', file: 'dag-layered.html' },
 };
 for (const [name, { example, file }] of Object.entries(renderers)) {
   const sample = await readFile(`examples/${example === 'rooted-tree' ? 'tree' : example}.json`, 'utf8');
@@ -44,6 +44,13 @@ const embedded = await build({
   loader: { '.css': 'text' }, legalComments: 'inline', charset: 'ascii',
 });
 outputs.set('structviz.js', `${embedded.outputFiles[0].text}\n/*\n${notices.replace(/\*\//g, '* /')}\n*/\n`);
+const previews = Object.entries(renderers).map(([name, { title, file }]) => `
+      <article id="${name}">
+        <h2><a href="${file}">${title}</a></h2>
+        <iframe src="${file}" title="${title}"></iframe>
+      </article>`).join('\n');
+outputs.set('index.html', (await readFile('src/index.html', 'utf8'))
+  .replace('/*__STYLES__*/', () => styles).replace('<!--__RENDERERS__-->', () => previews) + licenseComment);
 
 // Compile everything before replacing the generated distribution and stale files.
 await rm('dist', { recursive: true, force: true });

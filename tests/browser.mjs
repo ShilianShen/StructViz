@@ -20,8 +20,8 @@ const star = (id, vertices) => ({
   vertices: [{ id }, ...vertices], edges: vertices.map(vertex => ({ source: id, target: vertex.id })) });
 const chainData = ids => ({ vertices: ids.map(id => ({ id })),
   edges: ids.slice(1).map((id, index) => ({ source: ids[index], target: id })) });
-assert.deepEqual((await readdir(path.join(root, 'dist'))).sort(), ['examples', 'structviz.js', ...Object.values(rendererFiles)].sort(),
-  'The distribution must contain all standalone renderers, one component script, and separate examples');
+assert.deepEqual((await readdir(path.join(root, 'dist'))).sort(), ['index.html', 'examples', 'structviz.js', ...Object.values(rendererFiles)].sort(),
+  'The distribution must contain a gallery, all standalone renderers, one component script, and separate examples');
 assert.deepEqual((await readdir(path.join(root, 'dist/examples'))).sort(), exampleFiles.map(name => `${name}.js`).sort(),
   'Examples must be named by structure, with one shared rooted-tree dataset');
 const graphSamples = Object.fromEntries(await Promise.all(graphKinds.map(async kind =>
@@ -43,6 +43,7 @@ for (const kind of kinds) {
   await cp(file, path.join(isolated, rendererFiles[kind]));
 }
 await cp(path.join(root, 'dist/structviz.js'), path.join(isolated, 'structviz.js'));
+await cp(path.join(root, 'dist/index.html'), path.join(isolated, 'index.html'));
 await cp(path.join(root, 'dist/examples'), path.join(isolated, 'examples'), { recursive: true });
 const fixtures = new Map();
 const server = createServer(async (request, response) => {
@@ -734,7 +735,37 @@ try {
     assert.equal(await frame.locator('#viewport').evaluate(element => element.clientHeight),260);
   }
 
+  await context.setOffline(true);
+  for (const scheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: scheme === 'light' ? 1440 : 390, height: 900 });
+    await page.goto(pathToFileURL(path.join(isolated, 'index.html')).href);
+    assert.equal(await page.locator('.gallery iframe').count(), kinds.length);
+    for (const kind of kinds) {
+      await page.locator(`#${kind} iframe`).scrollIntoViewIfNeeded();
+      assert.equal(await page.locator(`#${kind} a`).getAttribute('href'), rendererFiles[kind]);
+      const frame = page.frameLocator(`#${kind} iframe`);
+      await frame.locator('[data-node]').first().waitFor();
+      assert.equal(await frame.locator('[data-node]').count(), graphSamples[kind]?.vertices.length ?? sample.vertices.length);
+      assert.equal(await frame.locator('#error').isVisible(), false);
+      assert.equal(await frame.locator('svg > rect').first().getAttribute('fill'),
+        scheme === 'light' ? '#f6f7f4' : '#161e22');
+    }
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    assert.equal(await page.locator('body').evaluate(element => getComputedStyle(element).backgroundColor),
+      scheme === 'light' ? 'rgb(246, 247, 244)' : 'rgb(22, 30, 34)');
+    if (process.env.STRUCTVIZ_SCREENSHOT_DIR) {
+      await page.locator('#dag').screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-gallery-dag-${scheme}.png`) });
+      await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-gallery-${scheme}.png`), fullPage: true });
+    }
+  }
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await context.setOffline(false);
+  await page.goto(`${base}/index.html`);
+  await page.locator('#dag a').click();
+  assert.equal(page.url(), `${base}/${rendererFiles.dag}`);
+  await page.locator('[data-node]').first().waitFor();
   fixtures.set('/components.html', embeddingPage.replace('./structviz.js','/structviz.js'));
   await page.goto(`${base}/components.html`);
   await page.locator('#first').locator('[data-node="root"]').waitFor();
