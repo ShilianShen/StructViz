@@ -1,6 +1,7 @@
 import Ajv from 'ajv';
 import treeSchema from '../../schemas/tree.schema.json' with { type: 'json' };
 import themeSchema from '../../schemas/theme.schema.json' with { type: 'json' };
+import graphSchema from '../../schemas/graph.schema.json' with { type: 'json' };
 
 const ajv = new Ajv({ allErrors: true, strict: true, strictRequired: false });
 const validateNode = ajv.compile({
@@ -10,8 +11,10 @@ const validateNode = ajv.compile({
   properties: { ...treeSchema.definitions.node.properties, children: { type: 'array' } },
 });
 const validateThemeSchema = ajv.compile(themeSchema);
+const validateGraphSchema = ajv.compile(graphSchema);
 
 export const LIMITS = Object.freeze({ bytes: 10 * 1024 * 1024, nodes: 20000, depth: 256 });
+export const GRAPH_LIMITS = Object.freeze({ nodes: 1000, edges: 5000 });
 
 function schemaMessage(validate, prefix) {
   return `${prefix}: ${validate.errors.slice(0, 4).map(error =>
@@ -43,4 +46,12 @@ export function validateTree(root) {
 export function validateTheme(theme) {
   if (!validateThemeSchema(theme)) throw new Error(schemaMessage(validateThemeSchema, 'Invalid theme'));
   return theme;
+}
+
+export function validateGraph(data) {
+  if (data && (data.nodes?.length > GRAPH_LIMITS.nodes || data.edges?.length > GRAPH_LIMITS.edges)) {
+    throw new Error(`Graph exceeds the ${GRAPH_LIMITS.nodes}-node or ${GRAPH_LIMITS.edges}-edge limit.`);
+  }
+  if (!validateGraphSchema(data)) throw new Error(schemaMessage(validateGraphSchema, 'Invalid graph'));
+  return data;
 }

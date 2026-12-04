@@ -12,9 +12,18 @@ the person viewing a diagram.
 - **Renderer** describes how to see it.
 - **Theme** describes how it looks.
 
-The first release supports **Icicle Plot** and **Tree Diagram**, using exactly the
-same ordered Tree data format. SVG is the rendering format. Other structures and
-renderers remain future work; see [project scope](docs/PROJECT.md).
+StructViz supports **Icicle Plot**, **Tree Diagram**, **Directed Graph**,
+**Undirected Graph**, and **DAG**. All renderers use SVG. Tree views share an
+ordered Tree format; graph views share a Graph format. Other structures remain
+future work; see [project scope](docs/PROJECT.md).
+
+| View | Standalone file | Embedded element | Example in `dist/examples/` |
+| --- | --- | --- | --- |
+| Icicle | `icicle.html` | `<structviz-icicle>` | `icicle.json` |
+| Tree | `tree.html` | `<structviz-tree>` | `tree.json` |
+| Directed graph | `directed-graph.html` | `<structviz-directed-graph>` | `directed-graph.json` |
+| Undirected graph | `undirected-graph.html` | `<structviz-undirected-graph>` | `undirected-graph.json` |
+| Layered DAG | `dag.html` | `<structviz-dag>` | `dag.json` |
 
 Use either a standalone HTML file or the embedded components from `structviz.js`.
 Both use the same rendering, validation, themes, and layout code.
@@ -23,11 +32,11 @@ Both use the same rendering, validation, themes, and layout code.
 
 Download the built distribution from the `structviz-standalone` GitHub Actions
 artifact, or build it locally using the developer commands below. Open
-`icicle.html` or `tree.html` from the downloaded directory (or `dist/` after a local
+any renderer HTML from the downloaded directory (or `dist/` after a local
 build). You may copy either HTML file anywhere and open it directly. Default themes
 are embedded and work offline. No data is embedded: the page stays empty until
-you provide data. To try an example, drop `examples/icicle.json` into `icicle.html`
-or `examples/tree.json` into `tree.html` from the downloaded distribution.
+you provide data. To try an example, drop the correspondingly named JSON from
+`examples/` into the renderer, such as `examples/dag.json` into `dag.html`.
 
 The renderer page shows only the visualization, with no toolbar, sidebar, forms,
 or node selection controls.
@@ -38,7 +47,7 @@ or node selection controls.
   theme to restore the default. Filenames do not determine file meaning.
 - Edit the clearly marked configuration block near the top of the HTML to set
   direction, sizing, and optional JSON source URLs, as shown below.
-- Hover a node for its label, ID, leaf count, and weight. Large diagrams scroll
+- Hover a node or edge for its full label and structural details. Large diagrams scroll
   naturally inside the page.
 
 Invalid input shows an error and preserves the last valid diagram. File pickers,
@@ -63,7 +72,7 @@ Copy `dist/structviz.js` alongside your page, then use a custom element:
 </script>
 ```
 
-Use `<structviz-tree>` for Tree Diagram. Load the script once for any number of
+Use the element names in the table above for other views. Load the script once for any number of
 instances. The classic script bundles its CSS and dependencies and works offline,
 including on local HTML pages. No framework or build is needed by the embedding
 page. A complete [example](examples/embedded.html) stays in the repository; after
@@ -72,7 +81,7 @@ building, open `examples/embedded.html` directly. It references
 
 | Property | Behavior |
 | --- | --- |
-| `data` | A Tree JSON object. Assign new data to redraw; `null` clears the drawing. |
+| `data` | A compatible Tree or Graph JSON object. Assign new data to redraw; `null` clears the drawing. |
 | `theme` | A partial Theme object. Assign `{}` to restore automatic light/dark colors. |
 | `config` | The same settings as the standalone HTML config below. Assignments replace the config; omitted keys use defaults. |
 | `error` | Read-only: the current validation/loading `Error`, or `null`. |
@@ -140,6 +149,73 @@ from the same schema and traverses the tree iteratively.
 See [the shared example](examples/tree.json) and
 [the minimal example](examples/minimal-tree.json).
 
+## Graph data v1
+
+Directed Graph, Undirected Graph, and DAG use the same
+[Graph JSON Schema](schemas/graph.schema.json):
+
+```json
+{
+  "directed": true,
+  "nodes": [
+    { "id": "source", "label": "Source" },
+    { "id": "build", "label": "Build" },
+    { "id": "test", "label": "Test" }
+  ],
+  "edges": [
+    { "source": "source", "target": "build" },
+    { "source": "source", "target": "test" },
+    { "source": "build", "target": "test", "label": "requires" }
+  ]
+}
+```
+
+`directed` is required and describes logical edge direction. Each node has a
+unique nonempty string `id` and an optional `label` defaulting to its ID. Each edge
+references existing node IDs through `source` and `target`, with optional `label`,
+finite numeric `weight`, and `attributes`. Nodes and the graph may also carry
+`attributes` for domain metadata. Edge weight is informational and does not change
+layout or appearance. Coordinates, colors, and unknown fields are rejected.
+
+- `directed-graph.html` requires `directed: true`, supports cycles, self-loops, and
+  reciprocal pairs with separate curved routes and arrowheads.
+- `undirected-graph.html` requires `directed: false`; edges have no arrowheads.
+  Swapping `source` and `target` describes the same undirected edge.
+- `dag.html` requires `directed: true` and rejects all directed cycles, including
+  self-loops and cycles in disconnected components. The exact same DAG JSON can
+  also be opened in `directed-graph.html` for a different perspective.
+
+Parallel edges are currently rejected: one edge per ordered pair for directed
+graphs, or unordered pair for undirected graphs. Isolated nodes, disconnected
+components, multiple DAG roots, and empty graphs are supported. Structural checks
+extend the portable schema with global uniqueness, endpoint references, and DAG
+acyclicity. Invalid data retains the last valid drawing.
+
+The two general graph views use a deterministic, bounded force simulation to
+produce a static layout. There is no ongoing animation or node dragging.
+Compact packing keeps disconnected components and isolated nodes nearby. DAG uses
+topological ranks and alternating ordering sweeps to reduce crossings; arrows
+always advance to a later rank. This is a compact layered layout, not a guarantee
+of a crossing-free drawing. Layouts are cached across theme changes and resizing.
+See the [directed](examples/directed-graph.json),
+[undirected](examples/undirected-graph.json), and [DAG](examples/dag.json) examples.
+
+For embedding, assign that same Graph object to the matching element:
+
+```html
+<script src="./structviz.js"></script>
+<structviz-dag id="dependencies" style="height: 400px"></structviz-dag>
+<script>
+  const dependencies = document.getElementById('dependencies');
+  dependencies.config = { direction: 'right' };
+  dependencies.data = {
+    directed: true,
+    nodes: [{ id: 'source' }, { id: 'build' }],
+    edges: [{ source: 'source', target: 'build' }]
+  };
+</script>
+```
+
 ## Themes
 
 Themes only control visual appearance. They never transform the data or choose a
@@ -158,13 +234,15 @@ layout algorithm. For example:
 Renderers follow the system's light or dark preference automatically.
 An open renderer updates when that preference changes, without adding any controls.
 Each import merges with the active mode's defaults ([light](themes/default.json),
-[dark](themes/dark.json)), including nested `tree` properties. Custom properties
+[dark](themes/dark.json)), including nested `tree` and `graph` properties. Custom properties
 take precedence and remain applied when the system mode changes. Importing `{}`
 removes custom overrides and restores automatic colors. Each import replaces the
 previous override rather than accumulating overrides. Palettes replace the default
-array. Both renderers accept the same
+array. All renderers accept the same
 [Theme Schema](schemas/theme.schema.json); only Tree Diagram uses `tree.linkColor`
-and `tree.linkWidth`. Loading the dark theme explicitly keeps its colors in either mode.
+and `tree.linkWidth`. Graph views use `graph.edgeColor` and `graph.edgeWidth`;
+partial nested overrides merge with the active mode's defaults. Loading the dark
+theme explicitly keeps its colors in either mode.
 
 Shared properties are `background`, `foreground`, `muted`, `surface`, `border`,
 `fontFamily`, `fontSize`, `palette`, `borderRadius`, and `gap`. Colors use `#RGB` or
@@ -178,7 +256,7 @@ their `config` property. Both keep settings separate from data and theme.
 
 ## Configure the HTML
 
-Open your copy of `icicle.html` or `tree.html` in a text editor. Near the top, find
+Open your copy of any renderer HTML in a text editor. Near the top, find
 **EDIT RENDERER SETTINGS HERE** and edit this JSON block:
 
 ```html
@@ -200,8 +278,8 @@ parameters do not configure the renderer.
 
 | Setting | Values / behavior |
 | --- | --- |
-| `direction` | `down` (default): descendants below their parents; `right`: descendants to the right. Both renderers support it. |
-| `sizing` | Icicle: `weight` (default) or `leaves`. Tree Diagram accepts but ignores it. |
+| `direction` | Tree and DAG: `down` (default) advances depth/rank downward; `right` advances it rightward. General graph views transpose the layout axes. |
+| `sizing` | Icicle: `weight` (default) or `leaves`. Other views accept but ignore it. |
 | `dataUrl` | `null` (default), or a relative/absolute HTTP(S) JSON URL. The page stays empty until data is provided; there is no fallback dataset. |
 | `themeUrl` | `null` (default), or a relative/absolute HTTP(S) theme JSON URL. Without overrides, colors follow the system. |
 
@@ -213,7 +291,8 @@ you save in the HTML persist.
 
 For a hosted renderer, the same block can load separate JSON files automatically:
 use `examples/tree.json` for Tree Diagram or `examples/icicle.json` for Icicle Plot.
-Both distributed examples contain the same tree. Custom theme files must be hosted
+Those two examples contain the same tree. Other views use their matching
+`examples/<renderer>.json`. Custom theme files must be hosted
 separately if a `themeUrl` is configured.
 
 ```json
@@ -238,8 +317,13 @@ regenerates `dist/` and replaces edits made directly to generated HTML files.
 
 ## Rendering limits
 
-- JSON inputs: at most **10 MiB** each; at most **20,000 nodes** and **256 edges of
+- JSON inputs: at most **10 MiB** each; trees have at most **20,000 nodes** and **256 edges of
   depth** from the root. These are explicit operational limits, not schema limits.
+- Graph and DAG inputs: at most **1,000 nodes** and **5,000 edges**. Force layout
+  uses pairwise repulsion with bounded iterations; these limits bound work in the
+  browser. Graphs above 150 nodes omit node labels and above 120 edges omit edge
+  labels, retaining full native tooltips. Edge labels that cannot fit without
+  covering a node or another label are also omitted. Dense graphs may still overlap.
 - Validation, aggregation, and layouts use iterative traversals. SVG elements are
   created per visible node. Narrow Icicle cells and dense tree levels omit labels;
   native hover information remains available. Very large SVGs can still be slow;
@@ -265,26 +349,34 @@ npm ci
 npm run check
 ```
 
-`check` runs core tests and produces three runtime files plus separate data examples:
+`check` runs core tests and produces five standalone renderers, one component
+script, and separate data examples:
 
 ```text
 dist/
 ├── icicle.html
 ├── tree.html
+├── directed-graph.html
+├── undirected-graph.html
+├── dag.html
 ├── structviz.js
 └── examples/
     ├── icicle.json
-    └── tree.json
+    ├── tree.json
+    ├── directed-graph.json
+    ├── undirected-graph.json
+    └── dag.json
 ```
 
 The build embeds JavaScript, dependencies, CSS, default themes, and license
 notices in the runtime artifacts. After compilation succeeds, it replaces `dist/`
 and removes stale output. Keep your own data and theme files outside that generated
 directory. The shared source `examples/tree.json` is copied to both renderer-named
-JSON files in `dist/examples/`; no data is bundled into HTML or JavaScript. Other
+Tree JSON files in `dist/examples/`. Graph examples are copied under their own
+renderer names; no data is bundled into HTML or JavaScript. Other
 examples, themes, schemas, and the project license remain in their source locations.
 No navigation page is generated.
-`structviz.js` supplies the two embedded custom elements with no extra assets.
+`structviz.js` supplies all five embedded custom elements with no extra assets.
 Generated files and dependencies are ignored by Git.
 
 ```sh
@@ -300,7 +392,7 @@ To use an installed Google Chrome instead of downloading Chromium:
 PLAYWRIGHT_CHANNEL=chrome npm run test:browser
 ```
 
-Browser tests exercise both renderers opened alone as offline `file://` pages,
+Browser tests exercise all renderers opened alone as offline `file://` pages,
 verify that no application controls remain, and cover drop, paste, Shift-drop
 themes, unsafe text, validation failures, configured HTTP URL loading,
 stale-request handling, 5,000-node SVG rendering, and mobile sizing.
@@ -313,6 +405,8 @@ Set `STRUCTVIZ_SCREENSHOT_DIR` to an existing directory to save screenshots.
 Embedding checks cover iframe sizing, offline components, values assigned before
 registration, independent instances, parent style/input isolation, live property
 updates, hidden elements, removal/reinsertion, and cancelled requests.
+Graph checks cover arrowheads, reverse routes, self-loops, DAG cycle failures,
+empty graphs, external examples, graph themes, mobile layouts, and deep DAGs.
 
 Development dependencies are deliberately small: [Ajv](https://ajv.js.org/) validates
 the shared schemas, [esbuild](https://esbuild.github.io/) bundles each renderer,
@@ -322,7 +416,7 @@ frameworks.
 
 ```text
 src/core/              Shared loading, configuration, validation, themes, and SVG
-src/renderers/         Pure layouts: icicle.js and tree.js
+src/renderers/         Pure Tree, Icicle, Graph, and DAG layouts
 src/embed.js           Embedded custom elements using the shared renderer
 src/shell.html         Minimal diagram page
 src/index.html         Navigation template (not distributed)
@@ -345,8 +439,9 @@ different view of the same structure.
 The Verify workflow tests changes and uploads `dist/` as a downloadable artifact.
 To publish, select **GitHub Actions** as the repository's Pages source, then run
 the **Publish GitHub Pages** workflow manually. It builds and verifies the project,
-uploads `dist/`, including its example JSON files, and deploys it. Open `/icicle.html` or
-`/tree.html` directly on the published site; no root `index.html` is generated.
+uploads `dist/`, including its example JSON files, and deploys it. Open a renderer
+directly on the published site, such as `/icicle.html` or `/dag.html`; no root
+`index.html` is generated.
 Host your own JSON alongside them if you configure source URLs. No deployment
 occurs until that workflow is run. Each renderer also works when downloaded from
 the published site and opened alone.
@@ -354,7 +449,7 @@ the published site and opened alone.
 ## License
 
 [MIT](LICENSE). Project and bundled dependency license notices are embedded in
-both standalone HTML files and `structviz.js`.
+all standalone HTML files and `structviz.js`.
 
 ## Repository structure
 

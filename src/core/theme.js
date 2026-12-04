@@ -13,6 +13,7 @@ export function mergeTheme(overrides = {}, colorScheme = 'light') {
     ...overrides,
     palette: [...(overrides.palette ?? mode.palette ?? defaults.palette)],
     tree: { ...defaults.tree, ...mode.tree, ...overrides.tree },
+    graph: { ...defaults.graph, ...mode.graph, ...overrides.graph },
   };
 }
 

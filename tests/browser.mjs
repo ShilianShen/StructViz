@@ -7,14 +7,18 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-assert.deepEqual((await readdir(path.join(root, 'dist'))).sort(), ['examples', 'icicle.html', 'structviz.js', 'tree.html'],
-  'The distribution must contain three runtime artifacts and separate examples');
-assert.deepEqual((await readdir(path.join(root, 'dist/examples'))).sort(), ['icicle.json', 'tree.json']);
+const kinds = ['icicle', 'tree', 'directed-graph', 'undirected-graph', 'dag'];
+const graphKinds = ['directed-graph', 'undirected-graph', 'dag'];
+assert.deepEqual((await readdir(path.join(root, 'dist'))).sort(), ['examples', 'structviz.js', ...kinds.map(kind => `${kind}.html`)].sort(),
+  'The distribution must contain all standalone renderers, one component script, and separate examples');
+assert.deepEqual((await readdir(path.join(root, 'dist/examples'))).sort(), kinds.map(kind => `${kind}.json`).sort());
+const graphSamples = Object.fromEntries(await Promise.all(graphKinds.map(async kind =>
+  [kind, JSON.parse(await readFile(path.join(root, `dist/examples/${kind}.json`), 'utf8'))])));
 const sample = JSON.parse(await readFile(path.join(root, 'dist/examples/tree.json'), 'utf8'));
 assert.deepEqual(JSON.parse(await readFile(path.join(root, 'dist/examples/icicle.json'), 'utf8')), sample,
   'Both renderer examples must use the same shared tree data');
 const isolated = await mkdtemp(path.join(tmpdir(), 'structviz-browser-'));
-for (const kind of ['icicle', 'tree']) await cp(path.join(root, `dist/${kind}.html`), path.join(isolated, `${kind}.html`));
+for (const kind of kinds) await cp(path.join(root, `dist/${kind}.html`), path.join(isolated, `${kind}.html`));
 await cp(path.join(root, 'dist/structviz.js'), path.join(isolated, 'structviz.js'));
 const fixtures = new Map();
 const server = createServer(async (request, response) => {
@@ -281,11 +285,88 @@ try {
   assert.ok(rootBox.height > rootBox.width, 'The saved HTML config must control direction');
   assert.equal(requests.length, 0, 'Ignored address parameters must not trigger URL requests');
 
+  for (const kind of graphKinds) {
+    const data = graphSamples[kind];
+    const url = pathToFileURL(path.join(isolated, `${kind}.html`)).href;
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await page.goto(url);
+    assert.equal(await page.locator('svg').count(), 0);
+    assert.equal(await page.locator('#error').isVisible(), false);
+    await drop(data);
+    await page.locator(`[data-node="${data.nodes[0].id}"]`).waitFor();
+    assert.equal(await page.locator('[data-node]').count(), data.nodes.length);
+    assert.equal(await page.locator('[data-edge]').count(), data.edges.length);
+    assert.equal(await page.locator('[data-edge] path[marker-end]').count(), data.directed ? data.edges.length : 0);
+    await assertMinimalPage();
+    await assertViewportLayout();
+    assert.match(await page.locator('[data-node] title').first().textContent(), /ID:/);
+    assert.match(await page.locator('[data-edge] title').first().textContent(), data.directed ? /→/ : /—/);
+    if (kind === 'directed-graph') {
+      const routes = await page.locator('[data-source="client"][data-target="gateway"] path, [data-source="gateway"][data-target="client"] path').evaluateAll(paths => paths.map(element => element.getAttribute('d')));
+      assert.equal(new Set(routes).size, 2, 'Reciprocal edges must have different routes');
+      assert.match(await page.locator('[data-source="events"][data-target="events"] path').getAttribute('d'), /C/);
+    }
+    const coordinates = await page.locator('[data-shape]').evaluateAll(nodes => nodes.map(node => [node.getAttribute('cx'), node.getAttribute('cy')]));
+    for (const scheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await assertBackground(scheme === 'light' ? '#f6f7f4' : '#161e22');
+      assert.deepEqual(await page.locator('[data-shape]').evaluateAll(nodes => nodes.map(node => [node.getAttribute('cx'), node.getAttribute('cy')])), coordinates,
+        'Theme changes must not rerun graph layout');
+      if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-${kind}-${scheme}.png`) });
+    }
+    await drop({ graph: { edgeColor: '#abc', edgeWidth: 3 } }, true);
+    assert.equal(await page.locator('[data-edge] path').first().getAttribute('stroke'), '#abc');
+    assert.equal(await page.locator('[data-edge] path').first().getAttribute('stroke-width'), '3');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await assertBackground('#f6f7f4');
+    assert.equal(await page.locator('[data-edge] path').first().getAttribute('stroke'), '#abc');
+    await drop({}, true);
+    await paste({ ...data, edges: [{ source: data.nodes[0].id, target: 'missing' }] });
+    assert.match(await page.locator('#error').textContent(), /unknown node/);
+    assert.equal(await page.locator('[data-edge]').count(), data.edges.length, 'Invalid data must retain the graph');
+    if (kind === 'dag') {
+      await paste(graphSamples['directed-graph']);
+      assert.match(await page.locator('#error').textContent(), /directed cycle/);
+      assert.equal(await page.locator('[data-node]').count(), data.nodes.length);
+    }
+    await paste({ directed: data.directed, nodes: [{ id: '<script>', label: '<img src=x onerror=alert(1)>' }], edges: [{ source: '<script>', target: '<script>', label: '<svg onload=alert(1)>' }].filter(() => kind !== 'dag') });
+    assert.equal(await page.locator('[data-node]').count(), 1);
+    assert.equal(await page.locator('#viewport img, #viewport script, #viewport svg svg').count(), 0);
+    await paste({ directed: data.directed, nodes: [], edges: [] });
+    assert.equal(await page.locator('svg').count(), 0, 'An empty graph clears the drawing');
+    await paste(data);
+    assert.equal(await page.locator('#error').isVisible(), false);
+    await page.setViewportSize({ width: 390, height: 650 });
+    await page.waitForTimeout(150);
+    await assertViewportLayout();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-${kind}-mobile.png`) });
+    await page.reload();
+    assert.equal(await page.locator('svg').count(), 0, 'Graph data must not be embedded or persisted');
+
+    await page.goto(await rendererURL(kind, { direction: 'right' }));
+    await paste(data);
+    if (kind === 'dag') {
+      const positions = await page.locator('[data-shape]').evaluateAll(nodes => Object.fromEntries(nodes.map(node => [node.parentNode.getAttribute('data-node'), Number(node.getAttribute('cx'))])));
+      for (const edge of data.edges) assert.ok(positions[edge.target] > positions[edge.source], 'Every DAG edge must advance in the selected direction');
+      const chain = { directed: true, nodes: Array.from({ length: 300 }, (_, index) => ({ id: `chain-${index}` })), edges: Array.from({ length: 299 }, (_, index) => ({ source: `chain-${index}`, target: `chain-${index + 1}` })) };
+      await paste(chain);
+      assert.equal(await page.locator('[data-node]').count(), 300);
+      await page.locator('#viewport').evaluate(element => { element.scrollLeft = element.scrollWidth; });
+      assert.equal(await page.locator('[data-node="chain-299"]').evaluate(element => {
+        const box = element.getBoundingClientRect();
+        return box.left >= 0 && box.right <= innerWidth;
+      }), true);
+    }
+    await page.emulateMedia({ colorScheme: 'light' });
+  }
+  assert.equal(requests.length, 0, 'Graph renderers must work offline without companion files');
+
   await context.setOffline(false);
-  for (const kind of ['icicle', 'tree']) {
+  for (const kind of kinds) {
     await page.goto(await rendererURL(kind, { dataUrl: `dist/examples/${kind}.json` }, 'http'));
-    await page.waitForSelector('[data-node="structviz"]');
-    assert.equal(await page.locator('[data-node]').count(), 13);
+    await page.waitForSelector(`[data-node="${graphSamples[kind]?.nodes[0].id ?? 'structviz'}"]`);
+    assert.equal(await page.locator('[data-node]').count(), graphSamples[kind]?.nodes.length ?? 13);
     assert.equal(await page.locator('#error').isVisible(), false);
   }
   for (const kind of ['icicle', 'tree']) {
@@ -503,19 +584,39 @@ try {
   if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({path:path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR,'structviz-components.png')});
   assert.equal(requests.length, requestsBeforeEmbedding, 'Embedded components must work offline from one local script');
 
+  for (const kind of graphKinds) {
+    await page.evaluate(kind => {
+      const element = document.createElement(`structviz-${kind}`);
+      element.id = 'graph-component';
+      element.style.height = '400px';
+      document.body.append(element);
+    }, kind);
+    const component = page.locator('#graph-component');
+    assert.equal(await component.locator('svg').count(), 0);
+    await component.evaluate((element, data) => { element.data = data; }, graphSamples[kind]);
+    await component.locator('[data-node]').first().waitFor();
+    assert.equal(await component.locator('[data-edge]').count(), graphSamples[kind].edges.length);
+    await component.evaluate((element, data) => { element.data = data; }, graphSamples[kind === 'undirected-graph' ? 'dag' : 'undirected-graph']);
+    assert.match(await component.locator('#error').textContent(), /requires directed/);
+    assert.equal(await component.locator('[data-node]').count(), graphSamples[kind].nodes.length);
+    await component.evaluate(element => { element.data = null; });
+    assert.equal(await component.locator('svg').count(), 0);
+    await component.evaluate(element => { element.remove(); });
+  }
+
   const iframeFile = path.join(isolated,'iframes.html');
-  await writeFile(iframeFile, '<!doctype html><html><body><iframe id="frame-icicle" title="Icicle" src="./icicle.html" style="width:400px;height:260px;border:0"></iframe><iframe id="frame-tree" title="Tree" src="./tree.html" style="width:400px;height:260px;border:0"></iframe></body></html>');
+  await writeFile(iframeFile, `<!doctype html><html><body>${kinds.map(kind => `<iframe id="frame-${kind}" title="${kind}" src="./${kind}.html" style="width:400px;height:260px;border:0"></iframe>`).join('')}</body></html>`);
   await page.goto(pathToFileURL(iframeFile).href);
-  for (const kind of ['icicle','tree']) {
+  for (const kind of kinds) {
     const frame = page.frameLocator(`#frame-${kind}`);
     assert.equal(await frame.locator('svg').count(), 0, 'Iframes must also start empty without data');
     await frame.locator('#viewport').evaluate((element, data) => {
       const clipboardData = new DataTransfer();
       clipboardData.setData('text/plain', JSON.stringify(data));
       element.ownerDocument.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
-    }, sample);
-    await frame.locator('[data-node="structviz"]').waitFor();
-    assert.equal(await frame.locator('[data-node]').count(),13);
+    }, graphSamples[kind] ?? sample);
+    await frame.locator('[data-node]').first().waitFor();
+    assert.equal(await frame.locator('[data-node]').count(), graphSamples[kind]?.nodes.length ?? 13);
     assert.equal(await frame.locator('#viewport').evaluate(element => element.clientHeight),260);
   }
 
@@ -558,7 +659,7 @@ try {
     }
   }
   assert.deepEqual(errors, [], 'No uncaught browser errors');
-  console.log('Browser checks passed: standalone HTML, iframe embedding, offline components, pre-upgrade properties, isolated instances/styles/input, reactive data/theme/config, lifecycle cleanup, URL races, layouts, themes, 5,000-node renderers, mobile, and README images.');
+  console.log('Browser checks passed: five offline renderers and components, directed/undirected edges, DAG cycles and deep layouts, empty startup, iframe embedding, pre-upgrade properties, isolated instances/styles/input, reactive data/theme/config, lifecycle cleanup, URL races, themes, 5,000-node trees, mobile, and README images.');
 } finally {
   await browser?.close();
   server.closeAllConnections();

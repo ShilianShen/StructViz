@@ -7,14 +7,14 @@ process.chdir(root);
 const outputs = new Map();
 const styles = (await transform(await readFile('src/styles.css', 'utf8'), { loader: 'css', minify: true })).code;
 const shell = await readFile('src/shell.html', 'utf8');
-const sample = await readFile('examples/tree.json', 'utf8');
 const notices = [
   await readFile('LICENSE', 'utf8'),
   ...await Promise.all(['ajv/LICENSE', 'fast-deep-equal/LICENSE', 'fast-uri/LICENSE', 'json-schema-traverse/LICENSE', 'require-from-string/license'].map(async file =>
     `\n--- ${file} ---\n${await readFile(`node_modules/${file}`, 'utf8')}`)),
 ].join('\n');
 const licenseComment = `\n<!--\n${notices.replace(/--/g, '- -')}\n-->\n`;
-for (const name of ['icicle', 'tree']) {
+for (const name of ['icicle', 'tree', 'directed-graph', 'undirected-graph', 'dag']) {
+  const sample = await readFile(`examples/${name === 'icicle' ? 'tree' : name}.json`, 'utf8');
   const result = await build({
     stdin: {
       contents: `import { boot } from './src/core/app.js';\nboot(${JSON.stringify(name)});`,

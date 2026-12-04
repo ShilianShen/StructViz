@@ -1,22 +1,32 @@
 import { parseJSON, readFile, readURL } from './load.js';
 import { DEFAULT_CONFIG, parseConfig, validateConfig } from './config.js';
 import { prepareTree } from './tree.js';
+import { prepareGraph } from './graph.js';
 import { mergeTheme, applyTheme } from './theme.js';
-import { svgElement, addNode } from './svg.js';
+import { svgElement, addNode, addGraph } from './svg.js';
 import { orientPoint, orientRectangle, treeLinkPath } from './direction.js';
 import { layoutIcicle } from '../renderers/icicle.js';
 import { layoutTree } from '../renderers/tree.js';
+import { layoutGraph } from '../renderers/graph.js';
+import { layoutDAG } from '../renderers/dag.js';
+
+export const RENDERER_TITLES = Object.freeze({
+  icicle: 'Icicle plot', tree: 'Tree diagram',
+  'directed-graph': 'Directed graph', 'undirected-graph': 'Undirected graph', dag: 'DAG',
+});
 
 export function createRenderer(kind, {
   viewer, errorBox, themeElement, inputTarget = viewer,
   config: initialConfig = DEFAULT_CONFIG, data = null, theme: initialTheme = {},
   onError = () => {},
 }) {
-  const title = kind === 'icicle' ? 'Icicle plot' : 'Tree diagram';
+  const title = RENDERER_TITLES[kind];
+  const graphKind = !['icicle', 'tree'].includes(kind);
   const darkMode = matchMedia('(prefers-color-scheme: dark)');
   const colorScheme = () => darkMode.matches ? 'dark' : 'light';
   let config = DEFAULT_CONFIG;
-  let tree = null;
+  let structure = null;
+  let graphPositions = null;
   let themeOverrides = {};
   let theme = mergeTheme({}, colorScheme());
   let destroyed = false;
@@ -34,19 +44,19 @@ export function createRenderer(kind, {
 
   function render() {
     if (destroyed) return;
-    if (!tree) { viewer.replaceChildren(); return; }
+    if (!structure || (graphKind && !structure.nodes.length)) { viewer.replaceChildren(); return; }
     if (!viewer.clientWidth || !viewer.clientHeight) return;
     const scrollLeft = viewer.scrollLeft;
     const scrollTop = viewer.scrollTop;
-    const { root } = tree;
+    const { root } = structure;
     const right = config.direction === 'right';
     const padding = viewer.clientWidth <= 600 ? 12 : 24;
     const availableBreadth = Math.max(1, (right ? viewer.clientHeight : viewer.clientWidth) - padding * 2);
-    const leafSpan = Math.max(0, root.leaves - 1);
+    const leafSpan = Math.max(0, (root?.leaves ?? 1) - 1);
     const leafGap = Math.min(144, 59800 / Math.max(1, leafSpan));
     const svg = svgElement('svg', {
       width: viewer.clientWidth, height: viewer.clientHeight,
-      role: 'img', 'aria-label': `${title}: ${root.label}`,
+      role: 'img', 'aria-label': root ? `${title}: ${root.label}` : `${title}: ${structure.nodes.length} nodes, ${structure.edges.length} edges`,
       'font-family': theme.fontFamily, 'font-size': theme.fontSize,
     });
     const background = svgElement('rect', { fill: theme.background });
@@ -54,7 +64,11 @@ export function createRenderer(kind, {
     const layer = svgElement('g');
     svg.append(layer);
 
-    if (kind === 'icicle') {
+    if (graphKind) {
+      graphPositions ??= kind === 'dag' ? layoutDAG(structure) : layoutGraph(structure);
+      addGraph(layer, structure, graphPositions.map(position => config.direction === 'right' ? orientPoint(position, 'right') : position), theme,
+        { layered: kind === 'dag', direction: config.direction });
+    } else if (kind === 'icicle') {
       for (const logical of layoutIcicle(root, { width: availableBreadth, sizing: config.sizing })) {
         const box = orientRectangle(logical, config.direction);
         if (box.width <= 0 || box.height <= 0) continue;
@@ -107,14 +121,17 @@ export function createRenderer(kind, {
     const copy = { ...value };
     if (value.palette) copy.palette = [...value.palette];
     if (value.tree) copy.tree = { ...value.tree };
+    if (value.graph) copy.graph = { ...value.graph };
     return copy;
   }
 
   function applyValue(target, value, allowEmpty = false) {
     if (destroyed) return false;
     try {
-      if (target === 'data') tree = allowEmpty && value === null ? null : prepareTree(value);
-      else {
+      if (target === 'data') {
+        structure = allowEmpty && value === null ? null : graphKind ? prepareGraph(value, kind) : prepareTree(value);
+        graphPositions = null;
+      } else {
         const next = mergeTheme(value, colorScheme());
         themeOverrides = copyTheme(value);
         theme = next;
@@ -211,7 +228,7 @@ export function createRenderer(kind, {
   setConfig(initialConfig);
 
   return {
-    get data() { return tree?.root.data ?? null; },
+    get data() { return (graphKind ? structure?.data : structure?.root.data) ?? null; },
     get theme() { return copyTheme(themeOverrides); },
     get config() { return { ...config }; },
     get error() { return errors.values().next().value ?? null; },
@@ -234,7 +251,7 @@ export function createRenderer(kind, {
 }
 
 export function boot(kind) {
-  document.title = `${kind === 'icicle' ? 'Icicle plot' : 'Tree diagram'} · StructViz`;
+  document.title = `${RENDERER_TITLES[kind]} · StructViz`;
   let config = DEFAULT_CONFIG;
   let configError;
   try {

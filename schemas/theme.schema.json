@@ -16,6 +16,13 @@
     "palette": { "type": "array", "minItems": 1, "maxItems": 32, "items": { "$ref": "#/definitions/color" } },
     "borderRadius": { "type": "number", "minimum": 0, "maximum": 24 },
     "gap": { "type": "number", "minimum": 0, "maximum": 12 },
+    "graph": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "edgeColor": { "$ref": "#/definitions/color" },
+        "edgeWidth": { "type": "number", "minimum": 0.5, "maximum": 6 }
+      }
+    },
     "tree": {
       "type": "object", "additionalProperties": false,
       "properties": {

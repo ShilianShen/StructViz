@@ -9,5 +9,6 @@
   "palette": ["#327e71", "#608fa5", "#b48552", "#8c7aaa", "#bb7771"],
   "borderRadius": 4,
   "gap": 3,
-  "tree": { "linkColor": "#9aafa7", "linkWidth": 1.5 }
+  "tree": { "linkColor": "#9aafa7", "linkWidth": 1.5 },
+  "graph": { "edgeColor": "#7c9790", "edgeWidth": 1.5 }
 }

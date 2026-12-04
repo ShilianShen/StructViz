@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://structviz.dev/schemas/graph.schema.json",
+  "title": "StructViz Graph v1",
+  "description": "A directed or undirected graph without parallel edges. Self-loops are allowed outside DAG views. IDs, references, duplicate edges, and DAG acyclicity are checked at runtime. No coordinates or styling belong in data.",
+  "type": "object",
+  "required": ["directed", "nodes", "edges"],
+  "additionalProperties": false,
+  "properties": {
+    "directed": { "type": "boolean", "description": "Whether edges have a logical source-to-target direction." },
+    "nodes": { "type": "array", "items": { "$ref": "#/definitions/node" } },
+    "edges": { "type": "array", "items": { "$ref": "#/definitions/edge" } },
+    "attributes": { "type": "object", "description": "Domain metadata, never interpreted as markup or styling." }
+  },
+  "definitions": {
+    "node": {
+      "type": "object", "required": ["id"], "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "label": { "type": "string", "maxLength": 4096 },
+        "attributes": { "type": "object" }
+      }
+    },
+    "edge": {
+      "type": "object", "required": ["source", "target"], "additionalProperties": false,
+      "properties": {
+        "source": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "target": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "label": { "type": "string", "maxLength": 4096 },
+        "weight": { "type": "number", "description": "A finite domain value; does not control layout or appearance." },
+        "attributes": { "type": "object" }
+      }
+    }
+  }
+}

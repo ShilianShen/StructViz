@@ -1,8 +1,8 @@
-import { createRenderer } from './core/app.js';
+import { createRenderer, RENDERER_TITLES } from './core/app.js';
 import { DEFAULT_CONFIG } from './core/config.js';
 import styles from './styles.css';
 
-for (const kind of ['icicle', 'tree']) {
+for (const kind of Object.keys(RENDERER_TITLES)) {
   const name = `structviz-${kind}`;
   if (customElements.get(name)) continue;
 

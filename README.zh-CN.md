@@ -13,20 +13,28 @@
 - **Renderer（渲染器）**决定如何观察结构。
 - **Theme（主题）**决定结构的视觉外观。
 
-首个版本支持 **Icicle Plot（冰柱图）**和 **Tree Diagram（树形图）**，两者使用完全相同的有序树数据格式，并采用 SVG 渲染。其他数据结构和渲染器属于后续计划，详见[项目范围](docs/PROJECT.md)。
+目前支持 **Icicle Plot（冰柱图）**、**Tree Diagram（树形图）**、**有向图**、**无向图**和 **DAG（有向无环图）**，均采用 SVG 渲染。树视图共享 Tree 数据格式，图视图共享 Graph 数据格式。其他数据结构属于后续计划，详见[项目范围](docs/PROJECT.md)。
+
+| 视图 | 独立文件 | 嵌入元素 | `dist/examples/` 中的示例 |
+| --- | --- | --- | --- |
+| Icicle | `icicle.html` | `<structviz-icicle>` | `icicle.json` |
+| Tree | `tree.html` | `<structviz-tree>` | `tree.json` |
+| 有向图 | `directed-graph.html` | `<structviz-directed-graph>` | `directed-graph.json` |
+| 无向图 | `undirected-graph.html` | `<structviz-undirected-graph>` | `undirected-graph.json` |
+| 分层 DAG | `dag.html` | `<structviz-dag>` | `dag.json` |
 
 可以直接打开独立 HTML，也可以使用 `structviz.js` 提供的嵌入组件。两种用法复用同一套渲染、校验、主题和布局代码。
 
 ## 打开渲染器
 
-从 GitHub Actions 的 `structviz-standalone` 构建产物中下载发布文件，或按照下方开发命令在本地构建。解压后直接打开 `icicle.html` 或 `tree.html`，本地构建时则在 `dist/` 中打开。也可以只复制其中任一 HTML 到任意目录并直接打开。默认主题已内嵌，可离线使用；数据不内嵌，提供数据前页面保持空白。体验示例时，将发布目录中的 `examples/icicle.json` 拖入 `icicle.html`，或将 `examples/tree.json` 拖入 `tree.html`。
+从 GitHub Actions 的 `structviz-standalone` 构建产物中下载发布文件，或按照下方开发命令在本地构建。解压后直接打开任意 Renderer HTML，本地构建时则在 `dist/` 中打开。也可以只复制其中任一 HTML 到任意目录并直接打开。默认主题已内嵌，可离线使用；数据不内嵌，提供数据前页面保持空白。体验示例时，将 `examples/` 中与 Renderer 同名的 JSON 拖入页面，例如将 `examples/dag.json` 拖入 `dag.html`。
 
 渲染器页面只显示图形，不包含工具栏、侧栏、表单或节点选择控件。
 
 - 将本地 JSON 数据文件直接拖入图形页面，或使用 Ctrl+V / Cmd+V 直接粘贴 JSON。
 - 按住 **Shift** 拖入 JSON 文件，将其作为主题加载；拖入内容为 `{}` 的主题文件可恢复默认主题。不根据文件名判断用途。
 - 在 HTML 顶部有明确标记的配置块中修改方向、面积计算方式，以及可选的 JSON 来源地址，详见下文。
-- 悬停可查看节点标签、ID、叶节点数量和权重；较大的图形可直接滚动查看。
+- 悬停可查看节点或边的完整标签和结构信息；较大的图形可直接滚动查看。
 
 输入无效时会显示错误，并保留上一次有效的图形。文件选择器、导入对话框、搜索、分支聚焦、缩放控件和导出按钮暂缓提供。
 
@@ -47,11 +55,11 @@
 </script>
 ```
 
-Tree Diagram 使用 `<structviz-tree>`。同一页面只需加载一次脚本，即可放置多个实例。普通脚本已打包 CSS 和依赖，可在本地 HTML 中离线使用，父页面不需要框架或构建流程。仓库提供了[完整示例](examples/embedded.html)，构建后直接打开仓库中的 `examples/embedded.html` 即可，它引用 `../dist/structviz.js`。这个集成示例页面不会复制到发布目录。
+其他视图使用上表对应的元素名称。同一页面只需加载一次脚本，即可放置多个实例。普通脚本已打包 CSS 和依赖，可在本地 HTML 中离线使用，父页面不需要框架或构建流程。仓库提供了[完整示例](examples/embedded.html)，构建后直接打开仓库中的 `examples/embedded.html` 即可，它引用 `../dist/structviz.js`。这个集成示例页面不会复制到发布目录。
 
 | 属性 | 行为 |
 | --- | --- |
-| `data` | Tree JSON 对象。重新赋值会更新图形，赋值为 `null` 会清空图形。 |
+| `data` | 对应视图兼容的 Tree 或 Graph JSON 对象。重新赋值会更新图形，赋值为 `null` 会清空图形。 |
 | `theme` | 部分 Theme 对象。赋值为 `{}` 恢复自动深浅配色。 |
 | `config` | 与下文独立 HTML 相同的配置项。每次赋值替换配置，省略项采用默认值。 |
 | `error` | 只读：当前校验或加载错误 `Error`，没有错误时为 `null`。 |
@@ -98,6 +106,52 @@ Tree Diagram 使用 `<structviz-tree>`。同一页面只需加载一次脚本，
 
 参见[共享示例](examples/tree.json)和[最小示例](examples/minimal-tree.json)。
 
+## Graph 数据格式 v1
+
+有向图、无向图和 DAG 共享同一份 [Graph JSON Schema](schemas/graph.schema.json)：
+
+```json
+{
+  "directed": true,
+  "nodes": [
+    { "id": "source", "label": "Source" },
+    { "id": "build", "label": "Build" },
+    { "id": "test", "label": "Test" }
+  ],
+  "edges": [
+    { "source": "source", "target": "build" },
+    { "source": "source", "target": "test" },
+    { "source": "build", "target": "test", "label": "requires" }
+  ]
+}
+```
+
+`directed` 必填，表达边是否具有逻辑方向。节点的 `id` 必须是全图唯一的非空字符串，`label` 可选，默认使用 ID。边通过 `source`、`target` 引用已有节点，可选 `label`、有限数值 `weight` 和 `attributes`；节点和图本身也可通过 `attributes` 保存领域元数据。边权重目前仅用于详细信息，不控制布局或样式。坐标、颜色和未知字段会被拒绝。
+
+- `directed-graph.html` 要求 `directed: true`，支持环、自环和双向边；双向边使用不同曲线路径，边末端显示箭头。
+- `undirected-graph.html` 要求 `directed: false`，不显示箭头。交换 `source`、`target` 仍表示同一条无向边。
+- `dag.html` 要求 `directed: true`，额外拒绝所有有向环，包括自环和不连通分量中的环。同一份合法 DAG JSON 也可以直接交给 `directed-graph.html`，获得另一种视图。
+
+目前不支持平行边：有向图的同一有序节点对只能出现一次，无向图的同一无序节点对只能出现一次。支持孤立节点、不连通图、多个 DAG 根节点和空图。运行时在 Schema 之外检查 ID 唯一性、端点引用和 DAG 无环性；输入无效时保留上一次有效图形。
+
+有向图和无向图通过确定性的有限次力模拟得到静态布局，不播放动画，也不提供节点拖动。不连通分量和孤立节点会紧凑排列。DAG 使用拓扑分层和交替排序降低交叉，所有箭头始终指向更后的层；这是精简的分层算法，不保证任意图都无交叉。切换主题或调整窗口时复用布局。参见[有向图](examples/directed-graph.json)、[无向图](examples/undirected-graph.json)和 [DAG](examples/dag.json) 示例。
+
+嵌入时，将同一份 Graph 对象赋给对应元素：
+
+```html
+<script src="./structviz.js"></script>
+<structviz-dag id="dependencies" style="height: 400px"></structviz-dag>
+<script>
+  const dependencies = document.getElementById('dependencies');
+  dependencies.config = { direction: 'right' };
+  dependencies.data = {
+    directed: true,
+    nodes: [{ id: 'source' }, { id: 'build' }],
+    edges: [{ source: 'source', target: 'build' }]
+  };
+</script>
+```
+
 ## 主题
 
 主题只控制视觉外观，不变换数据，也不选择布局算法。例如：
@@ -112,9 +166,9 @@ Tree Diagram 使用 `<structviz-tree>`。同一页面只需加载一次脚本，
 }
 ```
 
-渲染器默认跟随系统的深色或浅色偏好；系统模式变化时，已打开的渲染器会自动更新，不增加界面控件。每次导入都会与当前模式的默认主题（[浅色](themes/default.json)、[深色](themes/dark.json)）合并，包括嵌套的 `tree` 属性。自定义属性优先生效，并在系统模式变化后继续保留；导入 `{}` 可清除自定义覆盖，恢复自动配色。
+渲染器默认跟随系统的深色或浅色偏好；系统模式变化时，已打开的渲染器会自动更新，不增加界面控件。每次导入都会与当前模式的默认主题（[浅色](themes/default.json)、[深色](themes/dark.json)）合并，包括嵌套的 `tree` 和 `graph` 属性。自定义属性优先生效，并在系统模式变化后继续保留；导入 `{}` 可清除自定义覆盖，恢复自动配色。
 
-新主题会替换上一次自定义覆盖，而不是不断叠加；调色板数组则整体替换默认数组。两个渲染器接受相同的 [Theme Schema](schemas/theme.schema.json)，其中 `tree.linkColor` 和 `tree.linkWidth` 仅供 Tree Diagram 使用。显式加载深色主题后，其颜色在两种系统模式下都会保持。
+新主题会替换上一次自定义覆盖，而不是不断叠加；调色板数组则整体替换默认数组。所有渲染器接受相同的 [Theme Schema](schemas/theme.schema.json)，其中 `tree.linkColor` 和 `tree.linkWidth` 仅供 Tree Diagram 使用；三个图视图通过 `graph.edgeColor` 和 `graph.edgeWidth` 控制边的颜色和宽度。显式加载深色主题后，其颜色在两种系统模式下都会保持。
 
 共享属性包括 `background`、`foreground`、`muted`、`surface`、`border`、`fontFamily`、`fontSize`、`palette`、`borderRadius` 和 `gap`。颜色使用 `#RGB` 或 `#RRGGBB`；字体使用本地通用字体族：`system-ui`、`monospace`、`serif` 或 `sans-serif`。`gap` 控制 Icicle 矩形之间的视觉间隙，`borderRadius` 控制圆角。节点文字颜色根据调色板自动计算，以保证对比度。外部字体、CSS 字符串和未知属性会被拒绝。
 
@@ -122,7 +176,7 @@ Tree Diagram 使用 `<structviz-tree>`。同一页面只需加载一次脚本，
 
 ## 配置 HTML
 
-用文本编辑器打开自己的 `icicle.html` 或 `tree.html`，在文件顶部找到 **EDIT RENDERER SETTINGS HERE**，修改下面的 JSON 配置块：
+用文本编辑器打开自己的任意 Renderer HTML，在文件顶部找到 **EDIT RENDERER SETTINGS HERE**，修改下面的 JSON 配置块：
 
 ```html
 <script id="structviz-config" type="application/json">
@@ -139,8 +193,8 @@ Tree Diagram 使用 `<structviz-tree>`。同一页面只需加载一次脚本，
 
 | 配置项 | 取值与行为 |
 | --- | --- |
-| `direction` | `down`（默认）将后代放在父节点下方；`right` 将后代放在右方。两个渲染器均支持。 |
-| `sizing` | Icicle：`weight`（默认）或 `leaves`。Tree Diagram 接受该配置但不使用它。 |
+| `direction` | Tree 和 DAG：`down`（默认）将深度/层级向下展开，`right` 向右展开。普通图视图则交换布局坐标轴。 |
+| `sizing` | Icicle：`weight`（默认）或 `leaves`。其他视图接受该配置但不使用它。 |
 | `dataUrl` | `null`（默认），或相对/绝对 HTTP(S) JSON URL。提供数据前页面保持空白，没有默认示例数据回退。 |
 | `themeUrl` | `null`（默认），或相对/绝对 HTTP(S) 主题 JSON URL。没有自定义覆盖时跟随系统深浅模式。 |
 
@@ -159,13 +213,14 @@ Tree Diagram 使用 `<structviz-tree>`。同一页面只需加载一次脚本，
 
 相对 URL 以 HTML 的 URL 为基准解析。浏览器**不允许任意访问本地文件系统**，`file://` 页面无法自动读取旁边的 `tree.json`，请改用拖拽或粘贴。HTTP(S) 请求仍受 CORS 限制，从本地 HTML 发起请求也一样。可以使用 GitHub Pages 或其他静态 HTTP 服务同时托管 HTML 与 JSON，无须后端。渲染器默认即可用于 iframe 嵌入，错误提示始终可见。
 
-托管后可使用发布目录中的 `examples/tree.json`（Tree Diagram）或 `examples/icicle.json`（Icicle Plot）；两份示例包含相同的树数据。配置 `themeUrl` 时，需要另行托管对应主题文件。
+托管后可使用发布目录中的 `examples/tree.json`（Tree Diagram）或 `examples/icicle.json`（Icicle Plot）；两份示例包含相同的树数据。其他视图使用对应的 `examples/<renderer>.json`。配置 `themeUrl` 时，需要另行托管对应主题文件。
 
 构建会在每个独立 HTML 中保留这个可编辑配置块。开发者可修改 `src/shell.html` 来调整发布时的默认配置。运行 `npm run build` 会重新生成 `dist/`，覆盖直接在生成 HTML 中做的修改。
 
 ## 渲染限制
 
 - 每个 JSON 输入最大 **10 MiB**；每棵树最多 **20,000 个节点**，根到叶的深度最多 **256 条边**。这些是当前实现的操作限额，不是 Schema 限制。
+- Graph 和 DAG 最多 **1,000 个节点**、**5,000 条边**。力导向布局采用两两斥力和有限迭代，因此设置明确限额以约束浏览器计算量。超过 150 个节点时省略节点标签，超过 120 条边时省略边标签，但保留完整悬停提示。边标签无法避开节点或已有标签时也会省略。密集图仍可能存在重叠。
 - 校验、权重汇总和布局采用迭代遍历，为每个可见节点创建 SVG 元素。过窄的 Icicle 单元格和密集树层会省略标签，但保留浏览器原生悬停提示。大型 SVG 仍可能较慢；Canvas、WebGL 和虚拟化不属于第一阶段范围。
 - 整个窗口作为画布，保留 24px 边距；宽度不超过 600px 时减为 12px。图形在各方向上分别处理：能放下时居中，放不下时从起始边距开始滚动查看，不通过缩小文字强行塞入窗口。
 - Icicle 在 `down` 模式下利用可用宽度，在 `right` 模式下利用可用高度，深度方向每层固定为 64px。Tree Diagram 保持自然节点间距，不强行拉伸铺满窗口。窗口变化时重新定位，保留子节点顺序；测量图形尺寸时也计入文字，避免边缘标签被裁切。
@@ -180,19 +235,25 @@ npm ci
 npm run check
 ```
 
-`check` 执行核心测试，发布目录包含三个运行文件和独立的数据示例：
+`check` 执行核心测试，发布目录包含五个独立 Renderer、一个组件脚本和独立的数据示例：
 
 ```text
 dist/
 ├── icicle.html
 ├── tree.html
+├── directed-graph.html
+├── undirected-graph.html
+├── dag.html
 ├── structviz.js
 └── examples/
     ├── icicle.json
-    └── tree.json
+    ├── tree.json
+    ├── directed-graph.json
+    ├── undirected-graph.json
+    └── dag.json
 ```
 
-构建将 JavaScript、依赖、CSS、默认主题和许可声明内嵌到运行产物中。编译成功后会替换 `dist/` 并清除旧产物，请将自己的数据和主题文件放在这个生成目录之外。共享源文件 `examples/tree.json` 会复制为 `dist/examples/` 下以两个 Renderer 命名的 JSON；HTML 和 JavaScript 都不打包数据。其他示例、主题、Schema 和项目许可证保留在仓库原目录，不生成导航页。`structviz.js` 提供两个嵌入自定义元素，无须额外样式或运行时文件。生成文件和依赖目录由 Git 忽略。
+构建将 JavaScript、依赖、CSS、默认主题和许可声明内嵌到运行产物中。编译成功后会替换 `dist/` 并清除旧产物，请将自己的数据和主题文件放在这个生成目录之外。共享源文件 `examples/tree.json` 会复制为 `dist/examples/` 下以两个树 Renderer 命名的 JSON；图示例按各自 Renderer 名称复制。HTML 和 JavaScript 都不打包数据。其他示例、主题、Schema 和项目许可证保留在仓库原目录，不生成导航页。`structviz.js` 提供五个嵌入自定义元素，无须额外样式或运行时文件。生成文件和依赖目录由 Git 忽略。
 
 ```sh
 npm test                          # 数据协议、布局、主题、加载器和大树测试
@@ -207,7 +268,7 @@ npm run test:browser               # 构建并执行浏览器集成测试
 PLAYWRIGHT_CHANNEL=chrome npm run test:browser
 ```
 
-浏览器测试覆盖两个渲染器作为独立离线 `file://` 页面打开，检查页面中没有应用控件，并验证拖拽、粘贴、Shift 拖入主题、不安全文本、校验失败、配置的 HTTP URL 加载、过期请求处理、5,000 节点 SVG 渲染和移动端尺寸；同时验证深浅模式实时切换、自定义覆盖保留、两份 README 的图片选择，以及两种布局方向和滚动边界。配置测试会直接修改独立 HTML 文件，并确认地址栏参数不生效。测试仅为 HTTP 场景启动临时本机回环服务器。将 `STRUCTVIZ_SCREENSHOT_DIR` 设置为已存在的目录，可保存截图。
+浏览器测试覆盖所有渲染器作为独立离线 `file://` 页面打开，检查页面中没有应用控件，并验证拖拽、粘贴、Shift 拖入主题、不安全文本、校验失败、配置的 HTTP URL 加载、过期请求处理、5,000 节点树渲染和移动端尺寸；同时验证深浅模式实时切换、自定义覆盖保留、两份 README 的图片选择，以及两种布局方向和滚动边界。图视图还验证箭头、双向边、自环、DAG 环错误、空图、外部示例、图主题和深层 DAG。配置测试会直接修改独立 HTML 文件，并确认地址栏参数不生效。测试仅为 HTTP 场景启动临时本机回环服务器。将 `STRUCTVIZ_SCREENSHOT_DIR` 设置为已存在的目录，可保存截图。
 
 嵌入测试覆盖 iframe 尺寸、本地离线组件、注册前赋值、多实例独立性、父页面样式与输入隔离、属性实时更新、隐藏元素、移除后重挂载，以及请求取消。
 
@@ -215,7 +276,7 @@ PLAYWRIGHT_CHANNEL=chrome npm run test:browser
 
 ```text
 src/core/              共享加载、配置、校验、主题与 SVG 模块
-src/renderers/         纯布局函数：icicle.js 与 tree.js
+src/renderers/         Tree、Icicle、Graph 和 DAG 的纯布局函数
 src/embed.js           复用共享渲染器的嵌入组件
 src/shell.html         极简图形页面
 src/index.html         导航模板（不发布）
@@ -235,7 +296,7 @@ dist/                  生成的发布文件与 GitHub Pages 内容
 
 ## 许可证
 
-[MIT](LICENSE)。项目和打包依赖的许可声明内嵌在两个独立 HTML 及 `structviz.js` 中。
+[MIT](LICENSE)。项目和打包依赖的许可声明内嵌在所有独立 HTML 及 `structviz.js` 中。
 
 ## 仓库结构
 

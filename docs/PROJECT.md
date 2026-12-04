@@ -18,8 +18,9 @@ Keep three responsibilities strictly separate:
   override the default theme.
 
 Long-term directions include Tree, Graph, DAG, Matrix, Set, Series, Interval,
-Automaton, and Tensor. Phase one implements only Tree with Icicle Plot and Tree
-Diagram renderers. It introduces no DSL, plugin framework, backend, database, or
+Automaton, and Tensor. The implemented scope includes Tree with Icicle Plot and
+Tree Diagram, directed and undirected Graph views, and a layered DAG view.
+It introduces no DSL, plugin framework, backend, database, or
 full frontend framework.
 
 ## Adopted Technical Decisions
@@ -31,7 +32,7 @@ full frontend framework.
 | JSON Schema draft-07 and Ajv | Keep the data contract independently usable and avoid an incomplete custom schema validator. |
 | Node's built-in tests and Playwright | Test pure functions and shared logic, plus offline loading and interactions in a real browser. |
 | Embedded default themes; separate data | Renderers start empty and load user-provided data. Offline defaults do not depend on companion theme files. |
-| Minimal dist/ and GitHub Actions | Publish icicle.html, tree.html, structviz.js, and renderer-named JSON files under examples/; keep contracts in the source repository. |
+| Minimal dist/ and GitHub Actions | Publish one HTML per renderer, one structviz.js, and renderer-named JSON files under examples/; keep contracts in the source repository. |
 | MIT | Explicitly selected by the user; retain project and dependency notices inside every HTML file. |
 
 Keep source code separate from generated `dist/` files. Do not track `dist/` in Git;
@@ -63,6 +64,35 @@ schema. Validation traverses nodes iteratively to avoid exhausting the call stac
 Each file is limited to 10 MiB, each tree to 20,000 nodes, and each root-to-leaf path
 to 256 edges. These are implementation limits, not portable schema constraints.
 
+## Graph v1 Data Contract
+
+Use one `graph.schema.json` for directed graphs, undirected graphs, and DAGs.
+The root requires `directed` (boolean), `nodes`, and `edges`. Nodes require unique
+nonempty string IDs and may have labels and domain attributes. Edges require
+`source` and `target` referencing existing nodes, and may have labels, finite
+numeric weights, and domain attributes. The root may carry attributes as well.
+Weights are informational; they do not select a layout or change visual style.
+
+The directed renderer requires `directed: true`; the undirected renderer requires
+`directed: false`. DAG uses the same directed data and additionally checks acyclicity
+with iterative topological traversal. The same DAG data is compatible with the
+directed renderer. Reject missing endpoints, duplicate node IDs, and parallel
+edges (unordered pairs for undirected data). General graph views support self-loops
+and reciprocal directed edges; DAG rejects self-loops and every other directed
+cycle, including in disconnected components. Empty and disconnected graphs,
+isolated nodes, and multiple roots are valid. Preserve valid drawings on errors.
+
+Limit each graph to 1,000 nodes and 5,000 edges in addition to the shared 10 MiB
+input limit. General graphs use a deterministic force simulation with pairwise
+repulsion and bounded iterations, then packs disconnected components compactly.
+DAG uses longest-path ranks and alternating
+barycenter sweeps for layer ordering; crossings and dense-graph overlap remain
+possible. Layouts are static and cached across resizing and theme changes.
+Use curved reciprocal paths, visible self-loops, clipped edge endpoints, and SVG
+arrowheads only for directed views. Omit node labels above 150 nodes and edge
+labels above 120 edges, while retaining full native hover information. Place edge
+labels clear of node shapes and labels where possible; otherwise omit their text.
+
 ## Layout and Appearance Boundaries
 
 - Icicle layers nodes by depth. Child rectangle spans along the perpendicular
@@ -72,6 +102,9 @@ to 256 edges. These are implementation limits, not portable schema constraints.
 - Colors, fonts, borders, gaps, and corner radii belong in Theme. Themes do not
   change nodes, order, or weights.
 - `tree.linkColor` and `tree.linkWidth` are renderer-specific visual properties.
+- Graph views share `graph.edgeColor` and `graph.edgeWidth`, merged independently
+  with the active color scheme. DAG supports downward and rightward ranks through
+  the existing direction setting; general graph views transpose layout axes.
 - Renderers follow the system color scheme. Open renderers react
   to preference changes. Custom theme properties override the current mode's
   defaults and persist across mode changes; importing an empty theme restores
@@ -132,9 +165,10 @@ Leave URLs null for offline drop/paste workflows. Developer builds use
 
 ## Standalone and Embedded Delivery
 
-Keep `icicle.html` and `tree.html` fully standalone with their editable config
+Keep all five renderer HTML files fully standalone with their editable config
 blocks. Also build a single classic `structviz.js` script defining
-`structviz-icicle` and `structviz-tree` custom elements. Both forms use the same
+`structviz-icicle`, `structviz-tree`, `structviz-directed-graph`,
+`structviz-undirected-graph`, and `structviz-dag` custom elements. Both forms use the same
 container-mounted rendering instance, validation, loading, themes, and layouts.
 No framework or plugin registry is introduced.
 
@@ -150,16 +184,18 @@ handling and remain embeddable through iframes.
 
 Keep `examples/embedded.html` in the source repository as a working integration
 example referencing `../dist/structviz.js`. The distribution contains
-`icicle.html`, `tree.html`, `structviz.js`, `examples/icicle.json`, and
-`examples/tree.json`. Copy the shared source tree example into both JSON files so
-their names match the renderers without creating duplicate source datasets.
+`icicle.html`, `tree.html`, `directed-graph.html`, `undirected-graph.html`,
+`dag.html`, `structviz.js`, and an `examples/` directory with one JSON file per
+renderer, named identically to the corresponding HTML. Copy the shared source
+tree example into both Tree JSON files without creating duplicate source datasets.
+Copy each graph example under its own renderer name.
 Compile all artifacts and read example data before
 replacing the output directory, remove stale output, and embed project/dependency
-license notices in all three runtime files. Other examples, schemas, themes, and
+license notices in all six runtime files. Other examples, schemas, themes, and
 standalone license files are not copied into `dist/`. GitHub Pages hosts these artifacts
 directly, with no generated root index page.
 
-## Phase One Acceptance Criteria
+## Acceptance Criteria
 
 - Both renderers consume the shared example and minimal tree without requiring
   color or layout fields in data.
@@ -173,7 +209,9 @@ directly, with no generated root index page.
   or interactive node state. Drop, direct paste, Shift-drop themes, URL loading,
   native tooltips, and scrolling work. Configuration edits in the HTML take
   effect on reload, and address-bar parameters do not affect rendering.
-- Builds leave three runtime files and two renderer-named JSON examples in dist/,
+- Directed/undirected/DAG views share Graph data, validate direction and endpoints,
+  render arrows only when appropriate, and reject cycles in the DAG view.
+- Builds leave six runtime files and five renderer-named JSON examples in dist/,
   including when stale output existed before the build. No sample data is embedded.
   GitHub Pages can publish those files directly.
 - The primary README is English, with a Chinese translation in `README.zh-CN.md`.
@@ -184,8 +222,8 @@ directly, with no generated root index page.
 
 ## Future Boundaries
 
-Design contracts for Graph, DAG, Matrix, and other structures, plus views such as
+Design contracts for Matrix and other structures, plus views such as
 Treemap and Sunburst, when actual needs arise. Future schema changes need an
-explicit compatibility strategy; the current contracts are Tree v1 and Theme v1.
+explicit compatibility strategy; the current contracts are Tree v1, Graph v1, and Theme v1.
 Do not prebuild an abstract plugin system for future structures, automatically
 publish the project, or create Git commits as part of this phase.
