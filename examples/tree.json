@@ -1,5 +1,4 @@
 {
-  "directed": true,
   "root": "structviz",
   "vertices": [
     {"id": "structviz", "label": "StructViz", "attributes": {"description": "One structure. Many perspectives."}},
@@ -17,17 +16,17 @@
     {"id": "dark", "label": "Dark", "weight": 2}
   ],
   "edges": [
-    {"source": "structviz", "target": "data"},
-    {"source": "data", "target": "tree"},
-    {"source": "data", "target": "graph"},
-    {"source": "data", "target": "matrix"},
-    {"source": "structviz", "target": "renderers"},
-    {"source": "renderers", "target": "icicle"},
-    {"source": "renderers", "target": "diagram"},
-    {"source": "renderers", "target": "treemap"},
-    {"source": "renderers", "target": "sunburst"},
-    {"source": "structviz", "target": "themes"},
-    {"source": "themes", "target": "light"},
-    {"source": "themes", "target": "dark"}
+    ["structviz", "data"],
+    ["data", "tree"],
+    ["data", "graph"],
+    ["data", "matrix"],
+    ["structviz", "renderers"],
+    ["renderers", "icicle"],
+    ["renderers", "diagram"],
+    ["renderers", "treemap"],
+    ["renderers", "sunburst"],
+    ["structviz", "themes"],
+    ["themes", "light"],
+    ["themes", "dark"]
   ]
 }

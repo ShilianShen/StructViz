@@ -1,5 +1,4 @@
 {
-  "directed": true,
   "root": "root",
   "vertices": [
     {"id": "root"},
@@ -10,10 +9,10 @@
     {"id": "B1"}
   ],
   "edges": [
-    {"source": "root", "target": "A"},
-    {"source": "A", "target": "A1"},
-    {"source": "A", "target": "A2"},
-    {"source": "root", "target": "B"},
-    {"source": "B", "target": "B1"}
+    ["root", "A"],
+    ["A", "A1"],
+    ["A", "A2"],
+    ["root", "B"],
+    ["B", "B1"]
   ]
 }

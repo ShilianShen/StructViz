@@ -13,7 +13,7 @@ import { mergeTheme } from '../src/core/theme.js';
 import { prepareTree } from '../src/core/tree.js';
 import tree from '../examples/tree.json' with { type: 'json' };
 
-const graph = (edges = [], nodes = [{ id: 'a' }, { id: 'b' }]) => ({ directed: true, vertices: nodes, edges });
+const graph = (edges = [], nodes = [{ id: 'a' }, { id: 'b' }]) => ({ vertices: nodes, edges });
 
 test('graph examples share a portable schema and prepare without changing source data', () => {
   const validate = new Ajv().compile(schema);
@@ -31,7 +31,7 @@ test('graph examples share a portable schema and prepare without changing source
 
 test('schema and runtime reject malformed graph data and visual fields', () => {
   const validate = new Ajv().compile(schema);
-  const invalid = [null, [], {}, { vertices: [], edges: [] }, { ...graph(), directed: 'yes' },
+  const invalid = [null, [], {}, { vertices: [] }, { ...graph(), directed: true },
     { ...graph(), vertices: [{ id: '' }] }, { ...graph(), vertices: [{ id: 'a', x: 1 }] },
     { ...graph(), edges: [{ source: 'a' }] }, graph([{ source: 'a', target: 'b', weight: Infinity }]),
     graph([{ source: 'a', target: 'b', color: '#fff' }]), { ...graph(), direction: 'down' }];
@@ -41,10 +41,10 @@ test('schema and runtime reject malformed graph data and visual fields', () => {
   }
 });
 
-test('one tree declaration is compatible with Tree, DAG, and Digraph without conversion', () => {
+test('one tree declaration is compatible with all five renderers without conversion', () => {
   const before = JSON.stringify(tree);
   const rooted = prepareTree(tree);
-  for (const kind of ['dag', 'digraph']) {
+  for (const kind of ['dag', 'digraph', 'graph']) {
     const graph = prepareGraph(tree, kind);
     assert.equal(graph.data, tree);
     assert.equal(graph.nodes.length, rooted.nodes.length);
@@ -53,36 +53,54 @@ test('one tree declaration is compatible with Tree, DAG, and Digraph without con
   }
   assert.equal(JSON.stringify(tree), before);
   assert.throws(() => prepareTree(dag), /exactly one parent/);
-  assert.throws(() => prepareGraph(tree, 'graph'), /requires directed: false/);
   assert.throws(() => prepareGraph({ ...tree, root: 'missing' }), /unknown vertex/);
-  assert.throws(() => prepareGraph({ directed: true, nodes: [], edges: [] }), /Invalid graph/);
+  assert.throws(() => prepareGraph({ nodes: [], edges: [] }), /Invalid graph/);
 });
 
 test('graph references, direction, and duplicate pairs are checked without ambiguous ID keys', () => {
   assert.throws(() => prepareGraph(graph([], [{ id: 'a' }, { id: 'a' }])), /Duplicate node ID/);
-  assert.throws(() => prepareGraph(graph([{ source: 'a', target: 'missing' }])), /unknown node/);
-  const edge = { source: 'a', target: 'b' };
+  assert.throws(() => prepareGraph(graph([['a', 'missing']])), /unknown node/);
+  const edge = ['a', 'b'];
   assert.throws(() => prepareGraph(graph([edge, edge])), /Duplicate edge/);
-  assert.throws(() => prepareGraph({ ...graph([edge, { source: 'b', target: 'a' }]), directed: false }), /Duplicate edge/);
-  assert.throws(() => prepareGraph(undirected, 'digraph'), /requires directed: true/);
-  assert.throws(() => prepareGraph(directed, 'graph'), /requires directed: false/);
-  assert.throws(() => prepareGraph(undirected, 'dag'), /requires directed: true/);
-  const prepared = prepareGraph(graph([edge, { source: 'b', target: 'a' }, { source: 'a', target: 'a' }]));
+  assert.throws(() => prepareGraph(graph([edge, ['b', 'a']]), 'graph'), /Duplicate edge/);
+  assert.equal(prepareGraph(undirected, 'digraph').directed, true);
+  assert.equal(prepareGraph(undirected, 'graph').directed, false);
+  assert.throws(() => prepareGraph(directed, 'graph'), /Duplicate edge/);
+  assert.equal(prepareGraph(undirected, 'dag').nodes.length, undirected.vertices.length);
+  const prepared = prepareGraph(graph([edge, ['b', 'a'], ['a', 'a']]));
   assert.equal(prepared.edges.length, 3, 'Directed reverse pairs and self-loops are supported');
   const ids = ['a:b', 'c', 'a', 'b:c', '__proto__'];
-  assert.equal(prepareGraph(graph([{ source: 'a:b', target: 'c' }, { source: 'a', target: 'b:c' }], ids.map(id => ({ id })))).nodes.length, 5);
+  assert.equal(prepareGraph(graph([['a:b', 'c'], ['a', 'b:c']], ids.map(id => ({ id })))).nodes.length, 5);
+});
+
+test('edges are exactly two IDs and sparse edge attributes retain labels, weights, and metadata', () => {
+  for (const edge of [[], ['a'], ['a', 'b', 'c'], ['a', 2], ['', 'b'], { source: 'a', target: 'b' }]) {
+    assert.throws(() => prepareGraph(graph([edge])), /Invalid graph/);
+  }
+  const data = { ...graph([['a', 'b']]), edgeAttributes: { '0': { label: 'requires', weight: -2, attributes: { category: 'dependency' } } } };
+  const before = JSON.stringify(data);
+  for (const kind of ['dag', 'digraph', 'graph']) {
+    const prepared = prepareGraph(data, kind);
+    assert.deepEqual(prepared.edges[0].data, data.edgeAttributes['0']);
+  }
+  assert.equal(JSON.stringify(data), before);
+  for (const edgeAttributes of [{ '-1': {} }, { '01': {} }, { '0': { color: '#fff' } }, { '0': { weight: Infinity } }]) {
+    assert.throws(() => prepareGraph({ ...data, edgeAttributes }), /Invalid graph/);
+  }
+  assert.throws(() => prepareGraph({ ...data, edgeAttributes: { '1': {} } }), /unknown edge index/);
+  assert.throws(() => prepareGraph({ vertices: [], edges: [], edgeAttributes: { '0': {} } }), /unknown edge index/);
 });
 
 test('DAG cycle checks cover self-loops, disconnected cycles, joins, and multiple roots', () => {
-  assert.throws(() => prepareGraph(graph([{ source: 'a', target: 'a' }]), 'dag'), /directed cycle/);
-  assert.throws(() => prepareGraph(graph([{ source: 'a', target: 'b' }, { source: 'b', target: 'a' }], [{ id: 'root' }, { id: 'a' }, { id: 'b' }]), 'dag'), /directed cycle/);
-  const prepared = prepareGraph(graph([{ source: 'a', target: 'join' }, { source: 'b', target: 'join' }], [{ id: 'a' }, { id: 'b' }, { id: 'join' }, { id: 'isolated' }]), 'dag');
+  assert.throws(() => prepareGraph(graph([['a', 'a']]), 'dag'), /directed cycle/);
+  assert.throws(() => prepareGraph(graph([['a', 'b'], ['b', 'a']], [{ id: 'root' }, { id: 'a' }, { id: 'b' }]), 'dag'), /directed cycle/);
+  const prepared = prepareGraph(graph([['a', 'join'], ['b', 'join']], [{ id: 'a' }, { id: 'b' }, { id: 'join' }, { id: 'isolated' }]), 'dag');
   assert.deepEqual(prepared.ranks, [0, 0, 1, 0]);
   for (const edge of prepareGraph(dag, 'dag').edges) assert.notEqual(edge.source, edge.target);
 });
 
 test('force layouts are finite, deterministic, and cover disconnected nodes without mutating graphs', () => {
-  for (const data of [directed, undirected, graph(), { directed: false, vertices: [], edges: [] }, graph([], [{ id: 'alone' }])]) {
+  for (const data of [directed, undirected, graph(), { vertices: [], edges: [] }, graph([], [{ id: 'alone' }])]) {
     const prepared = prepareGraph(data);
     const before = JSON.stringify(data);
     const first = layoutGraph(prepared);
@@ -105,12 +123,12 @@ test('layered DAG layout advances every edge, keeps layers distinct, and is stab
   for (const edge of prepared.edges) assert.ok(positions.get(edge.target.id).y > positions.get(edge.source.id).y);
   const coordinates = first.map(position => `${position.x}:${position.y}`);
   assert.equal(new Set(coordinates).size, first.length);
-  assert.deepEqual(layoutDAG(prepareGraph({ directed: true, vertices: [], edges: [] }, 'dag')), []);
+  assert.deepEqual(layoutDAG(prepareGraph({ vertices: [], edges: [] }, 'dag')), []);
 });
 
 test('graph bounds cap work and deep DAGs avoid recursive traversal', () => {
   const nodes = Array.from({ length: GRAPH_LIMITS.nodes }, (_, index) => ({ id: String(index) }));
-  const edges = nodes.slice(1).map((node, index) => ({ source: String(index), target: node.id }));
+  const edges = nodes.slice(1).map((node, index) => ([String(index), node.id]));
   const prepared = prepareGraph(graph(edges, nodes), 'dag');
   assert.equal(prepared.ranks.at(-1), GRAPH_LIMITS.nodes - 1);
   assert.equal(layoutDAG(prepared).length, GRAPH_LIMITS.nodes);
@@ -121,7 +139,7 @@ test('graph bounds cap work and deep DAGs avoid recursive traversal', () => {
 
 test('disconnected components pack compactly with separated isolated nodes', () => {
   const nodes = Array.from({ length: 40 }, (_, index) => ({ id: String(index) }));
-  const data = graph([{ source: '0', target: '1' }, { source: '2', target: '3' }], nodes);
+  const data = graph([['0', '1'], ['2', '3']], nodes);
   const positions = layoutGraph(prepareGraph(data));
   assert.deepEqual(positions.map(position => position.node.id), nodes.map(node => node.id));
   const width = Math.max(...positions.map(position => position.x)) - Math.min(...positions.map(position => position.x));

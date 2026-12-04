@@ -10,10 +10,10 @@ import { runInNewContext } from 'node:vm';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const kinds = ['icicle', 'tree', 'digraph', 'graph', 'dag'];
 const graphKinds = ['digraph', 'graph', 'dag'];
-const star = (id, vertices) => ({ directed: true, root: id,
-  vertices: [{ id }, ...vertices], edges: vertices.map(vertex => ({ source: id, target: vertex.id })) });
-const chainData = ids => ({ directed: true, vertices: ids.map(id => ({ id })),
-  edges: ids.slice(1).map((id, index) => ({ source: ids[index], target: id })) });
+const star = (id, vertices) => ({ root: id,
+  vertices: [{ id }, ...vertices], edges: vertices.map(vertex => ([id, vertex.id])) });
+const chainData = ids => ({ vertices: ids.map(id => ({ id })),
+  edges: ids.slice(1).map((id, index) => ([ids[index], id])) });
 assert.deepEqual((await readdir(path.join(root, 'dist'))).sort(), ['examples', 'structviz.js', ...kinds.map(kind => `${kind}.html`)].sort(),
   'The distribution must contain all standalone renderers, one component script, and separate examples');
 assert.deepEqual((await readdir(path.join(root, 'dist/examples'))).sort(), kinds.map(kind => `${kind}.js`).sort());
@@ -57,11 +57,11 @@ const server = createServer(async (request, response) => {
   const file = path.resolve(directory, `.${relative}`);
   if (!file.startsWith(directory + path.sep)) { response.writeHead(403).end(); return; }
   if (pathname === '/slow.json') {
-    setTimeout(() => { response.setHeader('Content-Type', 'application/json'); response.end('{"directed":true,"vertices":[{"id":"late"}],"edges":[]}'); }, 500);
+    setTimeout(() => { response.setHeader('Content-Type', 'application/json'); response.end('{"vertices":[{"id":"late"}],"edges":[]}'); }, 500);
     return;
   }
   if (pathname === '/slow.js') {
-    setTimeout(() => { response.setHeader('Content-Type', 'text/javascript'); response.end('window.STRUCTVIZ_DATA = {"directed":true,"vertices":[{"id":"late-script"}],"edges":[]};'); }, 500);
+    setTimeout(() => { response.setHeader('Content-Type', 'text/javascript'); response.end('window.STRUCTVIZ_DATA = {"vertices":[{"id":"late-script"}],"edges":[]};'); }, 500);
     return;
   }
   try {
@@ -205,7 +205,7 @@ try {
     const beforeClick = await page.locator('#viewport').innerHTML();
     await page.locator('[data-node="A"] [data-shape]').dblclick();
     assert.equal(await page.locator('#viewport').innerHTML(), beforeClick, 'Nodes must not select or focus subtrees');
-    await paste({ directed: true, vertices: [{ id: '<script>alert(1)</script>', label: '<img src=x onerror=alert(1)>' }], edges: [] });
+    await paste({ vertices: [{ id: '<script>alert(1)</script>', label: '<img src=x onerror=alert(1)>' }], edges: [] });
     assert.match(await page.locator('svg title').textContent(), /<img src=x onerror=alert\(1\)>/);
     assert.equal(await page.locator('#viewport img').count(), 0);
     await paste(minimal);
@@ -219,7 +219,7 @@ try {
     assert.equal(await page.locator('#error').evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(59, 40, 34)');
     await page.emulateMedia({ colorScheme: 'light' });
     await assertBackground('#f6f7f4');
-    await paste({ directed: true, vertices: [{ id: 'bad' }, { id: 'bad' }], edges: [] });
+    await paste({ vertices: [{ id: 'bad' }, { id: 'bad' }], edges: [] });
     assert.match(await page.locator('#error').textContent(), /Duplicate/);
     await drop({ background: '#161e22' }, true);
     await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--background') === '#161e22');
@@ -322,15 +322,21 @@ try {
     assert.equal(await page.locator('#error').isVisible(), false, 'Local data scripts must load automatically');
     assert.equal(await page.locator('[data-node]').count(), data.vertices.length);
     assert.equal(await page.locator('[data-edge]').count(), data.edges.length);
-    assert.equal(await page.locator('[data-edge] path[marker-end]').count(), data.directed ? data.edges.length : 0);
+    assert.equal(await page.locator('[data-edge] path[marker-end]').count(), kind === 'graph' ? 0 : data.edges.length);
     await assertMinimalPage();
     await assertViewportLayout();
     assert.match(await page.locator('[data-node] title').first().textContent(), /ID:/);
-    assert.match(await page.locator('[data-edge] title').first().textContent(), data.directed ? /→/ : /—/);
+    assert.match(await page.locator('[data-edge] title').first().textContent(), kind === 'graph' ? /—/ : /→/);
     if (kind === 'digraph') {
       const routes = await page.locator('[data-source="client"][data-target="gateway"] path, [data-source="gateway"][data-target="client"] path').evaluateAll(paths => paths.map(element => element.getAttribute('d')));
       assert.equal(new Set(routes).size, 2, 'Reciprocal edges must have different routes');
       assert.match(await page.locator('[data-source="events"][data-target="events"] path').getAttribute('d'), /C/);
+      assert.match(await page.locator('[data-source="client"][data-target="gateway"] title').textContent(), /request/);
+      assert.match(await page.locator('[data-source="events"][data-target="events"] title').textContent(), /retry/);
+      await paste({ ...data, edgeAttributes: { '99': { label: 'missing edge' } } });
+      assert.match(await page.locator('#error').textContent(), /unknown edge index/);
+      assert.equal(await page.locator('[data-edge]').count(), data.edges.length);
+      await paste(data);
     }
     const coordinates = await page.locator('[data-shape]').evaluateAll(nodes => nodes.map(node => [node.getAttribute('cx'), node.getAttribute('cy')]));
     for (const scheme of ['light', 'dark']) {
@@ -347,7 +353,7 @@ try {
     await assertBackground('#f6f7f4');
     assert.equal(await page.locator('[data-edge] path').first().getAttribute('stroke'), '#abc');
     await drop({}, true);
-    await paste({ ...data, edges: [{ source: data.vertices[0].id, target: 'missing' }] });
+    await paste({ vertices: data.vertices, edges: [[data.vertices[0].id, 'missing']] });
     assert.match(await page.locator('#error').textContent(), /unknown node/);
     assert.equal(await page.locator('[data-edge]').count(), data.edges.length, 'Invalid data must retain the graph');
     if (kind === 'dag') {
@@ -355,10 +361,10 @@ try {
       assert.match(await page.locator('#error').textContent(), /directed cycle/);
       assert.equal(await page.locator('[data-node]').count(), data.vertices.length);
     }
-    await paste({ directed: data.directed, vertices: [{ id: '<script>', label: '<img src=x onerror=alert(1)>' }], edges: [{ source: '<script>', target: '<script>', label: '<svg onload=alert(1)>' }].filter(() => kind !== 'dag') });
+    await paste({ vertices: [{ id: '<script>', label: '<img src=x onerror=alert(1)>' }], edges: kind === 'dag' ? [] : [['<script>', '<script>']], edgeAttributes: kind === 'dag' ? {} : { '0': { label: '<svg onload=alert(1)>' } } });
     assert.equal(await page.locator('[data-node]').count(), 1);
     assert.equal(await page.locator('#viewport img, #viewport script, #viewport svg svg').count(), 0);
-    await paste({ directed: data.directed, vertices: [], edges: [] });
+    await paste({ vertices: [], edges: [] });
     assert.equal(await page.locator('svg').count(), 0, 'An empty graph clears the drawing');
     await paste(data);
     assert.equal(await page.locator('#error').isVisible(), false);
@@ -375,8 +381,8 @@ try {
     await paste(data);
     if (kind === 'dag') {
       const positions = await page.locator('[data-shape]').evaluateAll(nodes => Object.fromEntries(nodes.map(node => [node.parentNode.getAttribute('data-node'), Number(node.getAttribute('cx'))])));
-      for (const edge of data.edges) assert.ok(positions[edge.target] > positions[edge.source], 'Every DAG edge must advance in the selected direction');
-      const chain = { directed: true, vertices: Array.from({ length: 300 }, (_, index) => ({ id: `chain-${index}` })), edges: Array.from({ length: 299 }, (_, index) => ({ source: `chain-${index}`, target: `chain-${index + 1}` })) };
+      for (const edge of data.edges) assert.ok(positions[edge[1]] > positions[edge[0]], 'Every DAG edge must advance in the selected direction');
+      const chain = { vertices: Array.from({ length: 300 }, (_, index) => ({ id: `chain-${index}` })), edges: Array.from({ length: 299 }, (_, index) => ([`chain-${index}`, `chain-${index + 1}`])) };
       await paste(chain);
       assert.equal(await page.locator('[data-node]').count(), 300);
       await page.locator('#viewport').evaluate(element => { element.scrollLeft = element.scrollWidth; });
@@ -389,12 +395,12 @@ try {
   }
   assert.equal(requests.length, 0, 'Graph renderers must load external data scripts offline without HTTP requests');
 
-  for (const kind of ['dag', 'digraph']) {
+  for (const kind of ['dag', 'digraph', 'graph']) {
     await page.goto(await rendererURL(kind, { dataUrl: 'examples/tree.js' }));
     await page.locator('[data-node="structviz"]').waitFor();
     assert.equal(await page.locator('[data-node]').count(), sample.vertices.length);
     assert.equal(await page.locator('[data-edge]').count(), sample.edges.length);
-    assert.equal(await page.locator('#error').isVisible(), false, 'Tree JS data must be directly compatible with DAG and Digraph');
+    assert.equal(await page.locator('#error').isVisible(), false, 'Tree JS data must be directly compatible with all graph views');
   }
   await page.goto(await rendererURL('tree', { dataUrl: null }));
   await paste('{"id":"legacy","children":[{"id":"child"}]}');
@@ -406,12 +412,12 @@ try {
 
   const scriptFixtures = {
     'no-data.js': 'void 0;',
-    'invalid-data.js': 'window.STRUCTVIZ_DATA = {directed:true,vertices:[{id:"duplicate"},{id:"duplicate"}],edges:[]};',
-    'non-json.js': 'window.STRUCTVIZ_DATA = {directed:true,vertices:[{id:"non-json",attributes:{value:Infinity}}],edges:[]};',
+    'invalid-data.js': 'window.STRUCTVIZ_DATA = {vertices:[{id:"duplicate"},{id:"duplicate"}],edges:[]};',
+    'non-json.js': 'window.STRUCTVIZ_DATA = {vertices:[{id:"non-json",attributes:{value:Infinity}}],edges:[]};',
     'syntax-error.js': 'window.STRUCTVIZ_DATA = ;',
     'runtime-error.js': 'throw new Error("Example data failed");',
-    'first-data.js': 'window.STRUCTVIZ_DATA = {directed:true,vertices:[{id:"first-script"}],edges:[]};',
-    'second-data.js': 'window.STRUCTVIZ_DATA = {directed:true,vertices:[{id:"second-script"},{id:"second-child"}],edges:[{source:"second-script",target:"second-child"}]};',
+    'first-data.js': 'window.STRUCTVIZ_DATA = {vertices:[{id:"first-script"}],edges:[]};',
+    'second-data.js': 'window.STRUCTVIZ_DATA = {vertices:[{id:"second-script"},{id:"second-child"}],edges:[["second-script", "second-child"]]};',
   };
   for (const [name, source] of Object.entries(scriptFixtures)) await writeFile(path.join(isolated, name), source);
   for (const [name, message] of [
@@ -516,7 +522,7 @@ try {
     }));
     assert.deepEqual(resized, original, 'Resize must preserve tree spacing and icicle layer heights');
 
-    await paste({ directed: true, vertices: [{ id: 'single', label: 'A single node with a long label' }], edges: [] });
+    await paste({ vertices: [{ id: 'single', label: 'A single node with a long label' }], edges: [] });
     await assertViewportLayout();
     await assertMinimalPage();
 
@@ -587,7 +593,7 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.style.cssText), '', 'Components must not change the document theme');
   assert.equal(await page.evaluate(() => first.config.direction), 'right', 'Properties assigned before registration must survive upgrade');
   assert.equal(await page.locator('#first').locator('[data-node="root"] [data-shape]').getAttribute('fill'), '#abc');
-  await page.evaluate(() => { first.data = {directed:true,vertices:[{id:'updated'},{id:'child'}],edges:[{source:'updated',target:'child'}]}; });
+  await page.evaluate(() => { first.data = {vertices:[{id:'updated'},{id:'child'}],edges:[['updated', 'child']]}; });
   assert.equal(await page.locator('#first').locator('[data-node]').count(), 2);
   assert.equal(await page.locator('#second').locator('[data-node]').count(), 6, 'Instance updates must remain independent');
   await page.evaluate(() => { first.config = {direction:'up'}; });
@@ -595,10 +601,10 @@ try {
   assert.equal(await page.evaluate(() => first.config.direction), 'right', 'Invalid config must preserve the previous layout');
   assert.equal(await page.locator('#second').locator('#error').isVisible(), false);
   assert.equal(await page.evaluate(() => widgetErrors.at(-1).id), 'first');
-  await page.evaluate(() => { first.config = {direction:'down',sizing:'leaves'}; first.data = {directed:true,vertices:[{id:'bad'},{id:'bad'}],edges:[]}; });
+  await page.evaluate(() => { first.config = {direction:'down',sizing:'leaves'}; first.data = {vertices:[{id:'bad'},{id:'bad'}],edges:[]}; });
   assert.match(await page.evaluate(() => first.error.message), /Duplicate/);
   assert.equal(await page.locator('#first').locator('[data-node="updated"]').count(), 1);
-  await page.evaluate(() => { first.data = {directed:true,vertices:[{id:'valid'}],edges:[]}; });
+  await page.evaluate(() => { first.data = {vertices:[{id:'valid'}],edges:[]}; });
   assert.equal(await page.locator('#first').locator('#error').isVisible(), false);
   assert.equal(await page.evaluate(() => first.error), null);
   await page.evaluate(() => {
@@ -619,7 +625,7 @@ try {
 
   await page.evaluate(() => {
     const clipboardData = new DataTransfer();
-    clipboardData.setData('text/plain', '{"directed":true,"vertices":[{"id":"parent-paste"}],"edges":[]}');
+    clipboardData.setData('text/plain', '{"vertices":[{"id":"parent-paste"}],"edges":[]}');
     const event = new ClipboardEvent('paste', {clipboardData,bubbles:true,cancelable:true});
     document.getElementById('notes').dispatchEvent(event);
     window.parentPasteConsumed = event.defaultPrevented;
@@ -627,31 +633,31 @@ try {
   assert.equal(await page.evaluate(() => parentPasteConsumed), false, 'Parent text input must not be consumed by a component');
   await page.evaluate(() => {
     const clipboardData = new DataTransfer();
-    clipboardData.setData('text/plain', '{"directed":true,"vertices":[{"id":"component-paste"}],"edges":[]}');
+    clipboardData.setData('text/plain', '{"vertices":[{"id":"component-paste"}],"edges":[]}');
     first.dispatchEvent(new ClipboardEvent('paste', {clipboardData,bubbles:true,cancelable:true}));
   });
   assert.equal(await page.locator('#first').locator('[data-node="component-paste"]').count(), 1);
   assert.equal(await page.locator('#second').locator('[data-node]').count(), 6);
   await page.evaluate(() => {
     const dataTransfer = new DataTransfer();
-    dataTransfer.items.add(new File(['{"directed":true,"vertices":[{"id":"component-drop"}],"edges":[]}'], 'data.json'));
+    dataTransfer.items.add(new File(['{"vertices":[{"id":"component-drop"}],"edges":[]}'], 'data.json'));
     second.dispatchEvent(new DragEvent('drop', {dataTransfer,bubbles:true,cancelable:true}));
   });
   await page.locator('#second').locator('[data-node="component-drop"]').waitFor();
   assert.equal(await page.locator('#first').locator('[data-node="component-paste"]').count(), 1);
 
-  await page.evaluate(() => { first.style.display='none'; first.data={directed:true,vertices:[{id:'revealed'}],edges:[]}; });
+  await page.evaluate(() => { first.style.display='none'; first.data={vertices:[{id:'revealed'}],edges:[]}; });
   await page.evaluate(() => { first.style.display='block'; first.style.height='240px'; });
   await page.locator('#first').locator('[data-node="revealed"]').waitFor();
   assert.equal(await page.locator('#first').evaluate(element => element.shadowRoot.getElementById('viewport').clientHeight), 240);
-  await page.evaluate(() => { first.remove(); document.querySelector('.views').append(first); first.data={directed:true,vertices:[{id:'reconnected'}],edges:[]}; });
+  await page.evaluate(() => { first.remove(); document.querySelector('.views').append(first); first.data={vertices:[{id:'reconnected'}],edges:[]}; });
   await page.locator('#first').locator('[data-node="reconnected"]').waitFor();
   assert.equal(await page.locator('#first').locator('[data-node]').count(), 1);
   await page.evaluate(() => { first.data=null; });
   assert.equal(await page.locator('#first').locator('svg').count(), 0, 'Null data must clear a component');
   await page.evaluate(() => {
     window.rejectedWidget = document.createElement('structviz-icicle');
-    rejectedWidget.data = {directed:true,vertices:[{id:'duplicate'},{id:'duplicate'}],edges:[]};
+    rejectedWidget.data = {vertices:[{id:'duplicate'},{id:'duplicate'}],edges:[]};
     rejectedWidget.addEventListener('structviz-error', () => rejectedWidget.remove());
     document.body.append(rejectedWidget);
   });
@@ -696,8 +702,8 @@ try {
     await component.evaluate((element, data) => { element.data = data; }, graphSamples[kind]);
     await component.locator('[data-node]').first().waitFor();
     assert.equal(await component.locator('[data-edge]').count(), graphSamples[kind].edges.length);
-    await component.evaluate((element, data) => { element.data = data; }, graphSamples[kind === 'graph' ? 'dag' : 'graph']);
-    assert.match(await component.locator('#error').textContent(), /requires directed/);
+    await component.evaluate((element, data) => { element.data = { vertices: data.vertices, edges: [[data.vertices[0].id, 'missing']] }; }, graphSamples[kind]);
+    assert.match(await component.locator('#error').textContent(), /unknown node/);
     assert.equal(await component.locator('[data-node]').count(), graphSamples[kind].vertices.length);
     await component.evaluate(element => { element.data = null; });
     assert.equal(await component.locator('svg').count(), 0);
@@ -728,7 +734,7 @@ try {
   await page.evaluate(() => { first.config={dataUrl:'slow.json'}; first.remove(); });
   await page.waitForTimeout(650);
   assert.equal(await page.evaluate(() => first.shadowRoot.querySelector('[data-node="late"]') === null),true,'Disconnected instances must not apply late requests');
-  await page.evaluate(() => { document.querySelector('.views').append(first); first.data={directed:true,vertices:[{id:'after-reconnect'}],edges:[]}; });
+  await page.evaluate(() => { document.querySelector('.views').append(first); first.data={vertices:[{id:'after-reconnect'}],edges:[]}; });
   await page.waitForTimeout(650);
   assert.equal(await page.locator('#first').locator('[data-node="after-reconnect"]').count(),1);
   assert.equal(await page.locator('#first').locator('[data-node="late"]').count(),0);

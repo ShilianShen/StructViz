@@ -39,13 +39,13 @@ for (const directory of directories.values()) {
   });
 }
 
-const structure = { directed: true, root: data.id, vertices: [], edges: [] };
+const structure = { root: data.id, vertices: [], edges: [] };
 const stack = [{ node: data, parent: null }];
 while (stack.length) {
   const { node, parent } = stack.pop();
   const { children = [], ...vertex } = node;
   structure.vertices.push(vertex);
-  if (parent !== null) structure.edges.push({ source: parent, target: node.id });
+  if (parent !== null) structure.edges.push([parent, node.id]);
   for (let index = children.length - 1; index >= 0; index--) stack.push({ node: children[index], parent: node.id });
 }
 const tree = prepareTree(structure);
