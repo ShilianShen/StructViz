@@ -1,6 +1,6 @@
 import sample from '../../examples/tree.json' with { type: 'json' };
 import { parseJSON, readFile, readURL } from './load.js';
-import { DEFAULT_CONFIG, parseConfig } from './config.js';
+import { DEFAULT_CONFIG, parseConfig, validateConfig } from './config.js';
 import { prepareTree } from './tree.js';
 import { mergeTheme, applyTheme } from './theme.js';
 import { svgElement, addNode } from './svg.js';
@@ -8,35 +8,35 @@ import { orientPoint, orientRectangle, treeLinkPath } from './direction.js';
 import { layoutIcicle } from '../renderers/icicle.js';
 import { layoutTree } from '../renderers/tree.js';
 
-export function boot(kind) {
-  const viewer = document.getElementById('viewport');
-  const errorBox = document.getElementById('error');
+export function createRenderer(kind, {
+  viewer, errorBox, themeElement, inputTarget = viewer,
+  config: initialConfig = DEFAULT_CONFIG, data = sample, theme: initialTheme = {},
+  onError = () => {},
+}) {
   const title = kind === 'icicle' ? 'Icicle plot' : 'Tree diagram';
-  document.title = `${title} · StructViz`;
   const darkMode = matchMedia('(prefers-color-scheme: dark)');
   const colorScheme = () => darkMode.matches ? 'dark' : 'light';
   let config = DEFAULT_CONFIG;
-  let tree = prepareTree(sample);
+  let tree = null;
   let themeOverrides = {};
-  let theme = mergeTheme(themeOverrides, colorScheme());
+  let theme = mergeTheme({}, colorScheme());
+  let destroyed = false;
   const errors = new Map();
   const versions = { data: 0, theme: 0 };
   const controllers = {};
 
   function setError(scope, error) {
-    if (error) errors.set(scope, error.message);
+    if (error) errors.set(scope, error);
     else errors.delete(scope);
-    errorBox.textContent = [...errors.values()].join('\n');
+    errorBox.textContent = [...errors.values()].map(value => value.message).join('\n');
     errorBox.hidden = errors.size === 0;
+    if (error) onError(error, scope);
   }
 
-  try {
-    const element = document.getElementById('structviz-config');
-    if (!element) throw new Error('Missing renderer config block: #structviz-config.');
-    config = parseConfig(element.textContent);
-  } catch (error) { setError('config', error); }
-
   function render() {
+    if (destroyed) return;
+    if (!tree) { viewer.replaceChildren(); return; }
+    if (!viewer.clientWidth || !viewer.clientHeight) return;
     const scrollLeft = viewer.scrollLeft;
     const scrollTop = viewer.scrollTop;
     const { root } = tree;
@@ -99,61 +99,157 @@ export function boot(kind) {
     viewer.scrollTo(scrollLeft, scrollTop);
   }
 
-  async function load(target, loader) {
-    const version = ++versions[target];
+  function cancel(target) {
+    ++versions[target];
     controllers[target]?.abort();
-    const controller = new AbortController();
-    controllers[target] = controller;
+  }
+
+  function copyTheme(value) {
+    const copy = { ...value };
+    if (value.palette) copy.palette = [...value.palette];
+    if (value.tree) copy.tree = { ...value.tree };
+    return copy;
+  }
+
+  function applyValue(target, value, allowEmpty = false) {
+    if (destroyed) return false;
     try {
-      const value = await loader(controller.signal);
-      if (version !== versions[target]) return;
-      if (target === 'data') tree = prepareTree(value);
+      if (target === 'data') tree = allowEmpty && value === null ? null : prepareTree(value);
       else {
         const next = mergeTheme(value, colorScheme());
-        themeOverrides = value;
+        themeOverrides = copyTheme(value);
         theme = next;
-        applyTheme(theme);
+        applyTheme(theme, themeElement);
       }
       setError(target, null);
       setError('input', null);
       render();
+      return true;
     } catch (error) {
-      if (version === versions[target]) setError(target, error);
+      setError(target, error);
+      return false;
     }
   }
 
-  document.addEventListener('dragover', event => {
-    if (event.dataTransfer.types.includes('Files')) event.preventDefault();
-  });
-  document.addEventListener('drop', event => {
+  async function load(target, loader) {
+    cancel(target);
+    const version = versions[target];
+    const controller = new AbortController();
+    controllers[target] = controller;
+    try {
+      const value = await loader(controller.signal);
+      if (destroyed || version !== versions[target]) return;
+      applyValue(target, value);
+    } catch (error) {
+      if (!destroyed && version === versions[target]) setError(target, error);
+    }
+  }
+
+  function loadSource(target, url) {
+    cancel(target);
+    setError(target, null);
+    if (url) void load(target, signal => readURL(url, themeElement.ownerDocument.baseURI, { signal }));
+  }
+
+  function setConfig(value) {
+    if (destroyed) return false;
+    let next;
+    try { next = validateConfig(value); }
+    catch (error) { setError('config', error); return false; }
+    const previous = config;
+    config = next;
+    setError('config', null);
+    render();
+    for (const target of ['data', 'theme']) {
+      if (previous[`${target}Url`] !== next[`${target}Url`]) loadSource(target, next[`${target}Url`]);
+    }
+    return true;
+  }
+
+  function dragover(event) {
+    if (event.dataTransfer.types.includes('Files')) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
+  function drop(event) {
     event.preventDefault();
+    event.stopPropagation();
     const files = [...event.dataTransfer.files];
     if (files.length !== 1) {
       setError('input', new Error('Drop one JSON file at a time. Hold Shift to load a theme.'));
       return;
     }
     void load(event.shiftKey ? 'theme' : 'data', () => readFile(files[0]));
-  });
-  document.addEventListener('paste', event => {
+  }
+  function paste(event) {
     const text = event.clipboardData?.getData('text/plain');
     if (!text) return;
     event.preventDefault();
+    event.stopPropagation();
     void load('data', () => parseJSON(text));
-  });
+  }
+  inputTarget.addEventListener('dragover', dragover);
+  inputTarget.addEventListener('drop', drop);
+  inputTarget.addEventListener('paste', paste);
 
   let resizeTimer;
-  new ResizeObserver(() => {
+  const observer = new ResizeObserver(() => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(render, 100);
-  }).observe(viewer);
-
-  darkMode.addEventListener('change', () => {
-    theme = mergeTheme(themeOverrides, colorScheme());
-    applyTheme(theme);
-    render();
   });
-  applyTheme(theme);
-  render();
-  if (config.dataUrl) void load('data', signal => readURL(config.dataUrl, location.href, { signal }));
-  if (config.themeUrl) void load('theme', signal => readURL(config.themeUrl, location.href, { signal }));
+  observer.observe(viewer);
+
+  function updateMode() {
+    theme = mergeTheme(themeOverrides, colorScheme());
+    applyTheme(theme, themeElement);
+    render();
+  }
+  darkMode.addEventListener('change', updateMode);
+  applyTheme(theme, themeElement);
+  if (data !== null) applyValue('data', data);
+  applyValue('theme', initialTheme);
+  setConfig(initialConfig);
+
+  return {
+    get data() { return tree?.root.data ?? null; },
+    get theme() { return copyTheme(themeOverrides); },
+    get config() { return { ...config }; },
+    get error() { return errors.values().next().value ?? null; },
+    setData(value) { cancel('data'); return applyValue('data', value, true); },
+    setTheme(value) { cancel('theme'); return applyValue('theme', value); },
+    setConfig,
+    reportError: setError,
+    destroy() {
+      destroyed = true;
+      cancel('data');
+      cancel('theme');
+      clearTimeout(resizeTimer);
+      observer.disconnect();
+      darkMode.removeEventListener('change', updateMode);
+      inputTarget.removeEventListener('dragover', dragover);
+      inputTarget.removeEventListener('drop', drop);
+      inputTarget.removeEventListener('paste', paste);
+    },
+  };
+}
+
+export function boot(kind) {
+  document.title = `${kind === 'icicle' ? 'Icicle plot' : 'Tree diagram'} · StructViz`;
+  let config = DEFAULT_CONFIG;
+  let configError;
+  try {
+    const element = document.getElementById('structviz-config');
+    if (!element) throw new Error('Missing renderer config block: #structviz-config.');
+    config = parseConfig(element.textContent);
+  } catch (error) { configError = error; }
+  const renderer = createRenderer(kind, {
+    viewer: document.getElementById('viewport'),
+    errorBox: document.getElementById('error'),
+    themeElement: document.documentElement,
+    inputTarget: document,
+    config,
+  });
+  if (configError) renderer.reportError('config', configError);
+  return renderer;
 }

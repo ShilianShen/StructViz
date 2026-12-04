@@ -9,6 +9,7 @@ import path from 'node:path';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const isolated = await mkdtemp(path.join(tmpdir(), 'structviz-browser-'));
 for (const kind of ['icicle', 'tree']) await cp(path.join(root, `dist/${kind}.html`), path.join(isolated, `${kind}.html`));
+await cp(path.join(root, 'dist/structviz.js'), path.join(isolated, 'structviz.js'));
 const fixtures = new Map();
 const server = createServer(async (request, response) => {
   const pathname = new URL(request.url, 'http://localhost').pathname;
@@ -25,7 +26,7 @@ const server = createServer(async (request, response) => {
   }
   try {
     const bytes = await readFile(file);
-    response.setHeader('Content-Type', file.endsWith('.html') ? 'text/html' : 'application/json');
+    response.setHeader('Content-Type', file.endsWith('.html') ? 'text/html' : file.endsWith('.js') ? 'text/javascript' : 'application/json');
     response.end(bytes);
   } catch { response.writeHead(404).end(); }
 });
@@ -374,6 +375,145 @@ try {
   await page.locator('a[href="tree.html"]').click();
   await page.waitForSelector('[data-node="structviz"]');
 
+  const embeddingPage = `<!doctype html><html><head><style>
+    body { margin:20px; background:#fff0f0; }
+    svg, #viewport { display:none; }
+    p { color:red; }
+    .views { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
+    structviz-icicle, structviz-tree { height:320px; }
+  </style></head><body>
+    <h1>Parent page</h1><p id="parent-text">Parent text</p>
+    <div id="viewport">Parent viewport</div><textarea id="notes"></textarea>
+    <div class="views"><structviz-icicle id="first"></structviz-icicle><structviz-tree id="second"></structviz-tree></div>
+    <script>
+      window.widgetErrors = [];
+      document.addEventListener('structviz-error', event => widgetErrors.push({id:event.target.id,...event.detail}));
+      window.first = document.getElementById('first');
+      window.second = document.getElementById('second');
+      first.data = ${JSON.stringify(minimal)};
+      first.config = {direction:'right'};
+      first.theme = {palette:['#abc']};
+      second.data = ${JSON.stringify(minimal)};
+    </script>
+    <script src="./structviz.js"></script>
+  </body></html>`;
+  const embeddedFile = path.join(isolated, 'embedded.html');
+  await writeFile(embeddedFile, embeddingPage);
+  await context.setOffline(true);
+  const requestsBeforeEmbedding = requests.length;
+  await page.goto(pathToFileURL(embeddedFile).href);
+  await page.locator('#first').locator('[data-node="root"]').waitFor();
+  assert.equal(await page.locator('#first').locator('[data-node]').count(), 6);
+  assert.equal(await page.locator('#second').locator('[data-node]').count(), 6);
+  assert.equal(await page.locator('#first').locator('svg').isVisible(), true, 'Parent SVG styles must not hide embedded graphics');
+  assert.equal(await page.locator('#parent-text').evaluate(element => getComputedStyle(element).color), 'rgb(255, 0, 0)');
+  assert.equal(await page.evaluate(() => document.documentElement.style.cssText), '', 'Components must not change the document theme');
+  assert.equal(await page.evaluate(() => first.config.direction), 'right', 'Properties assigned before registration must survive upgrade');
+  assert.equal(await page.locator('#first').locator('[data-node="root"] [data-shape]').getAttribute('fill'), '#abc');
+  await page.evaluate(() => { first.data = {id:'updated',children:[{id:'child'}]}; });
+  assert.equal(await page.locator('#first').locator('[data-node]').count(), 2);
+  assert.equal(await page.locator('#second').locator('[data-node]').count(), 6, 'Instance updates must remain independent');
+  await page.evaluate(() => { first.config = {direction:'up'}; });
+  assert.match(await page.locator('#first').locator('#error').textContent(), /direction must/);
+  assert.equal(await page.evaluate(() => first.config.direction), 'right', 'Invalid config must preserve the previous layout');
+  assert.equal(await page.locator('#second').locator('#error').isVisible(), false);
+  assert.equal(await page.evaluate(() => widgetErrors.at(-1).id), 'first');
+  await page.evaluate(() => { first.config = {direction:'down',sizing:'leaves'}; first.data = {id:'bad',children:[{id:'bad'}]}; });
+  assert.match(await page.evaluate(() => first.error.message), /Duplicate/);
+  assert.equal(await page.locator('#first').locator('[data-node="updated"]').count(), 1);
+  await page.evaluate(() => { first.data = {id:'valid'}; });
+  assert.equal(await page.locator('#first').locator('#error').isVisible(), false);
+  assert.equal(await page.evaluate(() => first.error), null);
+  await page.evaluate(() => {
+    const theme = {palette:['#abc']};
+    first.theme = theme;
+    theme.palette.length = 0;
+    const returned = first.theme;
+    returned.palette.length = 0;
+  });
+  await page.emulateMedia({ colorScheme:'dark' });
+  await page.waitForFunction(() => second.shadowRoot.querySelector('svg > rect').getAttribute('fill') === '#161e22');
+  assert.equal(await page.locator('#first').locator('[data-node="valid"] [data-shape]').getAttribute('fill'), '#abc');
+  await page.evaluate(() => { second.theme = {background:'#fff',foreground:'#111'}; });
+  assert.equal(await page.locator('#second').locator('svg > rect').getAttribute('fill'), '#fff');
+  assert.equal(await page.evaluate(() => second.style.colorScheme), 'light');
+  await page.evaluate(() => { second.theme = {}; });
+  assert.equal(await page.locator('#second').locator('svg > rect').getAttribute('fill'), '#161e22');
+
+  await page.evaluate(() => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/plain', '{"id":"parent-paste"}');
+    const event = new ClipboardEvent('paste', {clipboardData,bubbles:true,cancelable:true});
+    document.getElementById('notes').dispatchEvent(event);
+    window.parentPasteConsumed = event.defaultPrevented;
+  });
+  assert.equal(await page.evaluate(() => parentPasteConsumed), false, 'Parent text input must not be consumed by a component');
+  await page.evaluate(() => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/plain', '{"id":"component-paste"}');
+    first.dispatchEvent(new ClipboardEvent('paste', {clipboardData,bubbles:true,cancelable:true}));
+  });
+  assert.equal(await page.locator('#first').locator('[data-node="component-paste"]').count(), 1);
+  assert.equal(await page.locator('#second').locator('[data-node]').count(), 6);
+  await page.evaluate(() => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File(['{"id":"component-drop"}'], 'data.json'));
+    second.dispatchEvent(new DragEvent('drop', {dataTransfer,bubbles:true,cancelable:true}));
+  });
+  await page.locator('#second').locator('[data-node="component-drop"]').waitFor();
+  assert.equal(await page.locator('#first').locator('[data-node="component-paste"]').count(), 1);
+
+  await page.evaluate(() => { first.style.display='none'; first.data={id:'revealed'}; });
+  await page.evaluate(() => { first.style.display='block'; first.style.height='240px'; });
+  await page.locator('#first').locator('[data-node="revealed"]').waitFor();
+  assert.equal(await page.locator('#first').evaluate(element => element.shadowRoot.getElementById('viewport').clientHeight), 240);
+  await page.evaluate(() => { first.remove(); document.querySelector('.views').append(first); first.data={id:'reconnected'}; });
+  await page.locator('#first').locator('[data-node="reconnected"]').waitFor();
+  assert.equal(await page.locator('#first').locator('[data-node]').count(), 1);
+  await page.evaluate(() => { first.data=null; });
+  assert.equal(await page.locator('#first').locator('svg').count(), 0, 'Null data must clear a component');
+  await page.evaluate(() => {
+    window.rejectedWidget = document.createElement('structviz-icicle');
+    rejectedWidget.data = {id:'duplicate',children:[{id:'duplicate'}]};
+    rejectedWidget.addEventListener('structviz-error', () => rejectedWidget.remove());
+    document.body.append(rejectedWidget);
+  });
+  assert.equal(await page.evaluate(() => rejectedWidget.isConnected),false);
+  assert.equal(await page.evaluate(() => rejectedWidget.error),null,'An error handler removing a new component must leave no live renderer');
+  await page.evaluate(data => { first.data=data; second.data=data; second.config={direction:'right'}; }, minimal);
+  await page.setViewportSize({width:1100,height:700});
+  await page.waitForTimeout(150);
+  if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({path:path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR,'structviz-components.png')});
+  assert.equal(requests.length, requestsBeforeEmbedding, 'Embedded components must work offline from one local script');
+
+  const iframeFile = path.join(isolated,'iframes.html');
+  await writeFile(iframeFile, '<!doctype html><html><body><iframe id="frame-icicle" title="Icicle" src="./icicle.html" style="width:400px;height:260px;border:0"></iframe><iframe id="frame-tree" title="Tree" src="./tree.html" style="width:400px;height:260px;border:0"></iframe></body></html>');
+  await page.goto(pathToFileURL(iframeFile).href);
+  for (const kind of ['icicle','tree']) {
+    const frame = page.frameLocator(`#frame-${kind}`);
+    await frame.locator('[data-node="structviz"]').waitFor();
+    assert.equal(await frame.locator('[data-node]').count(),13);
+    assert.equal(await frame.locator('#viewport').evaluate(element => element.clientHeight),260);
+  }
+
+  await context.setOffline(false);
+  fixtures.set('/components.html', embeddingPage.replace('./structviz.js','/structviz.js'));
+  await page.goto(`${base}/components.html`);
+  await page.locator('#first').locator('[data-node="root"]').waitFor();
+  await page.evaluate(() => { first.config={dataUrl:'slow.json'}; first.remove(); });
+  await page.waitForTimeout(650);
+  assert.equal(await page.evaluate(() => first.shadowRoot.querySelector('[data-node="late"]') === null),true,'Disconnected instances must not apply late requests');
+  await page.evaluate(() => { document.querySelector('.views').append(first); first.data={id:'after-reconnect'}; });
+  await page.waitForTimeout(650);
+  assert.equal(await page.locator('#first').locator('[data-node="after-reconnect"]').count(),1);
+  assert.equal(await page.locator('#first').locator('[data-node="late"]').count(),0);
+  await page.evaluate(() => { first.config={dataUrl:'examples/minimal-tree.json',themeUrl:'themes/dark.json'}; });
+  await page.locator('#first').locator('[data-node="root"]').waitFor();
+  await page.waitForFunction(() => first.shadowRoot.querySelector('svg > rect').getAttribute('fill') === '#161e22');
+  await page.goto(`${base}/examples/embedded.html`);
+  await page.locator('#icicle').locator('[data-node="root"]').waitFor();
+  assert.equal(await page.locator('#tree').locator('[data-node]').count(),6);
+
   for (const readme of ['README.md', 'README.zh-CN.md']) {
     const source = await readFile(path.join(root, readme), 'utf8');
     const picture = source.match(/<picture>[\s\S]*?<\/picture>/)?.[0];
@@ -395,7 +535,7 @@ try {
     }
   }
   assert.deepEqual(errors, [], 'No uncaught browser errors');
-  console.log('Browser checks passed: editable HTML config, ignored query parameters, offline minimal pages, both directions, proportions, centering, scrolling, light/dark updates, validation, configured URL loading, 5,000-node renderers, mobile, navigation, README images.');
+  console.log('Browser checks passed: standalone HTML, iframe embedding, offline components, pre-upgrade properties, isolated instances/styles/input, reactive data/theme/config, lifecycle cleanup, URL races, layouts, themes, 5,000-node renderers, mobile, and README images.');
 } finally {
   await browser?.close();
   server.closeAllConnections();

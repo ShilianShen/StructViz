@@ -127,6 +127,26 @@ and theme contents remain separate JSON files; optional URL settings only refer
 to them. Leave URLs null for offline drop/paste workflows. Developer builds use
 `src/shell.html` as the template and overwrite generated HTML customizations.
 
+## Standalone and Embedded Delivery
+
+Keep `icicle.html` and `tree.html` fully standalone with their editable config
+blocks. Also build a single classic `structviz.js` script defining
+`structviz-icicle` and `structviz-tree` custom elements. Both forms use the same
+container-mounted rendering instance, validation, loading, themes, and layouts.
+No framework or plugin registry is introduced.
+
+Components expose `data`, `theme`, and `config` properties for parent-controlled
+updates, plus a read-only `error` and `structviz-error` events. Null data clears a
+component; an empty theme restores automatic colors. Invalid updates preserve
+valid content. Component state and styles are isolated by Shadow DOM; drop/paste
+listeners attach to the instance rather than the parent document. The parent
+sets element dimensions with CSS; components start empty and default to 360 px
+high. Disconnection removes observers/listeners and cancels pending requests;
+reconnection reinstates rendering. Standalone files retain document-level input
+handling and remain embeddable through iframes.
+
+Ship `examples/embedded.html` in the distribution as a working integration example.
+
 ## Phase One Acceptance Criteria
 
 - Both renderers consume the shared example and minimal tree without requiring

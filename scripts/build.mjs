@@ -29,6 +29,13 @@ for (const name of ['icicle', 'tree']) {
   await writeFile(`dist/${name}.html`, html);
   console.log(`Built dist/${name}.html (${(Buffer.byteLength(html) / 1024).toFixed(1)} KiB)`);
 }
+const embedded = await build({
+  entryPoints: ['src/embed.js'], bundle: true, write: false,
+  format: 'iife', target: 'es2022', minify: true,
+  loader: { '.css': 'text' }, legalComments: 'inline', charset: 'ascii',
+});
+await writeFile('dist/structviz.js', `${embedded.outputFiles[0].text}\n/*\n${notices.replace(/\*\//g, '* /')}\n*/\n`);
+console.log('Built dist/structviz.js (embedded components).');
 const landing = (await readFile('src/index.html', 'utf8'))
   .replace('/*__STYLES__*/', () => styles);
 await writeFile('dist/index.html', landing + licenseComment);

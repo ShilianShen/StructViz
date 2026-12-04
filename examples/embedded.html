@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>StructViz embedding example</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui; }
+    body { margin: 24px; }
+    h1 { font-size: 24px; }
+    .views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+    .plot { height: 400px; border: 1px solid #888; }
+    @media (max-width: 700px) { .views { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>One data object. Two views.</h1>
+  <div class="views">
+    <section><h2>Icicle</h2><structviz-icicle id="icicle" class="plot"></structviz-icicle></section>
+    <section><h2>Tree</h2><structviz-tree id="tree" class="plot"></structviz-tree></section>
+  </div>
+  <script src="../structviz.js"></script>
+  <script>
+    const data = {
+      id: 'root',
+      children: [
+        { id: 'A', children: [{ id: 'A1', weight: 3 }, { id: 'A2', weight: 1 }] },
+        { id: 'B', children: [{ id: 'B1', weight: 2 }] }
+      ]
+    };
+    const icicle = document.getElementById('icicle');
+    const tree = document.getElementById('tree');
+    icicle.config = { direction: 'down', sizing: 'weight' };
+    tree.config = { direction: 'right' };
+    icicle.data = data;
+    tree.data = data;
+  </script>
+</body>
+</html>

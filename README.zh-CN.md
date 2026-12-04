@@ -15,6 +15,8 @@
 
 首个版本支持 **Icicle Plot（冰柱图）**和 **Tree Diagram（树形图）**，两者使用完全相同的有序树数据格式，并采用 SVG 渲染。其他数据结构和渲染器属于后续计划，详见[项目范围](docs/PROJECT.md)。
 
+可以直接打开独立 HTML，也可以使用 `structviz.js` 提供的嵌入组件。两种用法复用同一套渲染、校验、主题和布局代码。
+
 ## 打开渲染器
 
 从 GitHub Actions 的 `structviz-standalone` 构建产物中下载发布文件，或按照下方开发命令在本地构建。解压后打开 `dist/index.html`。也可以**只复制 `icicle.html` 或 `tree.html`** 到任意目录并直接打开。内置示例和默认主题均可离线使用。
@@ -29,6 +31,41 @@
 输入无效时会显示错误，并保留上一次有效的图形。文件选择器、导入对话框、搜索、分支聚焦、缩放控件和导出按钮暂缓提供。
 
 本地文件内容仅在浏览器内处理。应用不包含数据分析追踪，也不会自动请求远程资源。URL 加载只请求你提供的 JSON URL，不发送 Cookie 或 referrer，并要求远程服务器允许 CORS 跨域访问。
+
+## 嵌入其他 HTML 页面
+
+将 `dist/structviz.js` 复制到父页面旁边，然后使用自定义元素：
+
+```html
+<script src="./structviz.js"></script>
+<structviz-icicle id="plot" style="height: 400px"></structviz-icicle>
+<script>
+  const plot = document.getElementById('plot');
+  plot.config = { direction: 'right', sizing: 'weight' };
+  plot.data = { id: 'root', children: [{ id: 'A' }, { id: 'B' }] };
+  plot.theme = { fontSize: 14 };
+</script>
+```
+
+Tree Diagram 使用 `<structviz-tree>`。同一页面只需加载一次脚本，即可放置多个实例。普通脚本已打包 CSS 和依赖，可在本地 HTML 中离线使用，父页面不需要框架或构建流程。仓库提供了[完整示例](examples/embedded.html)，构建后可打开 `dist/examples/embedded.html` 查看实际效果。
+
+| 属性 | 行为 |
+| --- | --- |
+| `data` | Tree JSON 对象。重新赋值会更新图形，赋值为 `null` 会清空图形。 |
+| `theme` | 部分 Theme 对象。赋值为 `{}` 恢复自动深浅配色。 |
+| `config` | 与下文独立 HTML 相同的配置项。每次赋值替换配置，省略项采用默认值。 |
+| `error` | 只读：当前校验或加载错误 `Error`，没有错误时为 `null`。 |
+
+组件初始为空，直到传入数据或配置的来源加载完成。各实例有独立状态和 Shadow DOM，样式、错误提示、拖拽和粘贴只影响对应组件。先点击或通过 Tab 聚焦组件，再粘贴数据；父页面的文本输入不受影响。无效更新会保留上一次有效图形，并发出冒泡的 `structviz-error` 事件，详情位于 `detail.source` 和 `detail.message`。仅修改对象内部字段不会触发重绘，修改后需要重新给属性赋值。
+
+父页面通过普通 CSS 决定组件宽高，默认高度为 360px；尺寸变化时会按可用空间重新布局。移除组件会清理监听器、尺寸观察和待完成请求，重新插入后恢复渲染。`dataUrl` 和 `themeUrl` 相对父页面解析，遵循与独立 HTML 相同的 HTTP(S)/CORS 限制。
+
+也可以通过 iframe 嵌入不作修改的独立文件：
+
+```html
+<iframe src="./icicle.html" title="Icicle plot"
+  style="display: block; width: 100%; height: 400px; border: 0;"></iframe>
+```
 
 ## Tree 数据格式 v1
 
@@ -81,7 +118,7 @@
 
 共享属性包括 `background`、`foreground`、`muted`、`surface`、`border`、`fontFamily`、`fontSize`、`palette`、`borderRadius` 和 `gap`。颜色使用 `#RGB` 或 `#RRGGBB`；字体使用本地通用字体族：`system-ui`、`monospace`、`serif` 或 `sans-serif`。`gap` 控制 Icicle 矩形之间的视觉间隙，`borderRadius` 控制圆角。节点文字颜色根据调色板自动计算，以保证对比度。外部字体、CSS 字符串和未知属性会被拒绝。
 
-布局设置放在每个 HTML 文件内部，与数据和主题分离。
+独立文件的布局设置放在 HTML 内部，嵌入组件使用 `config` 属性，两种方式均与数据和主题分离。
 
 ## 配置 HTML
 
@@ -143,6 +180,8 @@ npm run check
 
 `check` 执行核心测试并生成 `dist/`。构建过程将 JavaScript、依赖、CSS、默认主题、示例数据和许可声明直接内嵌到每个渲染器中。`dist/index.html` 提供两个渲染器的导航入口。示例 JSON、主题、Schema 和许可证文件也会复制到 `dist/`，供静态托管使用。生成文件和依赖目录由 Git 忽略。
 
+`dist/structviz.js` 提供两个嵌入自定义元素，无须额外样式或运行时文件。
+
 ```sh
 npm test                          # 数据协议、布局、主题、加载器和大树测试
 npm run build                     # 构建独立 HTML 和静态发布文件
@@ -158,11 +197,14 @@ PLAYWRIGHT_CHANNEL=chrome npm run test:browser
 
 浏览器测试覆盖两个渲染器作为独立离线 `file://` 页面打开，检查页面中没有应用控件，并验证拖拽、粘贴、Shift 拖入主题、不安全文本、校验失败、配置的 HTTP URL 加载、过期请求处理、5,000 节点 SVG 渲染、移动端尺寸和导航；同时验证深浅模式实时切换、自定义覆盖保留、两份 README 的图片选择，以及两种布局方向和滚动边界。配置测试会直接修改独立 HTML 文件，并确认地址栏参数不生效。测试仅为 HTTP 场景启动临时本机回环服务器。将 `STRUCTVIZ_SCREENSHOT_DIR` 设置为已存在的目录，可保存截图。
 
+嵌入测试覆盖 iframe 尺寸、本地离线组件、注册前赋值、多实例独立性、父页面样式与输入隔离、属性实时更新、隐藏元素、移除后重挂载，以及请求取消。
+
 开发依赖保持精简：[Ajv](https://ajv.js.org/) 校验共享 Schema，[esbuild](https://esbuild.github.io/) 打包各个渲染器，[Playwright](https://playwright.dev/) 驱动浏览器验证。核心测试使用 Node 内置测试运行器。最终用户不需要安装依赖，项目也不使用前端框架。
 
 ```text
 src/core/              共享加载、配置、校验、主题与 SVG 模块
 src/renderers/         纯布局函数：icicle.js 与 tree.js
+src/embed.js           复用共享渲染器的嵌入组件
 src/shell.html         极简图形页面
 src/index.html         导航页面
 schemas/               可移植的 JSON Schema 协议

@@ -8,7 +8,10 @@ export const DEFAULT_CONFIG = Object.freeze({
 });
 
 export function parseConfig(text) {
-  const value = parseJSON(text, 'Renderer config');
+  return validateConfig(parseJSON(text, 'Renderer config'));
+}
+
+export function validateConfig(value) {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     throw new Error('Renderer config must be a JSON object.');
   }

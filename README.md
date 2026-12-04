@@ -16,6 +16,9 @@ The first release supports **Icicle Plot** and **Tree Diagram**, using exactly t
 same ordered Tree data format. SVG is the rendering format. Other structures and
 renderers remain future work; see [project scope](docs/PROJECT.md).
 
+Use either a standalone HTML file or the embedded components from `structviz.js`.
+Both use the same rendering, validation, themes, and layout code.
+
 ## Open a renderer
 
 Download the built distribution from the `structviz-standalone` GitHub Actions
@@ -41,6 +44,55 @@ import dialogs, search, branch focus, zoom controls, and export buttons are defe
 Local file contents stay in the browser. The application has no analytics or
 automatic remote requests. URL loading only requests the JSON URLs you supply,
 without cookies or a referrer. It requires the remote server to permit CORS.
+
+## Embed in another HTML page
+
+Copy `dist/structviz.js` alongside your page, then use a custom element:
+
+```html
+<script src="./structviz.js"></script>
+<structviz-icicle id="plot" style="height: 400px"></structviz-icicle>
+<script>
+  const plot = document.getElementById('plot');
+  plot.config = { direction: 'right', sizing: 'weight' };
+  plot.data = { id: 'root', children: [{ id: 'A' }, { id: 'B' }] };
+  plot.theme = { fontSize: 14 };
+</script>
+```
+
+Use `<structviz-tree>` for Tree Diagram. Load the script once for any number of
+instances. The classic script bundles its CSS and dependencies and works offline,
+including on local HTML pages. No framework or build is needed by the embedding
+page. A complete [example](examples/embedded.html) is included; after building,
+open `dist/examples/embedded.html` to see it running.
+
+| Property | Behavior |
+| --- | --- |
+| `data` | A Tree JSON object. Assign new data to redraw; `null` clears the drawing. |
+| `theme` | A partial Theme object. Assign `{}` to restore automatic light/dark colors. |
+| `config` | The same settings as the standalone HTML config below. Assignments replace the config; omitted keys use defaults. |
+| `error` | Read-only: the current validation/loading `Error`, or `null`. |
+
+Components start empty until data is assigned or a configured source loads. Each
+instance has its own state and Shadow DOM; styles, errors, drop, and paste handling
+stay local to it. Click or Tab into a component before pasting data. Parent text
+inputs keep their normal behavior. Invalid updates retain the last valid drawing
+and emit a bubbling `structviz-error` event with `detail.source` and
+`detail.message`. Mutating an object alone does not redraw it; assign the property
+again after changing it.
+
+The parent page controls each element's width and height through normal CSS; the
+default height is 360 px. Resizing relays the available space to the shared layout.
+Removing an element releases its listeners, observers, and pending requests;
+reinserting it restores rendering. `dataUrl` and `themeUrl` resolve against the
+parent page, and use the same HTTP(S)/CORS rules as standalone files.
+
+You can also embed an unchanged standalone file with an iframe:
+
+```html
+<iframe src="./icicle.html" title="Icicle plot"
+  style="display: block; width: 100%; height: 400px; border: 0;"></iframe>
+```
 
 ## Tree data v1
 
@@ -117,7 +169,8 @@ or `sans-serif`. `gap` is the visual separation between Icicle rectangles;
 `borderRadius` rounds their corners. Node text color is calculated for contrast
 against the palette. External fonts, CSS strings, and unknown keys are rejected.
 
-Layout settings live inside each HTML file, separate from data and theme.
+Standalone layout settings live inside each HTML file; embedded components use
+their `config` property. Both keep settings separate from data and theme.
 
 ## Configure the HTML
 
@@ -209,6 +262,7 @@ npm run check
 dependencies, CSS, default theme, example data, and license notices directly in
 each renderer. `dist/index.html` links to the two renderers. Sample JSON, themes,
 schemas, and license files are also copied into `dist/` for static hosting.
+`dist/structviz.js` supplies the two embedded custom elements with no extra assets.
 Generated files and dependencies are ignored by Git.
 
 ```sh
@@ -234,6 +288,9 @@ Configuration tests edit actual standalone HTML files and verify that address-ba
 parameters are ignored.
 They start a temporary loopback server only for HTTP tests.
 Set `STRUCTVIZ_SCREENSHOT_DIR` to an existing directory to save screenshots.
+Embedding checks cover iframe sizing, offline components, values assigned before
+registration, independent instances, parent style/input isolation, live property
+updates, hidden elements, removal/reinsertion, and cancelled requests.
 
 Development dependencies are deliberately small: [Ajv](https://ajv.js.org/) validates
 the shared schemas, [esbuild](https://esbuild.github.io/) bundles each renderer,
@@ -244,6 +301,7 @@ frameworks.
 ```text
 src/core/              Shared loading, configuration, validation, themes, and SVG
 src/renderers/         Pure layouts: icicle.js and tree.js
+src/embed.js           Embedded custom elements using the shared renderer
 src/shell.html         Minimal diagram page
 src/index.html         Navigation page
 schemas/               Portable JSON Schema contracts
