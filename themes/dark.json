@@ -1,10 +1,10 @@
 {
-  "background": "#161e22",
-  "foreground": "#edf3ef",
-  "muted": "#a4b8b2",
-  "surface": "#202c30",
-  "border": "#3b4d50",
-  "palette": ["#387c70", "#477f99", "#926f45", "#796492", "#a06161"],
-  "tree": { "linkColor": "#77948b" },
-  "graph": { "edgeColor": "#88a79e" }
+  "background": "#000000",
+  "foreground": "#ffffff",
+  "muted": "#aaaaaa",
+  "surface": "#151515",
+  "border": "#404040",
+  "palette": ["#ef5350", "#ffa726", "#ffee58", "#66bb6a", "#26c6da", "#42a5f5", "#ab47bc"],
+  "tree": { "linkColor": "#a3a3a3" },
+  "graph": { "edgeColor": "#a3a3a3" }
 }

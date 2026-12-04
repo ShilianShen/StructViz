@@ -183,29 +183,29 @@ try {
     await page.waitForSelector('svg [data-node="structviz"]');
     assert.equal(await page.locator('svg [data-node]').count(), 13);
     await assertMinimalPage();
-    await assertBackground('#f6f7f4');
+    await assertBackground('#ffffff');
     await page.emulateMedia({ colorScheme: 'dark' });
-    await assertBackground('#161e22');
-    assert.equal(await page.locator('[data-node="structviz"] [data-shape]').getAttribute('fill'), '#387c70');
+    await assertBackground('#000000');
+    assert.equal(await page.locator('[data-node="structviz"] [data-shape]').getAttribute('fill'), '#ef5350');
     assert.equal(await page.evaluate(() => document.documentElement.style.colorScheme), 'dark');
     await drop({ palette: ['#abc'], tree: { linkWidth: 3 } }, true);
     await page.emulateMedia({ colorScheme: 'light' });
-    await assertBackground('#f6f7f4');
+    await assertBackground('#ffffff');
     assert.equal(await page.locator('[data-node="structviz"] [data-shape]').getAttribute('fill'), '#abc');
     if (kind === 'tree') {
-      assert.equal(await page.locator('svg path').first().getAttribute('stroke'), '#9aafa7');
+      assert.equal(await page.locator('svg path').first().getAttribute('stroke'), '#737373');
       assert.equal(await page.locator('svg path').first().getAttribute('stroke-width'), '3');
     }
     await page.emulateMedia({ colorScheme: 'dark' });
-    await assertBackground('#161e22');
+    await assertBackground('#000000');
     assert.equal(await page.locator('[data-node="structviz"] [data-shape]').getAttribute('fill'), '#abc');
-    if (kind === 'tree') assert.equal(await page.locator('svg path').first().getAttribute('stroke'), '#77948b');
+    if (kind === 'tree') assert.equal(await page.locator('svg path').first().getAttribute('stroke'), '#a3a3a3');
     await drop({ background: '#121212', foreground: '#fafafa' }, true);
     await page.emulateMedia({ colorScheme: 'light' });
     await assertBackground('#121212');
     assert.equal(await page.evaluate(() => document.documentElement.style.colorScheme), 'dark');
     await drop({}, true);
-    await assertBackground('#f6f7f4');
+    await assertBackground('#ffffff');
     await drop(minimal);
     await page.waitForSelector('svg [data-node="root"]');
     assert.equal(await page.locator('svg [data-node]').count(), 6);
@@ -222,22 +222,22 @@ try {
     assert.match(await page.locator('#error').textContent(), /not valid JSON/);
     assert.equal(await page.locator('svg [data-node]').count(), 6);
     await page.emulateMedia({ colorScheme: 'dark' });
-    await assertBackground('#161e22');
+    await assertBackground('#000000');
     assert.match(await page.locator('#error').textContent(), /not valid JSON/);
-    assert.equal(await page.locator('#error').evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(59, 40, 34)');
+    assert.equal(await page.locator('#error').evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(26, 26, 26)');
     await page.emulateMedia({ colorScheme: 'light' });
-    await assertBackground('#f6f7f4');
+    await assertBackground('#ffffff');
     await paste({ vertices: [{ id: 'bad' }, { id: 'bad' }], edges: [] });
     assert.match(await page.locator('#error').textContent(), /Duplicate/);
-    await drop({ background: '#161e22' }, true);
-    await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--background') === '#161e22');
-    assert.equal(await page.locator('svg>rect').getAttribute('fill'), '#161e22');
+    await drop({ background: '#000000' }, true);
+    await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--background') === '#000000');
+    assert.equal(await page.locator('svg>rect').getAttribute('fill'), '#000000');
     assert.match(await page.locator('#error').textContent(), /Duplicate/, 'A theme must not clear a data error');
     await drop(minimal);
     assert.equal(await page.locator('#error').isVisible(), false);
     await drop({ background: 'invalid' }, true);
     assert.match(await page.locator('#error').textContent(), /Invalid theme/);
-    assert.equal(await page.locator('svg>rect').getAttribute('fill'), '#161e22');
+    assert.equal(await page.locator('svg>rect').getAttribute('fill'), '#000000');
     await drop({}, true);
     assert.equal(await page.locator('#error').isVisible(), false);
     assert.equal(requests.length, 0, 'Standalone renderer must make no HTTP requests');
@@ -294,7 +294,7 @@ try {
       await page.setViewportSize({ width: 1440, height: 900 });
       await openWithSample(rightURL);
       await page.emulateMedia({ colorScheme: scheme });
-      await assertBackground(scheme === 'dark' ? '#161e22' : '#f6f7f4');
+      await assertBackground(scheme === 'dark' ? '#000000' : '#ffffff');
       await page.waitForTimeout(150);
       await assertViewportLayout();
       if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-${kind}-right-${scheme}.png`) });
@@ -305,7 +305,7 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-${kind}-right-dark-mobile.png`) });
     await page.emulateMedia({ colorScheme: 'light' });
-    await assertBackground('#f6f7f4');
+    await assertBackground('#ffffff');
   }
   assert.equal(requests.length, 0, 'Both directions must work offline without HTTP requests');
   await page.goto(await rendererURL('icicle', { direction: 'left' }));
@@ -349,7 +349,7 @@ try {
     const coordinates = await page.locator('[data-shape]').evaluateAll(nodes => nodes.map(node => [node.getAttribute('cx'), node.getAttribute('cy')]));
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
-      await assertBackground(scheme === 'light' ? '#f6f7f4' : '#161e22');
+      await assertBackground(scheme === 'light' ? '#ffffff' : '#000000');
       assert.deepEqual(await page.locator('[data-shape]').evaluateAll(nodes => nodes.map(node => [node.getAttribute('cx'), node.getAttribute('cy')])), coordinates,
         'Theme changes must not rerun graph layout');
       if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-${kind}-${scheme}.png`) });
@@ -358,7 +358,7 @@ try {
     assert.equal(await page.locator('[data-edge] path').first().getAttribute('stroke'), '#abc');
     assert.equal(await page.locator('[data-edge] path').first().getAttribute('stroke-width'), '3');
     await page.emulateMedia({ colorScheme: 'light' });
-    await assertBackground('#f6f7f4');
+    await assertBackground('#ffffff');
     assert.equal(await page.locator('[data-edge] path').first().getAttribute('stroke'), '#abc');
     await drop({}, true);
     await paste({ vertices: data.vertices, edges: [{ source: data.vertices[0].id, target: 'missing' }] });
@@ -460,13 +460,13 @@ try {
   for (const kind of ['icicle', 'tree']) {
     await page.goto(await rendererURL(kind, { dataUrl: 'examples/minimal-tree.json', themeUrl: 'themes/dark.json' }, 'http'));
     await page.waitForSelector('[data-node="root"]');
-    await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--background') === '#161e22');
+    await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--background') === '#000000');
     await assertMinimalPage();
     assert.equal(await page.locator('#error').isVisible(), false);
   }
   await page.goto(await rendererURL('tree', { dataUrl: 'missing.json', themeUrl: 'themes/dark.json' }, 'http'));
   await page.waitForSelector('#error:not([hidden])');
-  await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--background') === '#161e22');
+  await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--background') === '#000000');
   assert.match(await page.locator('#error').textContent(), /HTTP 404/);
   assert.equal(await page.locator('#viewport > svg').count(), 0, 'Failed data loading must not show fallback data');
   await page.goto(await rendererURL('icicle', '{'));
@@ -502,7 +502,7 @@ try {
     await assertViewportLayout();
     if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-${kind}.png`) });
     await page.emulateMedia({ colorScheme: 'dark' });
-    await assertBackground('#161e22');
+    await assertBackground('#000000');
     if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-${kind}-dark.png`) });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(150);
@@ -511,7 +511,7 @@ try {
     await assertViewportLayout();
     if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-${kind}-dark-mobile.png`) });
     await page.emulateMedia({ colorScheme: 'light' });
-    await assertBackground('#f6f7f4');
+    await assertBackground('#ffffff');
   }
 
   for (const kind of ['icicle', 'tree']) {
@@ -556,10 +556,10 @@ try {
       assert.ok(lastRight <= viewportRight - 23, 'The final node must be reachable with its right margin');
       const before = await page.locator('#viewport').evaluate(element => element.scrollLeft);
       await page.emulateMedia({ colorScheme: 'dark' });
-      await assertBackground('#161e22');
+      await assertBackground('#000000');
       assert.equal(await page.locator('#viewport').evaluate(element => element.scrollLeft), before, 'Theme changes must preserve the scroll position');
       await page.emulateMedia({ colorScheme: 'light' });
-      await assertBackground('#f6f7f4');
+      await assertBackground('#ffffff');
     } else assert.ok(wideGeometry.width <= wideGeometry.viewportWidth, 'Icicle must retain the available width');
   }
   await openWithSample(await rendererURL('icicle', { sizing: 'leaves' }));
@@ -623,13 +623,13 @@ try {
     returned.palette.length = 0;
   });
   await page.emulateMedia({ colorScheme:'dark' });
-  await page.waitForFunction(() => second.shadowRoot.querySelector('svg > rect').getAttribute('fill') === '#161e22');
+  await page.waitForFunction(() => second.shadowRoot.querySelector('svg > rect').getAttribute('fill') === '#000000');
   assert.equal(await page.locator('#first').locator('[data-node="valid"] [data-shape]').getAttribute('fill'), '#abc');
   await page.evaluate(() => { second.theme = {background:'#fff',foreground:'#111'}; });
   assert.equal(await page.locator('#second').locator('svg > rect').getAttribute('fill'), '#fff');
   assert.equal(await page.evaluate(() => second.style.colorScheme), 'light');
   await page.evaluate(() => { second.theme = {}; });
-  assert.equal(await page.locator('#second').locator('svg > rect').getAttribute('fill'), '#161e22');
+  assert.equal(await page.locator('#second').locator('svg > rect').getAttribute('fill'), '#000000');
 
   await page.evaluate(() => {
     const clipboardData = new DataTransfer();
@@ -749,11 +749,11 @@ try {
       assert.equal(await frame.locator('[data-node]').count(), graphSamples[kind]?.vertices.length ?? sample.vertices.length);
       assert.equal(await frame.locator('#error').isVisible(), false);
       assert.equal(await frame.locator('svg > rect').first().getAttribute('fill'),
-        scheme === 'light' ? '#f6f7f4' : '#161e22');
+        scheme === 'light' ? '#ffffff' : '#000000');
     }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     assert.equal(await page.locator('body').evaluate(element => getComputedStyle(element).backgroundColor),
-      scheme === 'light' ? 'rgb(246, 247, 244)' : 'rgb(22, 30, 34)');
+      scheme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(0, 0, 0)');
     if (process.env.STRUCTVIZ_SCREENSHOT_DIR) {
       await page.locator('#dag').screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-gallery-dag-${scheme}.png`) });
       await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-gallery-${scheme}.png`), fullPage: true });
@@ -778,7 +778,7 @@ try {
   assert.equal(await page.locator('#first').locator('[data-node="late"]').count(),0);
   await page.evaluate(() => { first.config={dataUrl:'examples/minimal-tree.json',themeUrl:'themes/dark.json'}; });
   await page.locator('#first').locator('[data-node="root"]').waitFor();
-  await page.waitForFunction(() => first.shadowRoot.querySelector('svg > rect').getAttribute('fill') === '#161e22');
+  await page.waitForFunction(() => first.shadowRoot.querySelector('svg > rect').getAttribute('fill') === '#000000');
   await page.goto(`${base}/examples/embedded.html`);
   await page.locator('#icicle').locator('[data-node="root"]').waitFor();
   assert.equal(await page.locator('#tree').locator('[data-node]').count(),6);

@@ -17,7 +17,7 @@ export function textColor(hex) {
     return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
   });
   const luminance = rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
-  return luminance > 0.179 ? '#132420' : '#ffffff';
+  return luminance > 0.179 ? '#000000' : '#ffffff';
 }
 
 export function addNode(parent, node, geometry, theme, { shape = 'rect', labels = true, labelWidth = 120 } = {}) {

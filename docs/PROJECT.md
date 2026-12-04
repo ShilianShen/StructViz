@@ -115,6 +115,12 @@ that cannot be placed clear of node shapes and existing labels.
   centers each parent between its first and last child.
 - Colors, fonts, borders, gaps, and corner radii belong in Theme. Themes do not
   change nodes, order, or weights.
+- Default styling uses white/black backgrounds and foregrounds with neutral gray
+  edges, borders, and error panels. Nodes use a discrete seven-color spectrum in
+  red, orange, yellow, green, cyan, blue, and violet order, with brighter variants
+  in dark mode. Choose pure black or white text on colored Icicle rectangles for
+  contrast. Apply the style to standalone renderers, components, the gallery,
+  and generated README repository diagrams.
 - `tree.linkColor` and `tree.linkWidth` are renderer-specific visual properties.
 - Graph views share `graph.edgeColor` and `graph.edgeWidth`, merged independently
   with the active color scheme. DAG supports downward and rightward ranks through

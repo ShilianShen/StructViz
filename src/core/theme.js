@@ -23,6 +23,6 @@ export function applyTheme(theme, element = document.documentElement) {
   }
   const darkBackground = textColor(theme.background) === '#ffffff';
   element.style.setProperty('color-scheme', darkBackground ? 'dark' : 'light');
-  element.style.setProperty('--error-background', darkBackground ? '#3b2822' : '#fff0e8');
-  element.style.setProperty('--error-foreground', darkBackground ? '#ffc9ad' : '#833d25');
+  element.style.setProperty('--error-background', darkBackground ? '#1a1a1a' : '#f2f2f2');
+  element.style.setProperty('--error-foreground', darkBackground ? '#ffffff' : '#000000');
 }
