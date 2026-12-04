@@ -31,7 +31,7 @@ full frontend framework.
 | Node.js 22+, npm, and esbuild | Share modules during development; publish standalone HTML with embedded scripts and styles. |
 | JSON Schema draft-07 and Ajv | Keep the data contract independently usable and avoid an incomplete custom schema validator. |
 | Node's built-in tests and Playwright | Test pure functions and shared logic, plus offline loading and interactions in a real browser. |
-| Embedded default themes; separate data | Renderers start empty and load user-provided data. Offline defaults do not depend on companion theme files. |
+| Embedded default themes; separate data | Standalone HTML defaults to its external example JSON; components start empty. Offline themes do not depend on companion files. |
 | Minimal dist/ and GitHub Actions | Publish one HTML per renderer, one structviz.js, and renderer-named JSON files under examples/; keep contracts in the source repository. |
 | MIT | Explicitly selected by the user; retain project and dependency notices inside every HTML file. |
 
@@ -158,10 +158,15 @@ in their HTML copy, save it, and reload without a build. The block contains
 `direction`, `sizing`, `dataUrl`, and `themeUrl`; it is preserved as readable text
 outside the bundled runtime. Unknown keys and invalid values are rejected. Data
 and theme contents remain separate JSON files; optional URL settings only refer
-to them. No data is bundled into either delivery format. Without supplied data,
+to them. No data is bundled into either delivery format. Generated HTML defaults
+`dataUrl` to `examples/<renderer>.json`, resolved relative to the HTML, so HTTP(S)
+hosting loads the corresponding distributed example automatically. Components
+retain a null data URL by default. Without supplied data,
 the page stays empty, including while an initial request is pending or fails.
-Leave URLs null for offline drop/paste workflows. Developer builds use
-`src/shell.html` as the template and overwrite generated HTML customizations.
+Set URLs to null for offline drop/paste workflows; local HTML with the default
+relative URL reports the existing file-access error and still accepts drop/paste.
+Developer builds fill the data URL placeholder in `src/shell.html` and overwrite
+generated HTML customizations.
 
 ## Standalone and Embedded Delivery
 

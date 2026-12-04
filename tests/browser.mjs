@@ -18,7 +18,14 @@ const sample = JSON.parse(await readFile(path.join(root, 'dist/examples/tree.jso
 assert.deepEqual(JSON.parse(await readFile(path.join(root, 'dist/examples/icicle.json'), 'utf8')), sample,
   'Both renderer examples must use the same shared tree data');
 const isolated = await mkdtemp(path.join(tmpdir(), 'structviz-browser-'));
-for (const kind of kinds) await cp(path.join(root, `dist/${kind}.html`), path.join(isolated, `${kind}.html`));
+for (const kind of kinds) {
+  const file = path.join(root, `dist/${kind}.html`);
+  const html = await readFile(file, 'utf8');
+  const config = JSON.parse(html.match(/<script id="structviz-config" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(config.dataUrl, `examples/${kind}.json`, 'Published defaults must reference the matching external example');
+  assert.equal(config.themeUrl, null);
+  await cp(file, path.join(isolated, `${kind}.html`));
+}
 await cp(path.join(root, 'dist/structviz.js'), path.join(isolated, 'structviz.js'));
 const fixtures = new Map();
 const server = createServer(async (request, response) => {
@@ -32,7 +39,7 @@ const server = createServer(async (request, response) => {
   let relative = decodeURIComponent(pathname);
   for (const folder of ['examples', 'schemas', 'themes', 'dist']) {
     if (relative.startsWith(`/${folder}/`)) {
-      directory = path.join(root, folder);
+      directory = path.join(root, folder === 'examples' && kinds.some(kind => relative === `/examples/${kind}.json`) ? 'dist/examples' : folder);
       relative = relative.slice(folder.length + 1);
       break;
     }
@@ -99,8 +106,18 @@ try {
 
   async function openWithSample(url) {
     await page.goto(url);
-    assert.equal(await page.locator('#viewport > svg').count(), 0, 'Renderers must start empty without data');
-    assert.equal(await page.locator('#error').isVisible(), false);
+    const dataUrl = await page.locator('#structviz-config').evaluate(element => JSON.parse(element.textContent).dataUrl);
+    if (dataUrl && url.startsWith('file:')) {
+      await page.waitForSelector('#error:not([hidden])');
+      assert.match(await page.locator('#error').textContent(), /HTTP\(S\).*drop/s);
+      assert.equal(await page.locator('#viewport > svg').count(), 0, 'Local URL loading must not fall back to embedded data');
+    } else if (dataUrl) {
+      await page.waitForSelector('[data-node="structviz"]');
+      assert.equal(await page.locator('#error').isVisible(), false);
+    } else {
+      assert.equal(await page.locator('#viewport > svg').count(), 0, 'Renderers must start empty without a data source');
+      assert.equal(await page.locator('#error').isVisible(), false);
+    }
     await drop(sample);
     await page.waitForSelector('[data-node="structviz"]');
   }
@@ -291,7 +308,8 @@ try {
     await page.setViewportSize({ width: 1200, height: 800 });
     await page.goto(url);
     assert.equal(await page.locator('svg').count(), 0);
-    assert.equal(await page.locator('#error').isVisible(), false);
+    await page.waitForSelector('#error:not([hidden])');
+    assert.match(await page.locator('#error').textContent(), /HTTP\(S\).*drop/s);
     await drop(data);
     await page.locator(`[data-node="${data.nodes[0].id}"]`).waitFor();
     assert.equal(await page.locator('[data-node]').count(), data.nodes.length);
@@ -364,7 +382,7 @@ try {
 
   await context.setOffline(false);
   for (const kind of kinds) {
-    await page.goto(await rendererURL(kind, { dataUrl: `dist/examples/${kind}.json` }, 'http'));
+    await page.goto(`${base}/${kind}.html`);
     await page.waitForSelector(`[data-node="${graphSamples[kind]?.nodes[0].id ?? 'structviz'}"]`);
     assert.equal(await page.locator('[data-node]').count(), graphSamples[kind]?.nodes.length ?? 13);
     assert.equal(await page.locator('#error').isVisible(), false);

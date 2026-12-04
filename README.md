@@ -34,9 +34,11 @@ Download the built distribution from the `structviz-standalone` GitHub Actions
 artifact, or build it locally using the developer commands below. Open
 any renderer HTML from the downloaded directory (or `dist/` after a local
 build). You may copy either HTML file anywhere and open it directly. Default themes
-are embedded and work offline. No data is embedded: the page stays empty until
-you provide data. To try an example, drop the correspondingly named JSON from
-`examples/` into the renderer, such as `examples/dag.json` into `dag.html`.
+are embedded and work offline. Data stays in separate JSON files. When served over
+HTTP(S), each HTML automatically loads `examples/<renderer>.json`, such as
+`examples/dag.json` for `dag.html`. A `file://` page cannot read that neighboring
+file automatically and shows a loading error; drop the matching JSON onto the
+page to render it. Set `dataUrl` to `null` for an empty offline start without that error.
 
 The renderer page shows only the visualization, with no toolbar, sidebar, forms,
 or node selection controls.
@@ -53,8 +55,8 @@ or node selection controls.
 Invalid input shows an error and preserves the last valid diagram. File pickers,
 import dialogs, search, branch focus, zoom controls, and export buttons are deferred.
 
-Local file contents stay in the browser. The application has no analytics or
-automatic remote requests. URL loading only requests the JSON URLs you supply,
+Local file contents stay in the browser. The application has no analytics.
+URL loading only requests the configured JSON URLs, including the default example,
 without cookies or a referrer. It requires the remote server to permit CORS.
 
 ## Embed in another HTML page
@@ -264,13 +266,15 @@ Open your copy of any renderer HTML in a text editor. Near the top, find
 {
   "direction": "down",
   "sizing": "weight",
-  "dataUrl": null,
+  "dataUrl": "examples/tree.json",
   "themeUrl": null
 }
 </script>
 ```
 
 For a left-to-right layout, change `"direction": "down"` to `"direction": "right"`.
+The example block above is for `tree.html`; each generated HTML uses its own
+matching example filename. Embedded components retain `dataUrl: null` by default.
 Save the HTML, then open or reload it in your browser. No build or installation is
 needed. This block uses JSON, so keep double quotes and omit comments or trailing
 commas. Invalid values and unknown keys produce clear errors. Address-bar query
@@ -280,7 +284,7 @@ parameters do not configure the renderer.
 | --- | --- |
 | `direction` | Tree and DAG: `down` (default) advances depth/rank downward; `right` advances it rightward. General graph views transpose the layout axes. |
 | `sizing` | Icicle: `weight` (default) or `leaves`. Other views accept but ignore it. |
-| `dataUrl` | `null` (default), or a relative/absolute HTTP(S) JSON URL. The page stays empty until data is provided; there is no fallback dataset. |
+| `dataUrl` | Published HTML defaults to `examples/<renderer>.json`. Use a relative/absolute HTTP(S) JSON URL, or `null` to disable automatic loading. There is no embedded fallback dataset. |
 | `themeUrl` | `null` (default), or a relative/absolute HTTP(S) theme JSON URL. Without overrides, colors follow the system. |
 
 Keep logical data and theme contents in their own JSON files; `dataUrl` and
@@ -312,7 +316,8 @@ serve the HTML and JSON together; no backend is needed. Every renderer is alread
 suitable for iframe embedding and keeps errors visible.
 
 The build preserves this editable block in each standalone HTML. Developers can
-change `src/shell.html` to change the release defaults. Running `npm run build`
+change `src/shell.html` to change the shared settings; the build fills its data URL
+placeholder with each renderer's example path. Running `npm run build`
 regenerates `dist/` and replaces edits made directly to generated HTML files.
 
 ## Rendering limits

@@ -27,7 +27,7 @@
 
 ## 打开渲染器
 
-从 GitHub Actions 的 `structviz-standalone` 构建产物中下载发布文件，或按照下方开发命令在本地构建。解压后直接打开任意 Renderer HTML，本地构建时则在 `dist/` 中打开。也可以只复制其中任一 HTML 到任意目录并直接打开。默认主题已内嵌，可离线使用；数据不内嵌，提供数据前页面保持空白。体验示例时，将 `examples/` 中与 Renderer 同名的 JSON 拖入页面，例如将 `examples/dag.json` 拖入 `dag.html`。
+从 GitHub Actions 的 `structviz-standalone` 构建产物中下载发布文件，或按照下方开发命令在本地构建。默认主题已内嵌，数据保存在独立 JSON 中。通过 HTTP(S) 打开时，每个 HTML 默认自动加载 `examples/<renderer>.json`，例如 `dag.html` 加载 `examples/dag.json`。也可以直接打开本地 HTML；此时浏览器无法自动读取相邻 JSON，会显示加载错误，将同名示例 JSON 拖入页面即可渲染。将 `dataUrl` 改为 `null` 可在离线打开时保持空白且不显示该错误。HTML 可以单独复制到任意目录使用。
 
 渲染器页面只显示图形，不包含工具栏、侧栏、表单或节点选择控件。
 
@@ -38,7 +38,7 @@
 
 输入无效时会显示错误，并保留上一次有效的图形。文件选择器、导入对话框、搜索、分支聚焦、缩放控件和导出按钮暂缓提供。
 
-本地文件内容仅在浏览器内处理。应用不包含数据分析追踪，也不会自动请求远程资源。URL 加载只请求你提供的 JSON URL，不发送 Cookie 或 referrer，并要求远程服务器允许 CORS 跨域访问。
+本地文件内容仅在浏览器内处理。应用不包含数据分析追踪。URL 加载只请求配置中的 JSON URL（包括默认示例），不发送 Cookie 或 referrer，并要求远程服务器允许 CORS 跨域访问。
 
 ## 嵌入其他 HTML 页面
 
@@ -183,7 +183,7 @@
 {
   "direction": "down",
   "sizing": "weight",
-  "dataUrl": null,
+  "dataUrl": "examples/tree.json",
   "themeUrl": null
 }
 </script>
@@ -195,10 +195,12 @@
 | --- | --- |
 | `direction` | Tree 和 DAG：`down`（默认）将深度/层级向下展开，`right` 向右展开。普通图视图则交换布局坐标轴。 |
 | `sizing` | Icicle：`weight`（默认）或 `leaves`。其他视图接受该配置但不使用它。 |
-| `dataUrl` | `null`（默认），或相对/绝对 HTTP(S) JSON URL。提供数据前页面保持空白，没有默认示例数据回退。 |
+| `dataUrl` | 发布 HTML 默认为 `examples/<renderer>.json`。可改为相对/绝对 HTTP(S) JSON URL，或设为 `null` 关闭自动加载。没有内嵌数据回退。 |
 | `themeUrl` | `null`（默认），或相对/绝对 HTTP(S) 主题 JSON URL。没有自定义覆盖时跟随系统深浅模式。 |
 
 原始数据和主题内容仍保存在各自的 JSON 文件里；`dataUrl` 和 `themeUrl` 只是引用，不用于内嵌数据或主题对象。离线使用时，将两者保留为 `null`，拖入或粘贴数据，按住 Shift 拖入主题。这些导入只对当前页面会话有效，刷新后需要重新导入；保存到 HTML 的配置则会保留。
+
+上面的配置示例对应 `tree.html`，其他发布 HTML 默认采用各自同名的示例路径。嵌入组件的 `dataUrl` 默认仍为 `null`。
 
 通过 HTTP(S) 托管时，也可以在同一个配置块中引用独立 JSON 文件，自动加载：
 
@@ -215,7 +217,7 @@
 
 托管后可使用发布目录中的 `examples/tree.json`（Tree Diagram）或 `examples/icicle.json`（Icicle Plot）；两份示例包含相同的树数据。其他视图使用对应的 `examples/<renderer>.json`。配置 `themeUrl` 时，需要另行托管对应主题文件。
 
-构建会在每个独立 HTML 中保留这个可编辑配置块。开发者可修改 `src/shell.html` 来调整发布时的默认配置。运行 `npm run build` 会重新生成 `dist/`，覆盖直接在生成 HTML 中做的修改。
+构建会在每个独立 HTML 中保留这个可编辑配置块。开发者可修改 `src/shell.html` 来调整共享配置，构建脚本会将数据 URL 占位符替换为各个 Renderer 的示例路径。运行 `npm run build` 会重新生成 `dist/`，覆盖直接在生成 HTML 中做的修改。
 
 ## 渲染限制
 

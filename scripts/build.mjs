@@ -26,7 +26,8 @@ for (const name of ['icicle', 'tree', 'directed-graph', 'undirected-graph', 'dag
     legalComments: 'inline', charset: 'ascii',
   });
   const script = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
-  const html = shell.replace('/*__STYLES__*/', () => styles).replace('/*__SCRIPT__*/', () => script) + licenseComment;
+  const html = shell.replace('__DATA_URL__', () => `examples/${name}.json`)
+    .replace('/*__STYLES__*/', () => styles).replace('/*__SCRIPT__*/', () => script) + licenseComment;
   outputs.set(`${name}.html`, html);
   outputs.set(`examples/${name}.json`, sample);
 }

@@ -8,13 +8,15 @@
   <!-- EDIT RENDERER SETTINGS HERE. Save this HTML and reload it to apply changes.
        direction: "down" or "right"; sizing: "weight" or "leaves" (Icicle only).
        Keep data and theme contents in separate JSON files. Optional URLs below
-       require HTTP(S); leave them null to drop data or Shift-drop a theme.
+       require HTTP(S); set dataUrl to null for offline drop/paste without a URL error.
+       The build sets dataUrl to examples/<renderer>.json.
+       Hold Shift while dropping a file to load a theme.
        No data is bundled. The page stays empty until data is provided. -->
   <script id="structviz-config" type="application/json">
   {
     "direction": "down",
     "sizing": "weight",
-    "dataUrl": null,
+    "dataUrl": "__DATA_URL__",
     "themeUrl": null
   }
   </script>
