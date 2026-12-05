@@ -240,9 +240,11 @@ layout algorithm. For example:
 ```
 
 Renderers follow the system's light or dark preference automatically.
-Default themes use white/black backgrounds and text, neutral gray edges and
-borders, and a seven-color discrete spectrum: red, orange, yellow, green, cyan,
-blue, and violet. Dark mode uses brighter variants in the same hue order.
+Light mode uses a pure white background with black text; dark mode uses a pure
+black background with white text. Subdued gray edges, subtle borders, and neutral
+surfaces support a muted seven-color discrete spectrum: red, orange, yellow,
+green, cyan, blue, and violet. Light mode uses earthy tones; dark mode uses soft,
+lighter variants in the same hue order.
 Icicle labels use black or white according to contrast. The gallery and README
 repository diagrams use the same default style.
 An open renderer updates when that preference changes, without adding any controls.

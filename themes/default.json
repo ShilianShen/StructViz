@@ -1,14 +1,14 @@
 {
   "background": "#ffffff",
   "foreground": "#000000",
-  "muted": "#666666",
-  "surface": "#ffffff",
-  "border": "#d9d9d9",
+  "muted": "#737373",
+  "surface": "#f7f7f7",
+  "border": "#e5e5e5",
   "fontFamily": "system-ui",
   "fontSize": 13,
-  "palette": ["#e53935", "#fb8c00", "#fdd835", "#43a047", "#00acc1", "#1e88e5", "#8e24aa"],
+  "palette": ["#b85c5c", "#b57a3c", "#b59a40", "#58856a", "#43888c", "#527da8", "#8770a5"],
   "borderRadius": 4,
   "gap": 3,
-  "tree": { "linkColor": "#737373", "linkWidth": 1.5 },
-  "graph": { "edgeColor": "#737373", "edgeWidth": 1.5 }
+  "tree": { "linkColor": "#a3a3a3", "linkWidth": 1.5 },
+  "graph": { "edgeColor": "#a3a3a3", "edgeWidth": 1.5 }
 }

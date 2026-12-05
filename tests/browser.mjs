@@ -186,20 +186,20 @@ try {
     await assertBackground('#ffffff');
     await page.emulateMedia({ colorScheme: 'dark' });
     await assertBackground('#000000');
-    assert.equal(await page.locator('[data-node="structviz"] [data-shape]').getAttribute('fill'), '#ef5350');
+    assert.equal(await page.locator('[data-node="structviz"] [data-shape]').getAttribute('fill'), '#ce8787');
     assert.equal(await page.evaluate(() => document.documentElement.style.colorScheme), 'dark');
     await drop({ palette: ['#abc'], tree: { linkWidth: 3 } }, true);
     await page.emulateMedia({ colorScheme: 'light' });
     await assertBackground('#ffffff');
     assert.equal(await page.locator('[data-node="structviz"] [data-shape]').getAttribute('fill'), '#abc');
     if (kind === 'tree') {
-      assert.equal(await page.locator('svg path').first().getAttribute('stroke'), '#737373');
+      assert.equal(await page.locator('svg path').first().getAttribute('stroke'), '#a3a3a3');
       assert.equal(await page.locator('svg path').first().getAttribute('stroke-width'), '3');
     }
     await page.emulateMedia({ colorScheme: 'dark' });
     await assertBackground('#000000');
     assert.equal(await page.locator('[data-node="structviz"] [data-shape]').getAttribute('fill'), '#abc');
-    if (kind === 'tree') assert.equal(await page.locator('svg path').first().getAttribute('stroke'), '#a3a3a3');
+    if (kind === 'tree') assert.equal(await page.locator('svg path').first().getAttribute('stroke'), '#737373');
     await drop({ background: '#121212', foreground: '#fafafa' }, true);
     await page.emulateMedia({ colorScheme: 'light' });
     await assertBackground('#121212');

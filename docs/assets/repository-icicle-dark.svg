@@ -6,317 +6,317 @@
 <rect width="1200" height="340" fill="#000000"/>
 <g fill="#000000">
 <title>.: 50 tracked files</title>
-<rect x="13.5" y="13.5" width="1173" height="39" rx="4" fill="#ef5350"/>
+<rect x="13.5" y="13.5" width="1173" height="39" rx="4" fill="#ce8787"/>
 <text x="21.5" y="33" dominant-baseline="middle">StructViz/</text>
 </g>
 <g fill="#000000">
 <title>.github: 2 tracked files</title>
-<rect x="13.5" y="55.5" width="44.04" height="39" rx="4" fill="#ef5350"/>
+<rect x="13.5" y="55.5" width="44.04" height="39" rx="4" fill="#ce8787"/>
 <text x="21.5" y="75" dominant-baseline="middle">.g…</text>
 </g>
 <g fill="#000000">
 <title>.github/workflows: 2 tracked files</title>
-<rect x="13.5" y="97.5" width="44.04" height="39" rx="4" fill="#ef5350"/>
+<rect x="13.5" y="97.5" width="44.04" height="39" rx="4" fill="#ce8787"/>
 <text x="21.5" y="117" dominant-baseline="middle">wo…</text>
 </g>
 <g fill="#000000">
 <title>.github/workflows/ci.yml: 1 tracked file</title>
-<rect x="13.5" y="139.5" width="20.52" height="187" rx="4" fill="#ef5350"/>
+<rect x="13.5" y="139.5" width="20.52" height="187" rx="4" fill="#ce8787"/>
 <text transform="translate(23.76 149.5) rotate(90)" dominant-baseline="middle">ci.yml</text>
 </g>
 <g fill="#000000">
 <title>.github/workflows/pages.yml: 1 tracked file</title>
-<rect x="37.02" y="139.5" width="20.52" height="187" rx="4" fill="#ef5350"/>
+<rect x="37.02" y="139.5" width="20.52" height="187" rx="4" fill="#ce8787"/>
 <text transform="translate(47.28 149.5) rotate(90)" dominant-baseline="middle">pages.yml</text>
 </g>
 <g fill="#000000">
 <title>docs: 3 tracked files</title>
-<rect x="60.54" y="55.5" width="67.56" height="39" rx="4" fill="#ffa726"/>
+<rect x="60.54" y="55.5" width="67.56" height="39" rx="4" fill="#cda071"/>
 <text x="68.54" y="75" dominant-baseline="middle">docs/</text>
 </g>
 <g fill="#000000">
 <title>docs/assets: 2 tracked files</title>
-<rect x="60.54" y="97.5" width="44.04" height="39" rx="4" fill="#ffa726"/>
+<rect x="60.54" y="97.5" width="44.04" height="39" rx="4" fill="#cda071"/>
 <text x="68.54" y="117" dominant-baseline="middle">as…</text>
 </g>
 <g fill="#000000">
 <title>docs/assets/repository-icicle-dark.svg: 1 tracked file</title>
-<rect x="60.54" y="139.5" width="20.52" height="187" rx="4" fill="#ffa726"/>
+<rect x="60.54" y="139.5" width="20.52" height="187" rx="4" fill="#cda071"/>
 <text transform="translate(70.8 149.5) rotate(90)" dominant-baseline="middle">repository-icicle-dar…</text>
 </g>
 <g fill="#000000">
 <title>docs/assets/repository-icicle.svg: 1 tracked file</title>
-<rect x="84.06" y="139.5" width="20.52" height="187" rx="4" fill="#ffa726"/>
+<rect x="84.06" y="139.5" width="20.52" height="187" rx="4" fill="#cda071"/>
 <text transform="translate(94.32 149.5) rotate(90)" dominant-baseline="middle">repository-icicle.svg</text>
 </g>
 <g fill="#000000">
 <title>docs/PROJECT.md: 1 tracked file</title>
-<rect x="107.58" y="97.5" width="20.52" height="229" rx="4" fill="#ffa726"/>
+<rect x="107.58" y="97.5" width="20.52" height="229" rx="4" fill="#cda071"/>
 <text transform="translate(117.84 107.5) rotate(90)" dominant-baseline="middle">PROJECT.md</text>
 </g>
 <g fill="#000000">
 <title>examples: 7 tracked files</title>
-<rect x="131.1" y="55.5" width="161.64" height="39" rx="4" fill="#ffee58"/>
+<rect x="131.1" y="55.5" width="161.64" height="39" rx="4" fill="#c8b86f"/>
 <text x="139.1" y="75" dominant-baseline="middle">examples/</text>
 </g>
 <g fill="#000000">
 <title>examples/dag.json: 1 tracked file</title>
-<rect x="131.1" y="97.5" width="20.52" height="229" rx="4" fill="#ffee58"/>
+<rect x="131.1" y="97.5" width="20.52" height="229" rx="4" fill="#c8b86f"/>
 <text transform="translate(141.36 107.5) rotate(90)" dominant-baseline="middle">dag.json</text>
 </g>
 <g fill="#000000">
 <title>examples/digraph.json: 1 tracked file</title>
-<rect x="154.62" y="97.5" width="20.52" height="229" rx="4" fill="#ffee58"/>
+<rect x="154.62" y="97.5" width="20.52" height="229" rx="4" fill="#c8b86f"/>
 <text transform="translate(164.88 107.5) rotate(90)" dominant-baseline="middle">digraph.json</text>
 </g>
 <g fill="#000000">
 <title>examples/embedded.html: 1 tracked file</title>
-<rect x="178.14" y="97.5" width="20.52" height="229" rx="4" fill="#ffee58"/>
+<rect x="178.14" y="97.5" width="20.52" height="229" rx="4" fill="#c8b86f"/>
 <text transform="translate(188.4 107.5) rotate(90)" dominant-baseline="middle">embedded.html</text>
 </g>
 <g fill="#000000">
 <title>examples/graph.json: 1 tracked file</title>
-<rect x="201.66" y="97.5" width="20.52" height="229" rx="4" fill="#ffee58"/>
+<rect x="201.66" y="97.5" width="20.52" height="229" rx="4" fill="#c8b86f"/>
 <text transform="translate(211.92 107.5) rotate(90)" dominant-baseline="middle">graph.json</text>
 </g>
 <g fill="#000000">
 <title>examples/minimal-tree.json: 1 tracked file</title>
-<rect x="225.18" y="97.5" width="20.52" height="229" rx="4" fill="#ffee58"/>
+<rect x="225.18" y="97.5" width="20.52" height="229" rx="4" fill="#c8b86f"/>
 <text transform="translate(235.44 107.5) rotate(90)" dominant-baseline="middle">minimal-tree.json</text>
 </g>
 <g fill="#000000">
 <title>examples/repository-tree.json: 1 tracked file</title>
-<rect x="248.7" y="97.5" width="20.52" height="229" rx="4" fill="#ffee58"/>
+<rect x="248.7" y="97.5" width="20.52" height="229" rx="4" fill="#c8b86f"/>
 <text transform="translate(258.96 107.5) rotate(90)" dominant-baseline="middle">repository-tree.json</text>
 </g>
 <g fill="#000000">
 <title>examples/tree.json: 1 tracked file</title>
-<rect x="272.22" y="97.5" width="20.52" height="229" rx="4" fill="#ffee58"/>
+<rect x="272.22" y="97.5" width="20.52" height="229" rx="4" fill="#c8b86f"/>
 <text transform="translate(282.48 107.5) rotate(90)" dominant-baseline="middle">tree.json</text>
 </g>
 <g fill="#000000">
 <title>schemas: 3 tracked files</title>
-<rect x="295.74" y="55.5" width="67.56" height="39" rx="4" fill="#66bb6a"/>
+<rect x="295.74" y="55.5" width="67.56" height="39" rx="4" fill="#83ac92"/>
 <text x="303.74" y="75" dominant-baseline="middle">schem…</text>
 </g>
 <g fill="#000000">
 <title>schemas/graph.schema.json: 1 tracked file</title>
-<rect x="295.74" y="97.5" width="20.52" height="229" rx="4" fill="#66bb6a"/>
+<rect x="295.74" y="97.5" width="20.52" height="229" rx="4" fill="#83ac92"/>
 <text transform="translate(306 107.5) rotate(90)" dominant-baseline="middle">graph.schema.json</text>
 </g>
 <g fill="#000000">
 <title>schemas/theme.schema.json: 1 tracked file</title>
-<rect x="319.26" y="97.5" width="20.52" height="229" rx="4" fill="#66bb6a"/>
+<rect x="319.26" y="97.5" width="20.52" height="229" rx="4" fill="#83ac92"/>
 <text transform="translate(329.52 107.5) rotate(90)" dominant-baseline="middle">theme.schema.json</text>
 </g>
 <g fill="#000000">
 <title>schemas/tree.schema.json: 1 tracked file</title>
-<rect x="342.78" y="97.5" width="20.52" height="229" rx="4" fill="#66bb6a"/>
+<rect x="342.78" y="97.5" width="20.52" height="229" rx="4" fill="#83ac92"/>
 <text transform="translate(353.04 107.5) rotate(90)" dominant-baseline="middle">tree.schema.json</text>
 </g>
 <g fill="#000000">
 <title>scripts: 2 tracked files</title>
-<rect x="366.3" y="55.5" width="44.04" height="39" rx="4" fill="#26c6da"/>
+<rect x="366.3" y="55.5" width="44.04" height="39" rx="4" fill="#77afb3"/>
 <text x="374.3" y="75" dominant-baseline="middle">sc…</text>
 </g>
 <g fill="#000000">
 <title>scripts/build.mjs: 1 tracked file</title>
-<rect x="366.3" y="97.5" width="20.52" height="229" rx="4" fill="#26c6da"/>
+<rect x="366.3" y="97.5" width="20.52" height="229" rx="4" fill="#77afb3"/>
 <text transform="translate(376.56 107.5) rotate(90)" dominant-baseline="middle">build.mjs</text>
 </g>
 <g fill="#000000">
 <title>scripts/repository-icicle.mjs: 1 tracked file</title>
-<rect x="389.82" y="97.5" width="20.52" height="229" rx="4" fill="#26c6da"/>
+<rect x="389.82" y="97.5" width="20.52" height="229" rx="4" fill="#77afb3"/>
 <text transform="translate(400.08 107.5) rotate(90)" dominant-baseline="middle">repository-icicle.mjs</text>
 </g>
 <g fill="#000000">
 <title>src: 18 tracked files</title>
-<rect x="413.34" y="55.5" width="420.36" height="39" rx="4" fill="#42a5f5"/>
+<rect x="413.34" y="55.5" width="420.36" height="39" rx="4" fill="#86a6cb"/>
 <text x="421.34" y="75" dominant-baseline="middle">src/</text>
 </g>
 <g fill="#000000">
 <title>src/core: 10 tracked files</title>
-<rect x="413.34" y="97.5" width="232.2" height="39" rx="4" fill="#42a5f5"/>
+<rect x="413.34" y="97.5" width="232.2" height="39" rx="4" fill="#86a6cb"/>
 <text x="421.34" y="117" dominant-baseline="middle">core/</text>
 </g>
 <g fill="#000000">
 <title>src/core/app.js: 1 tracked file</title>
-<rect x="413.34" y="139.5" width="20.52" height="187" rx="4" fill="#42a5f5"/>
+<rect x="413.34" y="139.5" width="20.52" height="187" rx="4" fill="#86a6cb"/>
 <text transform="translate(423.6 149.5) rotate(90)" dominant-baseline="middle">app.js</text>
 </g>
 <g fill="#000000">
 <title>src/core/config.js: 1 tracked file</title>
-<rect x="436.86" y="139.5" width="20.52" height="187" rx="4" fill="#42a5f5"/>
+<rect x="436.86" y="139.5" width="20.52" height="187" rx="4" fill="#86a6cb"/>
 <text transform="translate(447.12 149.5) rotate(90)" dominant-baseline="middle">config.js</text>
 </g>
 <g fill="#000000">
 <title>src/core/direction.js: 1 tracked file</title>
-<rect x="460.38" y="139.5" width="20.52" height="187" rx="4" fill="#42a5f5"/>
+<rect x="460.38" y="139.5" width="20.52" height="187" rx="4" fill="#86a6cb"/>
 <text transform="translate(470.64 149.5) rotate(90)" dominant-baseline="middle">direction.js</text>
 </g>
 <g fill="#000000">
 <title>src/core/graph.js: 1 tracked file</title>
-<rect x="483.9" y="139.5" width="20.52" height="187" rx="4" fill="#42a5f5"/>
+<rect x="483.9" y="139.5" width="20.52" height="187" rx="4" fill="#86a6cb"/>
 <text transform="translate(494.16 149.5) rotate(90)" dominant-baseline="middle">graph.js</text>
 </g>
 <g fill="#000000">
 <title>src/core/load.js: 1 tracked file</title>
-<rect x="507.42" y="139.5" width="20.52" height="187" rx="4" fill="#42a5f5"/>
+<rect x="507.42" y="139.5" width="20.52" height="187" rx="4" fill="#86a6cb"/>
 <text transform="translate(517.68 149.5) rotate(90)" dominant-baseline="middle">load.js</text>
 </g>
 <g fill="#000000">
 <title>src/core/script-data.js: 1 tracked file</title>
-<rect x="530.94" y="139.5" width="20.52" height="187" rx="4" fill="#42a5f5"/>
+<rect x="530.94" y="139.5" width="20.52" height="187" rx="4" fill="#86a6cb"/>
 <text transform="translate(541.2 149.5) rotate(90)" dominant-baseline="middle">script-data.js</text>
 </g>
 <g fill="#000000">
 <title>src/core/svg.js: 1 tracked file</title>
-<rect x="554.46" y="139.5" width="20.52" height="187" rx="4" fill="#42a5f5"/>
+<rect x="554.46" y="139.5" width="20.52" height="187" rx="4" fill="#86a6cb"/>
 <text transform="translate(564.72 149.5) rotate(90)" dominant-baseline="middle">svg.js</text>
 </g>
 <g fill="#000000">
 <title>src/core/theme.js: 1 tracked file</title>
-<rect x="577.98" y="139.5" width="20.52" height="187" rx="4" fill="#42a5f5"/>
+<rect x="577.98" y="139.5" width="20.52" height="187" rx="4" fill="#86a6cb"/>
 <text transform="translate(588.24 149.5) rotate(90)" dominant-baseline="middle">theme.js</text>
 </g>
 <g fill="#000000">
 <title>src/core/tree.js: 1 tracked file</title>
-<rect x="601.5" y="139.5" width="20.52" height="187" rx="4" fill="#42a5f5"/>
+<rect x="601.5" y="139.5" width="20.52" height="187" rx="4" fill="#86a6cb"/>
 <text transform="translate(611.76 149.5) rotate(90)" dominant-baseline="middle">tree.js</text>
 </g>
 <g fill="#000000">
 <title>src/core/validation.js: 1 tracked file</title>
-<rect x="625.02" y="139.5" width="20.52" height="187" rx="4" fill="#42a5f5"/>
+<rect x="625.02" y="139.5" width="20.52" height="187" rx="4" fill="#86a6cb"/>
 <text transform="translate(635.28 149.5) rotate(90)" dominant-baseline="middle">validation.js</text>
 </g>
 <g fill="#000000">
 <title>src/renderers: 4 tracked files</title>
-<rect x="648.54" y="97.5" width="91.08" height="39" rx="4" fill="#42a5f5"/>
+<rect x="648.54" y="97.5" width="91.08" height="39" rx="4" fill="#86a6cb"/>
 <text x="656.54" y="117" dominant-baseline="middle">renderers/</text>
 </g>
 <g fill="#000000">
 <title>src/renderers/dag.js: 1 tracked file</title>
-<rect x="648.54" y="139.5" width="20.52" height="187" rx="4" fill="#42a5f5"/>
+<rect x="648.54" y="139.5" width="20.52" height="187" rx="4" fill="#86a6cb"/>
 <text transform="translate(658.8 149.5) rotate(90)" dominant-baseline="middle">dag.js</text>
 </g>
 <g fill="#000000">
 <title>src/renderers/graph.js: 1 tracked file</title>
-<rect x="672.06" y="139.5" width="20.52" height="187" rx="4" fill="#42a5f5"/>
+<rect x="672.06" y="139.5" width="20.52" height="187" rx="4" fill="#86a6cb"/>
 <text transform="translate(682.32 149.5) rotate(90)" dominant-baseline="middle">graph.js</text>
 </g>
 <g fill="#000000">
 <title>src/renderers/icicle.js: 1 tracked file</title>
-<rect x="695.58" y="139.5" width="20.52" height="187" rx="4" fill="#42a5f5"/>
+<rect x="695.58" y="139.5" width="20.52" height="187" rx="4" fill="#86a6cb"/>
 <text transform="translate(705.84 149.5) rotate(90)" dominant-baseline="middle">icicle.js</text>
 </g>
 <g fill="#000000">
 <title>src/renderers/tree.js: 1 tracked file</title>
-<rect x="719.1" y="139.5" width="20.52" height="187" rx="4" fill="#42a5f5"/>
+<rect x="719.1" y="139.5" width="20.52" height="187" rx="4" fill="#86a6cb"/>
 <text transform="translate(729.36 149.5) rotate(90)" dominant-baseline="middle">tree.js</text>
 </g>
 <g fill="#000000">
 <title>src/embed.js: 1 tracked file</title>
-<rect x="742.62" y="97.5" width="20.52" height="229" rx="4" fill="#42a5f5"/>
+<rect x="742.62" y="97.5" width="20.52" height="229" rx="4" fill="#86a6cb"/>
 <text transform="translate(752.88 107.5) rotate(90)" dominant-baseline="middle">embed.js</text>
 </g>
 <g fill="#000000">
 <title>src/index.html: 1 tracked file</title>
-<rect x="766.14" y="97.5" width="20.52" height="229" rx="4" fill="#42a5f5"/>
+<rect x="766.14" y="97.5" width="20.52" height="229" rx="4" fill="#86a6cb"/>
 <text transform="translate(776.4 107.5) rotate(90)" dominant-baseline="middle">index.html</text>
 </g>
 <g fill="#000000">
 <title>src/shell.html: 1 tracked file</title>
-<rect x="789.66" y="97.5" width="20.52" height="229" rx="4" fill="#42a5f5"/>
+<rect x="789.66" y="97.5" width="20.52" height="229" rx="4" fill="#86a6cb"/>
 <text transform="translate(799.92 107.5) rotate(90)" dominant-baseline="middle">shell.html</text>
 </g>
 <g fill="#000000">
 <title>src/styles.css: 1 tracked file</title>
-<rect x="813.18" y="97.5" width="20.52" height="229" rx="4" fill="#42a5f5"/>
+<rect x="813.18" y="97.5" width="20.52" height="229" rx="4" fill="#86a6cb"/>
 <text transform="translate(823.44 107.5) rotate(90)" dominant-baseline="middle">styles.css</text>
 </g>
-<g fill="#ffffff">
+<g fill="#000000">
 <title>tests: 4 tracked files</title>
-<rect x="836.7" y="55.5" width="91.08" height="39" rx="4" fill="#ab47bc"/>
+<rect x="836.7" y="55.5" width="91.08" height="39" rx="4" fill="#ad98c6"/>
 <text x="844.7" y="75" dominant-baseline="middle">tests/</text>
 </g>
-<g fill="#ffffff">
+<g fill="#000000">
 <title>tests/browser.mjs: 1 tracked file</title>
-<rect x="836.7" y="97.5" width="20.52" height="229" rx="4" fill="#ab47bc"/>
+<rect x="836.7" y="97.5" width="20.52" height="229" rx="4" fill="#ad98c6"/>
 <text transform="translate(846.96 107.5) rotate(90)" dominant-baseline="middle">browser.mjs</text>
 </g>
-<g fill="#ffffff">
+<g fill="#000000">
 <title>tests/core.test.js: 1 tracked file</title>
-<rect x="860.22" y="97.5" width="20.52" height="229" rx="4" fill="#ab47bc"/>
+<rect x="860.22" y="97.5" width="20.52" height="229" rx="4" fill="#ad98c6"/>
 <text transform="translate(870.48 107.5) rotate(90)" dominant-baseline="middle">core.test.js</text>
 </g>
-<g fill="#ffffff">
+<g fill="#000000">
 <title>tests/graph.test.js: 1 tracked file</title>
-<rect x="883.74" y="97.5" width="20.52" height="229" rx="4" fill="#ab47bc"/>
+<rect x="883.74" y="97.5" width="20.52" height="229" rx="4" fill="#ad98c6"/>
 <text transform="translate(894 107.5) rotate(90)" dominant-baseline="middle">graph.test.js</text>
 </g>
-<g fill="#ffffff">
+<g fill="#000000">
 <title>tests/script-data.test.js: 1 tracked file</title>
-<rect x="907.26" y="97.5" width="20.52" height="229" rx="4" fill="#ab47bc"/>
+<rect x="907.26" y="97.5" width="20.52" height="229" rx="4" fill="#ad98c6"/>
 <text transform="translate(917.52 107.5) rotate(90)" dominant-baseline="middle">script-data.test.js</text>
 </g>
 <g fill="#000000">
 <title>themes: 2 tracked files</title>
-<rect x="930.78" y="55.5" width="44.04" height="39" rx="4" fill="#ef5350"/>
+<rect x="930.78" y="55.5" width="44.04" height="39" rx="4" fill="#ce8787"/>
 <text x="938.78" y="75" dominant-baseline="middle">th…</text>
 </g>
 <g fill="#000000">
 <title>themes/dark.json: 1 tracked file</title>
-<rect x="930.78" y="97.5" width="20.52" height="229" rx="4" fill="#ef5350"/>
+<rect x="930.78" y="97.5" width="20.52" height="229" rx="4" fill="#ce8787"/>
 <text transform="translate(941.04 107.5) rotate(90)" dominant-baseline="middle">dark.json</text>
 </g>
 <g fill="#000000">
 <title>themes/default.json: 1 tracked file</title>
-<rect x="954.3" y="97.5" width="20.52" height="229" rx="4" fill="#ef5350"/>
+<rect x="954.3" y="97.5" width="20.52" height="229" rx="4" fill="#ce8787"/>
 <text transform="translate(964.56 107.5) rotate(90)" dominant-baseline="middle">default.json</text>
 </g>
 <g fill="#000000">
 <title>.editorconfig: 1 tracked file</title>
-<rect x="977.82" y="55.5" width="20.52" height="271" rx="4" fill="#ffa726"/>
+<rect x="977.82" y="55.5" width="20.52" height="271" rx="4" fill="#cda071"/>
 <text transform="translate(988.08 65.5) rotate(90)" dominant-baseline="middle">.editorconfig</text>
 </g>
 <g fill="#000000">
 <title>.gitattributes: 1 tracked file</title>
-<rect x="1001.34" y="55.5" width="20.52" height="271" rx="4" fill="#ffee58"/>
+<rect x="1001.34" y="55.5" width="20.52" height="271" rx="4" fill="#c8b86f"/>
 <text transform="translate(1011.6 65.5) rotate(90)" dominant-baseline="middle">.gitattributes</text>
 </g>
 <g fill="#000000">
 <title>.gitignore: 1 tracked file</title>
-<rect x="1024.86" y="55.5" width="20.52" height="271" rx="4" fill="#66bb6a"/>
+<rect x="1024.86" y="55.5" width="20.52" height="271" rx="4" fill="#83ac92"/>
 <text transform="translate(1035.12 65.5) rotate(90)" dominant-baseline="middle">.gitignore</text>
 </g>
 <g fill="#000000">
 <title>AGENTS.md: 1 tracked file</title>
-<rect x="1048.38" y="55.5" width="20.52" height="271" rx="4" fill="#26c6da"/>
+<rect x="1048.38" y="55.5" width="20.52" height="271" rx="4" fill="#77afb3"/>
 <text transform="translate(1058.64 65.5) rotate(90)" dominant-baseline="middle">AGENTS.md</text>
 </g>
 <g fill="#000000">
 <title>LICENSE: 1 tracked file</title>
-<rect x="1071.9" y="55.5" width="20.52" height="271" rx="4" fill="#42a5f5"/>
+<rect x="1071.9" y="55.5" width="20.52" height="271" rx="4" fill="#86a6cb"/>
 <text transform="translate(1082.16 65.5) rotate(90)" dominant-baseline="middle">LICENSE</text>
 </g>
-<g fill="#ffffff">
+<g fill="#000000">
 <title>README.md: 1 tracked file</title>
-<rect x="1095.42" y="55.5" width="20.52" height="271" rx="4" fill="#ab47bc"/>
+<rect x="1095.42" y="55.5" width="20.52" height="271" rx="4" fill="#ad98c6"/>
 <text transform="translate(1105.68 65.5) rotate(90)" dominant-baseline="middle">README.md</text>
 </g>
 <g fill="#000000">
 <title>README.zh-CN.md: 1 tracked file</title>
-<rect x="1118.94" y="55.5" width="20.52" height="271" rx="4" fill="#ef5350"/>
+<rect x="1118.94" y="55.5" width="20.52" height="271" rx="4" fill="#ce8787"/>
 <text transform="translate(1129.2 65.5) rotate(90)" dominant-baseline="middle">README.zh-CN.md</text>
 </g>
 <g fill="#000000">
 <title>package-lock.json: 1 tracked file</title>
-<rect x="1142.46" y="55.5" width="20.52" height="271" rx="4" fill="#ffa726"/>
+<rect x="1142.46" y="55.5" width="20.52" height="271" rx="4" fill="#cda071"/>
 <text transform="translate(1152.72 65.5) rotate(90)" dominant-baseline="middle">package-lock.json</text>
 </g>
 <g fill="#000000">
 <title>package.json: 1 tracked file</title>
-<rect x="1165.98" y="55.5" width="20.52" height="271" rx="4" fill="#ffee58"/>
+<rect x="1165.98" y="55.5" width="20.52" height="271" rx="4" fill="#c8b86f"/>
 <text transform="translate(1176.24 65.5) rotate(90)" dominant-baseline="middle">package.json</text>
 </g>
 </svg>
