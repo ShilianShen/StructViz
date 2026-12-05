@@ -2,16 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import Ajv from 'ajv';
 import schema from '../schemas/graph.schema.json' with { type: 'json' };
-import directed from '../examples/digraph.json' with { type: 'json' };
-import undirected from '../examples/graph.json' with { type: 'json' };
-import dag from '../examples/dag.json' with { type: 'json' };
 import { validateGraph, GRAPH_LIMITS } from '../src/core/validation.js';
 import { prepareGraph } from '../src/core/graph.js';
 import { layoutGraph, graphEdgePath } from '../src/renderers/graph.js';
 import { layoutDAG } from '../src/renderers/dag.js';
 import { mergeTheme } from '../src/core/theme.js';
 import { prepareTree } from '../src/core/tree.js';
-import tree from '../examples/tree.json' with { type: 'json' };
+import { readExample } from './helpers/examples.js';
+
+const [directed, undirected, dag, tree] = await Promise.all(
+  ['digraph', 'graph', 'dag', 'rooted-tree'].map(readExample));
 
 const graph = (edges = [], nodes = [{ id: 'a' }, { id: 'b' }]) => ({ vertices: nodes, edges });
 

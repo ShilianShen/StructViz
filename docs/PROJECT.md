@@ -33,7 +33,8 @@ full frontend framework.
 | JSON Schema draft-07 and Ajv | Keep the data contract independently usable and avoid an incomplete custom schema validator. |
 | Node's built-in tests and Playwright | Test pure functions and shared logic, plus offline loading and interactions in a real browser. |
 | Embedded default themes; separate data | Standalone HTML defaults to an external JS data wrapper, including when opened locally; components start empty. Offline themes do not depend on companion files. |
-| Tracked dist/ for direct source downloads | Include ready-to-use HTML, structviz.js, and structure-named JS data files in the repository; users download and extract the source ZIP without installing build tools. |
+| Tracked dist/ for direct source downloads | Include ready-to-use HTML and structviz.js in dist/, with canonical JS datasets in root examples/; users download and extract the source ZIP without installing build tools. |
+| One copy of each default dataset | Maintain five JS data scripts in root examples/; renderers use ../examples/ and the root gallery uses examples/. Do not generate duplicate JSON or dist/examples/ files. |
 | MIT | Explicitly selected by the user; retain project and dependency notices inside every HTML file. |
 
 Keep source code separate from generated `dist/` files, but track both in Git.
@@ -42,7 +43,7 @@ GitHub Releases or downloadable Actions build artifacts. Regenerate `dist/` when
 its inputs change and include the output with the source changes. CI runs tests,
 rebuilds, and rejects differences in the tracked root `index.html` and distribution.
 Publish GitHub Pages from the `main` branch and `/(root)` using **Deploy from a branch**,
-with the checked-in root `index.html` as the entry and `dist/` as its asset directory.
+with the checked-in root `index.html` as the entry, `dist/` for runtime assets, and root `examples/` for data.
 Do not maintain a custom Actions deployment workflow. Keep tests and generated-file
 checks in the separate Verify CI workflow, which does not deploy the site.
 Build tools, Ajv, and browser testing tools are development dependencies;
@@ -147,8 +148,8 @@ that cannot be placed clear of node shapes and existing labels.
   Draw element labels directly over their membership regions without background
   boxes; choose black or white using circle opacity and paint order.
 - Integrate through the existing loader, theme, error, and component lifecycle code.
-  Build `set-family-venn.html`, `examples/set-family.js` from the canonical JSON,
-  and `<structviz-venn>` inside `structviz.js`; include one gallery preview. Keep
+  Build `set-family-venn.html` and `<structviz-venn>` inside `structviz.js`,
+  using the canonical root `examples/set-family.js`; include one gallery preview. Keep
   dependencies and all existing vertex-edge contracts unchanged.
 
 ## Layout and Appearance Boundaries
@@ -252,7 +253,7 @@ is kept. Pure layouts live in the flat `src/renderers/` directory, and the build
 generates the small boot entries. The gallery template in `src/index.html` generates
 only root `index.html`, reusing one existing Web Component per
 renderer from `structviz.js`. The root entry references `dist/structviz.js` and
-`dist/examples/`. Keep the gallery at the repository root and omit a duplicate
+root `examples/`. Keep the gallery at the repository root and omit a duplicate
 gallery from `dist/`. Use relative paths for local files and hosted repository subpaths.
 Initialize each component with its external example data URL. A
 single Transpose button updates only `config.direction` on the existing instances
@@ -293,7 +294,7 @@ outside the bundled runtime. Unknown keys and invalid values are rejected. Data
 and theme contents remain separate files; optional URL settings only refer
 to them. No data is bundled into renderer HTML or structviz.js. Generated HTML defaults
 `dataUrl` to a structure-named script resolved relative to the HTML: Tree and Icicle
-share `examples/rooted-tree.js`, while DAG, Digraph, and Graph use their matching
+share `../examples/rooted-tree.js`, while DAG, Digraph, and Graph use their matching
 structure names. Double-clicking
 the local HTML automatically loads the external example without a server. Components
 retain a null data URL by default. Without supplied data,
@@ -304,9 +305,10 @@ generated HTML customizations.
 
 Data scripts synchronously assign `window.STRUCTVIZ_DATA` to a JSON-compatible
 object. This is a transport wrapper, not a new logical data format or DSL. Keep
-canonical examples as JSON; the build generates JS wrappers rather than tracking
-duplicate datasets. The loader captures assignments by the currently executing
-script so concurrent components do not mix payloads, restores parent global state,
+each default dataset only once, as a JS script in root `examples/`; JSON remains
+the logical data contract. Builds do not generate or copy data scripts. The loader
+captures assignments by the currently executing script so concurrent components
+do not mix payloads, restores parent global state,
 and applies the existing schemas after a JSON-compatible normalization. Missing
 assignments, script errors, invalid payloads, cancellation, and the 15-second timeout
 produce clear errors and preserve valid content. Remove script elements and listeners
@@ -339,8 +341,8 @@ handling and remain embeddable through iframes.
 Keep `examples/embedded.html` in the source repository as a working integration
 example referencing `../dist/structviz.js`. The distribution contains
 `rooted-tree-icicle.html`, `rooted-tree-tree.html`, `digraph-force-directed.html`, `graph-force-directed.html`,
-`dag-layered.html`, `set-family-venn.html`, `structviz.js`, and an
-`examples/` directory containing `rooted-tree.js`,
+`dag-layered.html`, `set-family-venn.html`, and `structviz.js`. Root
+`examples/` contains `rooted-tree.js`,
 `dag.js`, `digraph.js`, `graph.js`, and `set-family.js`. Name examples by data structure, not renderer.
 Name standalone HTML files `<data-type>-<visualization>.html`, using only the
 broadest structure the renderer actually accepts. Direction defaults to `down`
@@ -349,10 +351,12 @@ view accepts DAGs and rooted trees as well as general digraphs, so its prefix is
 `digraph`. The layered view rejects directed cycles, so its prefix is `dag`.
 Tree and Icicle require rooted trees and use `rooted-tree`. Keep internal renderer
 identifiers and embedded element names independent of standalone filenames.
-Wrap source `examples/tree.json` once as `rooted-tree.js` and share it between Tree
-and Icicle. Keep the three distinct graph examples without changing their contents. Do not copy source JSON
-examples into the generated distribution as redundant companion files.
-Compile all artifacts and read example data before
+Maintain `examples/rooted-tree.js` as the single Tree and Icicle example source.
+Keep the three distinct graph examples without changing their data contents.
+Remove the five redundant JSON sources; keep the distinct minimal-tree and repository-tree JSON examples.
+Do not copy data examples into the generated distribution. When distributing `dist/`
+with automatic example loading, include root `examples/` beside it or adjust `dataUrl`.
+Compile all artifacts before
 replacing the output directory, remove stale output, and embed project/dependency
 license notices in all generated HTML files and the component script. Other
 examples, schemas, themes, and
@@ -381,12 +385,12 @@ directly, with `./index.html` as the gallery entry and artifacts under `./dist/`
   elements, and rejects more than three sets while preserving valid state. Tests
   check label bounds against every circle in both directions, plus offline
   loading, drop/paste, themes, mobile scrolling, dense regions, and components.
-- Builds leave six standalone HTML files, one component script, and
-  five structure-named JS data examples in dist/,
+- Builds leave only six standalone HTML files and one component script in dist/,
+  with five canonical JS data examples maintained in root examples/,
   including when stale output existed before the build. No sample data is embedded.
   The source ZIP includes these ready-to-use files without a build step;
-  CI checks that they and root `index.html` match a fresh build. GitHub Pages publishes
-  the checked-in repository directly, including the root gallery and `dist/` assets.
+  CI checks that generated files and root `index.html` match a fresh build. GitHub Pages publishes
+  the checked-in repository directly, including the root gallery, `dist/` assets, and root `examples/` data.
 - The primary README is English, with a Chinese translation in `README.zh-CN.md`.
   All other project files use English. Document the data contract, weight
   semantics, themes, loading restrictions, build steps, and verification commands.

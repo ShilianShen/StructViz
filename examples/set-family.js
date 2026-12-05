@@ -1,4 +1,4 @@
-{
+window.STRUCTVIZ_DATA = {
   "elements": [
     { "id": "a", "label": "Apple" },
     { "id": "b", "label": "Banana" },
@@ -14,4 +14,4 @@
     { "id": "B", "label": "Sweet", "members": ["b", "d", "f", "g"] },
     { "id": "C", "label": "Seasonal", "members": ["c", "e", "f", "g"] }
   ]
-}
+};

@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import Ajv from 'ajv';
 import schema from '../schemas/set-family.schema.json' with { type: 'json' };
-import sample from '../examples/set-family.json' with { type: 'json' };
 import { prepareSetFamily } from '../src/core/set-family.js';
 import { SET_FAMILY_LIMITS } from '../src/core/validation.js';
 import { layoutVenn } from '../src/renderers/venn.js';
+import { readExample } from './helpers/examples.js';
+
+const sample = await readExample('set-family');
 
 test('Set Family schema and normalization keep elements, named subsets, and metadata separate', () => {
   const validate = new Ajv({ strict: true }).compile(schema);

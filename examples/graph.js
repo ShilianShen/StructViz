@@ -1,4 +1,4 @@
-{
+window.STRUCTVIZ_DATA = {
   "vertices": [
     {"id": "alice", "label": "Alice"},
     {"id": "bob", "label": "Bob"},
@@ -15,4 +15,4 @@
     {"source": "carol", "target": "erin"},
     {"source": "dave", "target": "erin"}
   ]
-}
+};

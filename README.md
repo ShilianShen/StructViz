@@ -18,7 +18,7 @@ Tree and graph views share one vertex-edge format; Venn uses Set Family data
 declaring elements and subsets. Each renderer validates its required structure. Other structures remain
 future work; see [project scope](docs/PROJECT.md).
 
-| View | Standalone file | Embedded element | Example in `dist/examples/` |
+| View | Standalone file | Embedded element | Example in root `examples/` |
 | --- | --- | --- | --- |
 | Icicle | `rooted-tree-icicle.html` | `<structviz-icicle>` | `rooted-tree.js` |
 | Tree | `rooted-tree-tree.html` | `<structviz-tree>` | `rooted-tree.js` |
@@ -40,7 +40,7 @@ Both use the same rendering, validation, themes, and layout code.
 Download the repository using **Code → Download ZIP** on GitHub, then extract
 it. The included `dist/` directory is ready to use; no Node.js, npm, or build step
 is needed. Open `./index.html` to preview all six visualizations. It references
-the component script and examples in `dist/`. Use the
+the component script in `dist/` and data in root `examples/`. Use the
 **Transpose** button to switch all previews between `down` and `right` in place,
 preserving imported data, themes, and other settings. All viewing and controls
 stay on the gallery page; renderer headings are plain text.
@@ -54,8 +54,8 @@ tracked in the repository and recreated on each build, along with `dist/`.
 
 Open any renderer HTML in the downloaded `dist/` directory. Double-click the
 HTML: it automatically loads the matching external data script named by structure,
-such as `examples/rooted-tree.js` for both Tree and Icicle or `examples/dag.js` for DAG. No server is
-needed. Keep the example script alongside the HTML at that relative path, or edit
+such as `../examples/rooted-tree.js` for both Tree and Icicle or `../examples/dag.js` for DAG. No server is
+needed. When copying `dist/`, also copy root `examples/` beside it, or edit
 `dataUrl` to point to your own data script. Default themes are embedded and work
 offline; data is not embedded. You may copy an HTML alone, set `dataUrl` to `null`,
 and drop or paste JSON instead.
@@ -224,12 +224,12 @@ universe are valid. Elements can belong to any number of sets or none. Array ord
 determines set colors and element order within each membership region. Coordinates,
 colors, and unknown fields are rejected. See the portable
 [Set Family schema](schemas/set-family.schema.json) and
-[three-set example](examples/set-family.json).
+[three-set example](examples/set-family.js).
 
 Open `dist/set-family-venn.html`, or assign this object to `<structviz-venn>.data`.
 The gallery includes the Venn preview. The same drop, paste, external data script,
 theme, error preservation, and embedded component behavior apply. The standalone
-default source is `examples/set-family.js`.
+default source is `../examples/set-family.js`.
 
 Venn supports **0–3 sets**. The declared elements form an implicit universe with
 equal overlapping circles, one per set, and every element appears exactly once in its exact membership
@@ -284,9 +284,9 @@ sweeps; arrows advance to later ranks. These are static layouts; dense graphs ma
 overlap and crossings are not guaranteed to disappear. Layouts are cached across
 theme changes and resizing. Invalid input preserves the last valid drawing.
 
-See [Tree](examples/tree.json), [minimal Tree](examples/minimal-tree.json),
-[Digraph](examples/digraph.json), [Graph](examples/graph.json), and
-[DAG](examples/dag.json) source examples. Embedded elements accept this same object
+See [Tree](examples/rooted-tree.js), [minimal Tree](examples/minimal-tree.json),
+[Digraph](examples/digraph.js), [Graph](examples/graph.js), and
+[DAG](examples/dag.js) source examples. Embedded elements accept this same object
 through their `data` property.
 
 ## Themes
@@ -350,8 +350,9 @@ their `config` property. Both keep settings separate from data and theme.
 
 ## Local data scripts
 
-JSON remains the data protocol and source format. The build wraps each example
-in an external JS file so browsers can load it automatically from `file://`.
+JSON remains the data protocol. Default examples are maintained directly as JS
+files in root `examples/` so browsers can load them automatically from `file://`.
+Each dataset has one source file; the build does not generate or copy examples.
 For example, `examples/dag.js` contains:
 
 ```js
@@ -384,7 +385,7 @@ Open your copy of any renderer HTML in a text editor. Near the top, find
 {
   "direction": "down",
   "sizing": "weight",
-  "dataUrl": "examples/rooted-tree.js",
+  "dataUrl": "../examples/rooted-tree.js",
   "themeUrl": null
 }
 </script>
@@ -413,8 +414,8 @@ data, and Shift-drop a theme. Those imports
 last for the current page session and must be repeated after a reload. The settings
 you save in the HTML persist.
 
-Tree and Icicle share `examples/rooted-tree.js`. DAG, Digraph, and Graph use
-`examples/dag.js`, `examples/digraph.js`, and `examples/graph.js`, respectively. A hosted renderer can
+Tree and Icicle share `../examples/rooted-tree.js`. DAG, Digraph, and Graph use
+`../examples/dag.js`, `../examples/digraph.js`, and `../examples/graph.js`, respectively. A hosted renderer can
 also load plain JSON, as in the example below. Host that JSON and any configured
 theme separately; they are not copied into `dist/`.
 
@@ -422,8 +423,8 @@ theme separately; they are not copied into `dist/`.
 {
   "direction": "right",
   "sizing": "leaves",
-  "dataUrl": "examples/tree.json",
-  "themeUrl": "themes/dark.json"
+  "dataUrl": "../examples/minimal-tree.json",
+  "themeUrl": "../themes/dark.json"
 }
 ```
 
@@ -484,8 +485,8 @@ npm run check
 ```
 
 `check` runs core tests and generates the root `index.html` plus the distribution
-below, containing six standalone renderers, one component script,
-and separate data examples:
+below, containing six standalone renderers and one component script. Data examples
+are maintained separately in root `examples/`:
 
 ```text
 dist/
@@ -495,23 +496,17 @@ dist/
 ├── graph-force-directed.html
 ├── dag-layered.html
 ├── set-family-venn.html
-├── structviz.js
-└── examples/
-    ├── rooted-tree.js
-    ├── digraph.js
-    ├── graph.js
-    ├── dag.js
-    └── set-family.js
+└── structviz.js
 ```
 
 The build embeds JavaScript, dependencies, CSS, default themes, and license
 notices in the runtime artifacts. After compilation succeeds, it replaces `dist/`
 and removes stale output. Keep your own data and theme files outside that generated
-directory. Canonical source examples remain JSON. The shared `examples/tree.json`
-generates one `dist/examples/rooted-tree.js` for Tree and Icicle. Other examples
-generate `dag.js`, `digraph.js`, `graph.js`, and `set-family.js`; names describe data structures,
-not visualizations. Data lives in those external scripts and is not bundled
-into renderer HTML or `structviz.js`. Other
+directory. Root `examples/` contains the five canonical JS datasets:
+`rooted-tree.js` (shared by Tree and Icicle), `dag.js`, `digraph.js`, `graph.js`,
+and `set-family.js`. Their names describe data structures, not visualizations.
+The build leaves these sources unchanged and does not create `dist/examples/`.
+Data is not bundled into renderer HTML or `structviz.js`. Other
 examples, themes, schemas, and the project license remain in their source locations.
 The gallery reuses the custom elements from `structviz.js`, with one instance per
 renderer. Transpose updates each instance's `config.direction` without reloading
@@ -519,7 +514,7 @@ the page or data sources. Standalone renderers default to `down`; their editable
 configuration also supports `right`.
 `structviz.js` supplies all six embedded custom elements with no extra assets.
 The generated `dist/` files are tracked in Git so source downloads work immediately.
-After changing renderer sources, schemas, themes, or bundled examples, run
+After changing renderer sources, schemas, themes, or the gallery template, run
 `npm run build` and include the updated `index.html` and `dist/` files with the source changes.
 CI rebuilds the distribution and requires `git status --porcelain -- index.html dist/` to be
 empty, catching changed, missing, and untracked output files.
@@ -601,11 +596,11 @@ src/index.html         Gallery template for generated root index.html
 src/gallery.js         Gallery transposition and manual theme controls
 schemas/               Portable JSON Schema contracts
 themes/                Default and example theme
-examples/              Shared logical data
+examples/              Canonical JS data scripts, JSON samples, and embedding example
 scripts/build.mjs      Self-contained HTML build
 tests/                 Core and browser tests
 index.html             Tracked gallery entry referencing dist/ assets
-dist/                  Tracked, ready-to-use HTML and data
+dist/                  Tracked HTML and component script; uses root examples/
 ```
 
 For a new compatible Tree renderer, reuse the Tree schema, normalized tree,
@@ -616,7 +611,7 @@ different view of the same structure.
 
 ## GitHub Pages
 
-Users download the ready-to-use `dist/` files with the repository source ZIP;
+Users download the ready-to-use `dist/` and `examples/` directories with the repository source ZIP;
 no GitHub Release or Actions artifact download is required. The Verify workflow
 tests changes and checks that the tracked distribution matches a fresh build.
 In **Settings → Pages → Build and deployment**, select **Deploy from a branch**,
@@ -626,8 +621,10 @@ Verify handles tests and generated-file checks separately and does not deploy th
 Open `./index.html` at the site root to browse all views, or a renderer directly,
 such as `./dist/rooted-tree-icicle.html` or `./dist/dag-layered.html`. All asset paths
 are relative, including when the site is hosted under a repository subpath.
-Host your own JSON alongside them if you configure source URLs. Each renderer also
-works when downloaded from the published site and opened alone.
+Host your own JSON alongside them if you configure source URLs. To open a downloaded
+renderer offline with automatic data loading, keep its referenced JS data file at
+the configured relative path. An HTML file alone supports manual JSON drop/paste
+after setting `dataUrl` to `null`.
 
 ## License
 

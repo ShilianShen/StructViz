@@ -1,4 +1,4 @@
-{
+window.STRUCTVIZ_DATA = {
   "vertices": [
     {"id": "structviz", "label": "StructViz", "attributes": {"description": "One structure. Many perspectives."}},
     {"id": "data", "label": "Data"},
@@ -28,4 +28,4 @@
     {"source": "themes", "target": "light"},
     {"source": "themes", "target": "dark"}
   ]
-}
+};

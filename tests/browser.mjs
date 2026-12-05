@@ -5,7 +5,7 @@ import { readFile, writeFile, readdir, mkdtemp, cp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
-import { runInNewContext } from 'node:vm';
+import { readExample } from './helpers/examples.js';
 import { mergeTheme } from '../src/core/theme.js';
 import { textColor } from '../src/core/svg.js';
 
@@ -25,34 +25,27 @@ const star = (id, vertices) => ({
 const chainData = ids => ({ vertices: ids.map(id => ({ id })),
   edges: ids.slice(1).map((id, index) => ({ source: ids[index], target: id })) });
 assert.deepEqual((await readdir(path.join(root, 'dist'))).sort(),
-  ['examples', 'structviz.js', ...Object.values(rendererFiles)].sort(),
-  'The distribution must contain only six standalone renderers, one component script, and separate examples');
-assert.deepEqual((await readdir(path.join(root, 'dist/examples'))).sort(), exampleFiles.map(name => `${name}.js`).sort(),
+  ['structviz.js', ...Object.values(rendererFiles)].sort(),
+  'The distribution must contain only six standalone renderers and one component script');
+assert.deepEqual((await readdir(path.join(root, 'examples'))).filter(name => name.endsWith('.js')).sort(), exampleFiles.map(name => `${name}.js`).sort(),
   'Examples must be named by structure, with one shared rooted-tree dataset');
 const graphSamples = Object.fromEntries(await Promise.all(graphKinds.map(async kind =>
-  [kind, JSON.parse(await readFile(path.join(root, `examples/${kind}.json`), 'utf8'))])));
-const sample = JSON.parse(await readFile(path.join(root, 'examples/tree.json'), 'utf8'));
-const familySample = JSON.parse(await readFile(path.join(root, 'examples/set-family.json'), 'utf8'));
-for (const kind of allKinds) {
-  const context = { window: {} };
-  runInNewContext(await readFile(path.join(root, `dist/examples/${exampleNames[kind]}.js`), 'utf8'), context);
-  assert.equal(JSON.stringify(context.window.STRUCTVIZ_DATA), JSON.stringify(kind === 'venn' ? familySample : graphSamples[kind] ?? sample),
-    'The script wrapper must preserve the canonical JSON data');
-}
+  [kind, await readExample(kind)])));
+const sample = await readExample('rooted-tree');
+const familySample = await readExample('set-family');
 const isolated = await mkdtemp(path.join(tmpdir(), 'structviz-browser-'));
 for (const kind of allKinds) {
   const file = path.join(root, 'dist', rendererFiles[kind]);
   const html = await readFile(file, 'utf8');
   const config = JSON.parse(html.match(/<script id="structviz-config" type="application\/json">([\s\S]*?)<\/script>/)[1]);
   assert.equal(config.direction, 'down');
-  assert.equal(config.dataUrl, `examples/${exampleNames[kind]}.js`, 'Published defaults must reference the data structure example');
+  assert.equal(config.dataUrl, `../examples/${exampleNames[kind]}.js`, 'Published defaults must reference the shared root example directory');
   assert.equal(config.themeUrl, null);
-  await cp(file, path.join(isolated, rendererFiles[kind]));
 }
 await cp(path.join(root, 'dist/structviz.js'), path.join(isolated, 'structviz.js'));
 await cp(path.join(root, 'index.html'), path.join(isolated, 'index.html'));
 await cp(path.join(root, 'dist'), path.join(isolated, 'dist'), { recursive: true });
-await cp(path.join(root, 'dist/examples'), path.join(isolated, 'examples'), { recursive: true });
+await cp(path.join(root, 'examples'), path.join(isolated, 'examples'), { recursive: true });
 const fixtures = new Map();
 const server = createServer(async (request, response) => {
   const pathname = new URL(request.url, 'http://localhost').pathname;
@@ -70,7 +63,7 @@ const server = createServer(async (request, response) => {
     relative = relative.slice('/site'.length);
   } else for (const folder of ['examples', 'schemas', 'themes', 'dist']) {
     if (relative.startsWith(`/${folder}/`)) {
-      directory = path.join(root, folder === 'examples' && exampleFiles.some(name => relative === `/examples/${name}.js`) ? 'dist/examples' : folder);
+      directory = path.join(root, folder);
       relative = relative.slice(folder.length + 1);
       break;
     }
@@ -108,7 +101,7 @@ try {
 
   let fixtureId = 0;
   async function rendererURL(kind, config = {}, transport = 'file') {
-    const template = await readFile(path.join(isolated, rendererFiles[kind]), 'utf8');
+    const template = await readFile(path.join(isolated, 'dist', rendererFiles[kind]), 'utf8');
     const block = /(<script id="structviz-config" type="application\/json">)[\s\S]*?(<\/script>)/;
     assert.ok(block.test(template), 'The standalone HTML must retain its editable config block');
     const text = typeof config === 'string' ? config : JSON.stringify(config, null, 2);
@@ -279,7 +272,7 @@ try {
 
   // Venn uses its own data contract while sharing input, theme, and lifecycle code.
   await context.setOffline(true);
-  await page.goto(pathToFileURL(path.join(isolated, rendererFiles.venn)).href);
+  await page.goto(pathToFileURL(path.join(isolated, 'dist', rendererFiles.venn)).href);
   await page.locator('[data-element="g"]').waitFor();
   await assertMinimalPage();
   assert.equal(await page.locator('[data-set]').count(), 3);
@@ -463,7 +456,7 @@ try {
   }
   for (const kind of ['icicle', 'tree']) {
     await context.setOffline(true);
-    const url = pathToFileURL(path.join(isolated, rendererFiles[kind])).href;
+    const url = pathToFileURL(path.join(isolated, 'dist', rendererFiles[kind])).href;
     await openWithSample(url);
     await paste(minimal);
     await page.reload();
@@ -537,7 +530,7 @@ try {
 
   for (const kind of ['icicle', 'tree']) {
     await page.setViewportSize({ width: 1440, height: 900 });
-    const url = pathToFileURL(path.join(isolated, rendererFiles[kind])).href;
+    const url = pathToFileURL(path.join(isolated, 'dist', rendererFiles[kind])).href;
     await openWithSample(url);
     const defaultShapes = await page.locator('[data-shape]').evaluateAll(elements => elements.map(element => [...element.attributes].map(attribute => [attribute.name, attribute.value])));
     await openWithSample(await rendererURL(kind, { direction: 'down' }));
@@ -614,7 +607,7 @@ try {
 
   for (const kind of graphKinds) {
     const data = graphSamples[kind];
-    const url = pathToFileURL(path.join(isolated, rendererFiles[kind])).href;
+    const url = pathToFileURL(path.join(isolated, 'dist', rendererFiles[kind])).href;
     await page.setViewportSize({ width: 1200, height: 800 });
     await page.goto(url);
     await page.locator(`[data-node="${data.vertices[0].id}"]`).waitFor();
@@ -1014,7 +1007,7 @@ try {
   }
 
   const iframeFile = path.join(isolated,'iframes.html');
-  await writeFile(iframeFile, `<!doctype html><html><body>${kinds.map(kind => `<iframe id="frame-${kind}" title="${kind}" src="./${rendererFiles[kind]}" style="width:400px;height:260px;border:0"></iframe>`).join('')}</body></html>`);
+  await writeFile(iframeFile, `<!doctype html><html><body>${kinds.map(kind => `<iframe id="frame-${kind}" title="${kind}" src="./dist/${rendererFiles[kind]}" style="width:400px;height:260px;border:0"></iframe>`).join('')}</body></html>`);
   await page.goto(pathToFileURL(iframeFile).href);
   for (const kind of kinds) {
     const frame = page.frameLocator(`#frame-${kind}`);
@@ -1180,6 +1173,16 @@ try {
   }
   await page.emulateMedia({ colorScheme: 'light' });
   await page.setViewportSize({ width: 1440, height: 900 });
+  for (const kind of allKinds) {
+    await context.setOffline(false);
+    await page.goto(`${base}/site/dist/${rendererFiles[kind]}`);
+    const shape = kind === 'venn' ? '[data-element]' : '[data-node]';
+    await page.locator(shape).first().waitFor();
+    assert.equal(await page.locator(shape).count(), kind === 'venn'
+      ? familySample.elements.length : (graphSamples[kind] ?? sample).vertices.length);
+    assert.equal(await page.locator('#error').isVisible(), false,
+      'Hosted renderers must load shared examples through ../examples/ under a repository subpath');
+  }
   for (const url of [pathToFileURL(path.join(root, 'index.html')).href, `${base}/site/index.html`, `${base}/index.html`]) {
     await context.setOffline(url.startsWith('file:'));
     await page.goto(url);

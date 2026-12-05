@@ -1,4 +1,4 @@
-{
+window.STRUCTVIZ_DATA = {
   "vertices": [
     {"id": "client", "label": "Client"},
     {"id": "gateway", "label": "Gateway"},
@@ -17,4 +17,4 @@
     {"source": "events", "target": "catalog"},
     {"source": "events", "target": "events", "label": "retry"}
   ]
-}
+};
