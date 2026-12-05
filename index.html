@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>StructViz Gallery</title>
+  <style>:root{--background: #ffffff;--foreground: #000000;--border: #e5e5e5;--fontFamily: system-ui;--error-background: #f2f2f2;--error-foreground: #000000;color-scheme:light}@media(prefers-color-scheme:dark){:root{--background: #000000;--foreground: #ffffff;--border: #303030;--error-background: #1a1a1a;--error-foreground: #ffffff;color-scheme:dark}}*{box-sizing:border-box}body{margin:0;background:var(--background);color:var(--foreground);font:14px/1.5 var(--fontFamily)}[hidden]{display:none!important}#viewport{display:flex;flex-direction:column;width:100%;height:100dvh;overflow:auto}#viewport>svg{display:block;flex:none;margin:auto}#error{position:fixed;top:12px;left:12px;right:12px;margin:0;padding:12px 16px;border:1px solid var(--border);background:var(--error-background);color:var(--error-foreground);white-space:pre-wrap;overflow-wrap:anywhere;max-height:40dvh;overflow:auto}
+
+    main {
+      margin: 0 auto;
+      padding: 32px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 600;
+    }
+    p {
+      margin: 8px 0 24px;
+    }
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+    }
+    article {
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    h2 {
+      margin: 0;
+      padding: 16px 20px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      font-size: 14px;
+    }
+    button {
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--background);
+      color: var(--foreground);
+      font: inherit;
+      cursor: pointer;
+    }
+    button[aria-pressed="true"] {
+      background: var(--foreground);
+      color: var(--background);
+    }
+    button:focus-visible {
+      outline: 2px solid var(--foreground);
+      outline-offset: 3px;
+    }
+    .preview {
+      display: block;
+      width: 100%;
+      height: 360px;
+    }
+    @media (max-width: 800px) {
+      main { padding: 20px 12px; }
+      .gallery { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>StructViz</h1>
+    <p>One structure. Many perspectives.</p>
+    <div class="controls">
+      <button id="transpose" type="button" aria-pressed="false" aria-label="Transpose all previews">Transpose</button>
+      <span id="direction" aria-live="polite">Direction: Down</span>
+      <button id="dark-mode" type="button" aria-pressed="false">Dark mode</button>
+    </div>
+    <section class="gallery" aria-label="Visualization gallery">
+      
+      <article id="icicle">
+        <h2>Icicle plot</h2>
+        <structviz-icicle class="preview" data-source="dist/examples/rooted-tree.js" aria-label="Icicle plot"></structviz-icicle>
+      </article>
+
+      <article id="tree">
+        <h2>Tree diagram</h2>
+        <structviz-tree class="preview" data-source="dist/examples/rooted-tree.js" aria-label="Tree diagram"></structviz-tree>
+      </article>
+
+      <article id="digraph">
+        <h2>Directed force graph</h2>
+        <structviz-digraph class="preview" data-source="dist/examples/digraph.js" aria-label="Directed force graph"></structviz-digraph>
+      </article>
+
+      <article id="graph">
+        <h2>Undirected force graph</h2>
+        <structviz-graph class="preview" data-source="dist/examples/graph.js" aria-label="Undirected force graph"></structviz-graph>
+      </article>
+
+      <article id="dag">
+        <h2>Layered DAG</h2>
+        <structviz-dag class="preview" data-source="dist/examples/dag.js" aria-label="Layered DAG"></structviz-dag>
+      </article>
+
+      <article id="venn">
+        <h2>Venn diagram</h2>
+        <structviz-venn class="preview" data-source="dist/examples/set-family.js" aria-label="Venn diagram"></structviz-venn>
+      </article>
+    </section>
+  </main>
+  <script src="./dist/structviz.js"></script>
+  <script>(()=>{var c={background:"#ffffff",foreground:"#000000",muted:"#737373",surface:"#f7f7f7",border:"#e5e5e5",fontFamily:"system-ui",fontSize:13,palette:["#b85c5c","#527da8","#b59a40","#8770a5","#58856a","#b57a3c","#43888c"],borderRadius:4,gap:3,tree:{linkColor:"#a3a3a3",linkWidth:1.5},graph:{edgeColor:"#a3a3a3",edgeWidth:1.5}};var d={background:"#000000",foreground:"#ffffff",muted:"#a3a3a3",surface:"#121212",border:"#303030",palette:["#ce8787","#86a6cb","#c8b86f","#ad98c6","#83ac92","#cda071","#77afb3"],tree:{linkColor:"#737373"},graph:{edgeColor:"#737373"}};var a=document.querySelectorAll(".gallery .preview"),i=document.getElementById("dark-mode"),r=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";function f(){let e=r==="dark"?d:c;for(let t of["background","foreground","border"])document.documentElement.style.setProperty(`--${t}`,e[t]);document.documentElement.style.colorScheme=r,i.setAttribute("aria-pressed",String(r==="dark"));for(let t of a)t.config={...t.config,colorScheme:r}}for(let e of a)e.config={dataUrl:e.dataset.source,colorScheme:r};f();i.addEventListener("click",()=>{r=r==="dark"?"light":"dark",f()});var o=document.getElementById("transpose");o.addEventListener("click",()=>{let e=o.getAttribute("aria-pressed")!=="true",t=e?"right":"down";for(let n of a)n.config={...n.config,direction:t};o.setAttribute("aria-pressed",String(e)),document.getElementById("direction").textContent=`Direction: ${e?"Right":"Down"}`});})();
+</script>
+</body>
+</html>
+
+<!--
+MIT License
+
+Copyright (c) 2026 StructViz contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+- -- ajv/LICENSE - --
+The MIT License (MIT)
+
+Copyright (c) 2015-2021 Evgeny Poberezkin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+
+- -- fast-deep-equal/LICENSE - --
+MIT License
+
+Copyright (c) 2017 Evgeny Poberezkin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+- -- fast-uri/LICENSE - --
+Copyright (c) 2011-2021, Gary Court until https://github.com/garycourt/uri-js/commit/a1acf730b4bba3f1097c9f52e7d9d3aba8cdcaae
+Copyright (c) 2021-present The Fastify team <https://github.com/fastify/fastify#team>
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+    * Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in the
+      documentation and/or other materials provided with the distribution.
+    * The names of any contributors may not be used to endorse or promote
+      products derived from this software without specific prior written
+      permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDERS AND CONTRIBUTORS BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+                                  *   *   *
+
+The complete list of contributors can be found at:
+- https://github.com/garycourt/uri-js/graphs/contributors
+
+- -- json-schema-traverse/LICENSE - --
+MIT License
+
+Copyright (c) 2017 Evgeny Poberezkin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+- -- require-from-string/license - --
+The MIT License (MIT)
+
+Copyright (c) Vsevolod Strukchinsky <floatdrop@gmail.com> (github.com/floatdrop)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+-->

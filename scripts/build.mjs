@@ -45,18 +45,23 @@ const embedded = await build({
   loader: { '.css': 'text' }, legalComments: 'inline', charset: 'ascii',
 });
 outputs.set('structviz.js', `${embedded.outputFiles[0].text}\n/*\n${notices.replace(/\*\//g, '* /')}\n*/\n`);
-const previews = Object.entries(renderers).map(([name, { title, example }]) => `
-      <article id="${name}">
-        <h2>${title}</h2>
-        <structviz-${name} class="preview" data-source="examples/${example}.js" aria-label="${title}"></structviz-${name}>
-      </article>`).join('\n');
 const gallery = await build({
   entryPoints: ['src/gallery.js'], bundle: true, write: false,
   format: 'iife', target: 'es2022', minify: true,
 });
-outputs.set('index.html', (await readFile('src/index.html', 'utf8'))
-  .replace('/*__STYLES__*/', () => styles).replace('<!--__RENDERERS__-->', () => previews)
-  .replace('/*__SCRIPT__*/', () => gallery.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')) + licenseComment);
+const galleryTemplate = await readFile('src/index.html', 'utf8');
+function renderGallery(assetBase) {
+  const previews = Object.entries(renderers).map(([name, { title, example }]) => `
+      <article id="${name}">
+        <h2>${title}</h2>
+        <structviz-${name} class="preview" data-source="${assetBase}examples/${example}.js" aria-label="${title}"></structviz-${name}>
+      </article>`).join('\n');
+  return galleryTemplate.replace('__ASSET_BASE__', () => assetBase)
+    .replace('/*__STYLES__*/', () => styles).replace('<!--__RENDERERS__-->', () => previews)
+    .replace('/*__SCRIPT__*/', () => gallery.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')) + licenseComment;
+}
+outputs.set('index.html', renderGallery(''));
+const rootGallery = renderGallery('dist/');
 
 // Compile everything before replacing the generated distribution and stale files.
 await rm('dist', { recursive: true, force: true });
@@ -66,3 +71,5 @@ for (const [name, contents] of outputs) {
   await writeFile(`dist/${name}`, contents);
   console.log(`Built dist/${name} (${(Buffer.byteLength(contents) / 1024).toFixed(1)} KiB)`);
 }
+await writeFile('index.html', rootGallery);
+console.log(`Built index.html (${(Buffer.byteLength(rootGallery) / 1024).toFixed(1)} KiB)`);

@@ -39,7 +39,9 @@ Both use the same rendering, validation, themes, and layout code.
 
 Download the repository using **Code → Download ZIP** on GitHub, then extract
 it. The included `dist/` directory is ready to use; no Node.js, npm, or build step
-is needed. Open `dist/index.html` to preview all six visualizations. Use the
+is needed. Open `./index.html` to preview all six visualizations. It references
+the component script and examples in `dist/`; `dist/index.html` also works when
+using the distribution directory alone. Use the
 **Transpose** button to switch all previews between `down` and `right` in place,
 preserving imported data, themes, and other settings. All viewing and controls
 stay on the gallery page; renderer headings are plain text.
@@ -48,9 +50,8 @@ column on narrow screens. The gallery uses the available page width without a
 fixed maximum width. The gallery works offline. Its **Dark mode** button
 switches the page and all previews together. Each load reads the system theme
 once; later system changes do not affect the gallery, even before the first click.
-Reloading starts from the system theme again. Like the rest
-of `dist/`, this generated page is tracked in the repository and recreated on
-each build.
+Reloading starts from the system theme again. Both generated gallery pages are
+tracked in the repository and recreated on each build, along with the rest of `dist/`.
 
 Open any renderer HTML in the downloaded `dist/` directory. Double-click the
 HTML: it automatically loads the matching external data script named by structure,
@@ -483,8 +484,9 @@ npm ci
 npm run check
 ```
 
-`check` runs core tests and produces a gallery, six standalone renderers, one
-component script, and separate data examples:
+`check` runs core tests and generates the root `index.html` plus the distribution
+below, containing another gallery, six standalone renderers, one component script,
+and separate data examples:
 
 ```text
 dist/
@@ -520,8 +522,8 @@ configuration also supports `right`.
 `structviz.js` supplies all six embedded custom elements with no extra assets.
 The generated `dist/` files are tracked in Git so source downloads work immediately.
 After changing renderer sources, schemas, themes, or bundled examples, run
-`npm run build` and include the updated `dist/` files with the source changes.
-CI rebuilds the distribution and requires `git status --porcelain -- dist/` to be
+`npm run build` and include the updated `index.html` and `dist/` files with the source changes.
+CI rebuilds the distribution and requires `git status --porcelain -- index.html dist/` to be
 empty, catching changed, missing, and untracked output files.
 Dependencies remain ignored by Git.
 
@@ -550,7 +552,8 @@ Configuration tests edit actual standalone HTML files and verify that address-ba
 parameters are ignored.
 They start a temporary loopback server only for HTTP tests.
 Set `STRUCTVIZ_SCREENSHOT_DIR` to an existing directory to save screenshots.
-Gallery checks cover one preview per renderer, mouse and keyboard transposition
+Gallery checks cover the root entry offline and under an HTTP site subpath, plus
+one preview per renderer, mouse and keyboard transposition
 in both directions offline, restored geometry, unchanged component/data identity,
 no source reloads, preserved pasted data and imported themes, responsive columns
 and expansion on screens wider than 1440 px,
@@ -596,14 +599,15 @@ src/core/              Shared loading, configuration, validation, themes, and SV
 src/renderers/         Pure Tree, Icicle, Graph, DAG, and Venn layouts
 src/embed.js           Embedded custom elements using the shared renderer
 src/shell.html         Minimal diagram page
-src/index.html         Gallery template for generated dist/index.html
+src/index.html         Gallery template for generated index.html and dist/index.html
 src/gallery.js         Gallery transposition and manual theme controls
 schemas/               Portable JSON Schema contracts
 themes/                Default and example theme
 examples/              Shared logical data
 scripts/build.mjs      Self-contained HTML build
 tests/                 Core and browser tests
-dist/                  Tracked, ready-to-use HTML and GitHub Pages content
+index.html             Tracked gallery entry referencing dist/ assets
+dist/                  Tracked, ready-to-use HTML and data
 ```
 
 For a new compatible Tree renderer, reuse the Tree schema, normalized tree,
@@ -617,14 +621,15 @@ different view of the same structure.
 Users download the ready-to-use `dist/` files with the repository source ZIP;
 no GitHub Release or Actions artifact download is required. The Verify workflow
 tests changes and checks that the tracked distribution matches a fresh build.
-To publish, select **GitHub Actions** as the repository's Pages source, then run
-the **Publish GitHub Pages** workflow manually. It builds and verifies the project,
-uploads `dist/`, including its gallery and external data scripts, and deploys it.
-Open `/index.html` to browse all views, or a renderer directly, such as
-`/rooted-tree-icicle.html` or `/dag-layered.html`.
-Host your own JSON alongside them if you configure source URLs. No deployment
-occurs until that workflow is run. Each renderer also works when downloaded from
-the published site and opened alone.
+Select **GitHub Actions** as the repository's Pages source. The **Deploy static
+content to Pages** workflow publishes the repository as static files on pushes to
+`main` or when run manually. It deploys the checked-in files without installing
+dependencies or rebuilding; Verify handles tests and generated-file checks separately.
+Open `./index.html` at the site root to browse all views, or a renderer directly,
+such as `./dist/rooted-tree-icicle.html` or `./dist/dag-layered.html`. All asset paths
+are relative, including when the site is hosted under a repository subpath.
+Host your own JSON alongside them if you configure source URLs. Each renderer also
+works when downloaded from the published site and opened alone.
 
 ## License
 

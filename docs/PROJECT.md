@@ -40,8 +40,10 @@ Keep source code separate from generated `dist/` files, but track both in Git.
 Distribute ready-to-use files through the repository source download rather than
 GitHub Releases or downloadable Actions build artifacts. Regenerate `dist/` when
 its inputs change and include the output with the source changes. CI runs tests,
-rebuilds, and rejects differences in the tracked distribution. Keep the existing
-manual GitHub Pages deployment as an optional hosted preview.
+rebuilds, and rejects differences in the tracked root `index.html` and distribution.
+Use one static GitHub Pages workflow to publish the repository on pushes to `main`
+or manual dispatch, without installing dependencies or rebuilding during deployment.
+Keep verification in the separate CI workflow.
 Build tools, Ajv, and browser testing tools are development dependencies;
 browser code is bundled into the HTML files.
 The English [README](../README.md) documents run and verification commands.
@@ -247,8 +249,11 @@ from filenames. File pickers and import dialogs are deferred along with the rest
 of the application controls. Export support is deferred; no unused export module
 is kept. Pure layouts live in the flat `src/renderers/` directory, and the build
 generates the small boot entries. The gallery template in `src/index.html` generates
-`dist/index.html`, reusing one existing Web Component per renderer from
-`structviz.js`. Initialize each component with its external example data URL. A
+both root `index.html` and `dist/index.html`, reusing one existing Web Component per
+renderer from `structviz.js`. The root entry references `dist/structviz.js` and
+`dist/examples/`; the distribution entry references the same assets within its own
+directory. Use relative paths for local files and hosted repository subpaths.
+Initialize each component with its external example data URL. A
 single Transpose button updates only `config.direction` on the existing instances
 while preserving the rest of each configuration. Keep component identity, loaded
 data, imported themes, and pending source requests across transposition; do not
@@ -267,8 +272,8 @@ selection is not persisted. Keep imported theme overrides, data, and other setti
 when toggling. Bundle `src/gallery.js` into the gallery HTML and use the existing
 theme JSON files for page colors. Standalone renderer pages retain their minimal
 interface and default system-following behavior.
-The generated gallery is tracked in Git with the rest of `dist/` and
-recreated on each build; its source template remains tracked.
+Both generated galleries are tracked in Git with the rest of `dist/` and
+recreated on each build; their shared source template remains tracked.
 
 Respect browser security restrictions: `file://` cannot read arbitrary local JSON
 files. Reject relative local paths with a clear error directing users to drop or
@@ -350,8 +355,8 @@ Compile all artifacts and read example data before
 replacing the output directory, remove stale output, and embed project/dependency
 license notices in all generated HTML files and the component script. Other
 examples, schemas, themes, and
-standalone license files are not copied into `dist/`. GitHub Pages hosts these artifacts
-directly, with the gallery as the root index page.
+standalone license files are not copied into `dist/`. GitHub Pages hosts the repository
+directly, with `./index.html` as the gallery entry and artifacts under `./dist/`.
 
 ## Acceptance Criteria
 
@@ -379,7 +384,8 @@ directly, with the gallery as the root index page.
   five structure-named JS data examples in dist/,
   including when stale output existed before the build. No sample data is embedded.
   The source ZIP includes these ready-to-use files without a build step;
-  CI checks that they match a fresh build. GitHub Pages can publish them directly.
+  CI checks that they and root `index.html` match a fresh build. GitHub Pages publishes
+  the checked-in repository directly, including the root gallery and `dist/` assets.
 - The primary README is English, with a Chinese translation in `README.zh-CN.md`.
   All other project files use English. Document the data contract, weight
   semantics, themes, loading restrictions, build steps, and verification commands.

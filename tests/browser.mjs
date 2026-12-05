@@ -62,7 +62,10 @@ const server = createServer(async (request, response) => {
   }
   let directory = path.join(root, 'dist');
   let relative = decodeURIComponent(pathname);
-  for (const folder of ['examples', 'schemas', 'themes', 'dist']) {
+  if (relative.startsWith('/site/')) {
+    directory = path.resolve(root);
+    relative = relative.slice('/site'.length);
+  } else for (const folder of ['examples', 'schemas', 'themes', 'dist']) {
     if (relative.startsWith(`/${folder}/`)) {
       directory = path.join(root, folder === 'examples' && exampleFiles.some(name => relative === `/examples/${name}.js`) ? 'dist/examples' : folder);
       relative = relative.slice(folder.length + 1);
@@ -1174,14 +1177,26 @@ try {
   }
   await page.emulateMedia({ colorScheme: 'light' });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await context.setOffline(false);
-  await page.goto(`${base}/index.html`);
-  await page.getByRole('button', { name: 'Transpose all previews' }).click();
-  await page.locator('#dag h2').click();
-  assert.equal(page.url(), `${base}/index.html`);
-  assert.equal(await page.getByRole('link').count(), 0);
-  await page.locator('#dag .preview [data-node]').first().waitFor();
-  assert.equal(await page.locator('#dag .preview').evaluate(element => element.config.direction), 'right');
+  for (const url of [pathToFileURL(path.join(root, 'index.html')).href, `${base}/site/index.html`, `${base}/index.html`]) {
+    await context.setOffline(url.startsWith('file:'));
+    await page.goto(url);
+    for (const kind of allKinds) {
+      await page.locator(`#${kind} .preview`).locator(kind === 'venn' ? '[data-element]' : '[data-node]').first().waitFor();
+      assert.equal(await page.locator(`#${kind} .preview`).evaluate(element => element.error), null);
+    }
+    await page.getByRole('button', { name: 'Transpose all previews' }).click();
+    await page.getByRole('button', { name: 'Dark mode', exact: true }).click();
+    await page.locator('#dag h2').click();
+    assert.equal(page.url(), url);
+    assert.equal(await page.getByRole('link').count(), 0);
+    for (const kind of allKinds) {
+      assert.deepEqual(await page.locator(`#${kind} .preview`).evaluate(element =>
+        [element.config.direction, element.config.colorScheme]), ['right', 'dark']);
+    }
+    if (process.env.STRUCTVIZ_SCREENSHOT_DIR && url === `${base}/site/index.html`) {
+      await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, 'structviz-root-gallery.png'), fullPage: true });
+    }
+  }
   fixtures.set('/components.html', embeddingPage.replace('./structviz.js','/structviz.js'));
   await page.goto(`${base}/components.html`);
   await page.locator('#first').locator('[data-node="root"]').waitFor();

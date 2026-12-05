@@ -24,7 +24,7 @@
 | 分层 DAG | `dag-layered.html` | `<structviz-dag>` | `dag.js` |
 | Venn | `set-family-venn.html` | `<structviz-venn>` | `set-family.js` |
 
-下载并解压仓库后打开 `dist/index.html`，即可同时预览全部六种可视化，所有查看与切换都在当前页面完成。展示页支持离线使用和窄屏布局，初始化时读取系统主题，之后通过按钮切换深浅色。它与整个 `dist/` 一样纳入 Git，每次构建都会重新生成。
+下载并解压仓库后打开 `./index.html`，即可同时预览全部六种可视化，所有查看与切换都在当前页面完成。展示页支持离线使用和窄屏布局，初始化时读取系统主题，之后通过按钮切换深浅色。根目录入口引用 `dist/` 中的组件和数据；单独使用发布目录时，也可以打开 `dist/index.html`。两个展示页与整个 `dist/` 一样纳入 Git，每次构建都会重新生成。
 
 独立 HTML 按 `<数据类型>-<可视化名字>.html` 命名，前缀只取支持范围最大的结构。例如有向图力导向视图也接受 DAG 和有根树，因此使用 `digraph`；分层 DAG 视图要求无环，因此使用 `dag`。Tree 和 Icicle 都要求有根树，使用 `rooted-tree`。嵌入元素名称见上表。
 
@@ -32,7 +32,7 @@
 
 ## 打开渲染器
 
-在 GitHub 点击 **Code → Download ZIP** 下载仓库并解压。仓库内的 `dist/` 已构建好，无须安装 Node.js、npm 或自行构建。打开 `dist/index.html`，可以查看全部六种视图。点击 **Transpose（转置）** 按钮，可将所有预览在 `down` 和 `right` 之间原地切换，保留已导入的数据、主题及其他设置。标题为普通文字，所有查看与切换都在当前页面完成。每种视图只保留一个预览，宽屏两列、窄屏一列，利用页面可用宽度，不再设置固定的最大页面宽度。展示页支持本地离线打开。**Dark mode（深色模式）** 按钮统一切换页面和全部预览的深浅色；每次打开时只读取一次系统主题，之后即使尚未点击按钮，也不会自动跟随系统变化。刷新后重新读取系统主题。
+在 GitHub 点击 **Code → Download ZIP** 下载仓库并解压。仓库内的 `dist/` 已构建好，无须安装 Node.js、npm 或自行构建。打开 `./index.html`，可以查看全部六种视图。点击 **Transpose（转置）** 按钮，可将所有预览在 `down` 和 `right` 之间原地切换，保留已导入的数据、主题及其他设置。标题为普通文字，所有查看与切换都在当前页面完成。每种视图只保留一个预览，宽屏两列、窄屏一列，利用页面可用宽度，不再设置固定的最大页面宽度。展示页支持本地离线打开。**Dark mode（深色模式）** 按钮统一切换页面和全部预览的深浅色；每次打开时只读取一次系统主题，之后即使尚未点击按钮，也不会自动跟随系统变化。刷新后重新读取系统主题。
 
 直接使用解压后 `dist/` 目录中的各个 Renderer HTML。双击 HTML 即可自动加载按数据结构命名的外部脚本：Tree 和 Icicle 共用 `examples/rooted-tree.js`，DAG 使用 `examples/dag.js`，无须服务器。请保留该相对路径，或将 `dataUrl` 改为自己的数据脚本。默认主题已内嵌，数据仍独立存放。也可以单独复制 HTML 到任意目录，将 `dataUrl` 设为 `null`，然后拖入或粘贴 JSON。
 
@@ -278,7 +278,7 @@ npm ci
 npm run check
 ```
 
-`check` 执行核心测试，发布目录包含一个展示页、六个独立 Renderer、一个组件脚本和独立的数据示例：
+`check` 执行核心测试，生成根目录 `index.html` 和下面的发布目录；发布目录包含另一个展示页、六个独立 Renderer、一个组件脚本和独立的数据示例：
 
 ```text
 dist/
@@ -298,9 +298,9 @@ dist/
     └── set-family.js
 ```
 
-构建将 JavaScript、依赖、CSS、默认主题和许可声明内嵌到运行产物中。编译成功后会替换 `dist/` 并清除旧产物，请将自己的数据和主题文件放在这个生成目录之外。源示例仍为 JSON：共享的 `examples/tree.json` 只生成一份供 Tree 和 Icicle 共用的 `dist/examples/rooted-tree.js`，其他示例生成 `dag.js`、`digraph.js`、`graph.js` 和 `set-family.js`，文件名描述数据结构。数据保存在这些外部脚本中，不打包进 Renderer HTML 或 `structviz.js`。其他示例、主题、Schema 和项目许可证保留在仓库原目录。展示页复用 `structviz.js` 中的组件，加载各个 Renderer 的默认数据。`structviz.js` 提供六个嵌入自定义元素，无须额外样式或运行时文件。生成的 `dist/` 文件纳入 Git，使源码下载后即可使用。修改渲染器源码、Schema、主题或打包示例后，请运行 `npm run build`，将更新后的 `dist/` 文件与源码改动一同提交。CI 会重新构建，并要求 `git status --porcelain -- dist/` 输出为空，检查产物中是否存在改动、缺失或未纳入 Git 的文件。依赖目录仍由 Git 忽略。
+构建将 JavaScript、依赖、CSS、默认主题和许可声明内嵌到运行产物中。编译成功后会替换 `dist/` 并清除旧产物，请将自己的数据和主题文件放在这个生成目录之外。源示例仍为 JSON：共享的 `examples/tree.json` 只生成一份供 Tree 和 Icicle 共用的 `dist/examples/rooted-tree.js`，其他示例生成 `dag.js`、`digraph.js`、`graph.js` 和 `set-family.js`，文件名描述数据结构。数据保存在这些外部脚本中，不打包进 Renderer HTML 或 `structviz.js`。其他示例、主题、Schema 和项目许可证保留在仓库原目录。展示页复用 `structviz.js` 中的组件，加载各个 Renderer 的默认数据。`structviz.js` 提供六个嵌入自定义元素，无须额外样式或运行时文件。生成的 `dist/` 文件纳入 Git，使源码下载后即可使用。修改渲染器源码、Schema、主题或打包示例后，请运行 `npm run build`，将更新后的 `index.html` 和 `dist/` 文件与源码改动一同提交。CI 会重新构建，并要求 `git status --porcelain -- index.html dist/` 输出为空，检查产物中是否存在改动、缺失或未纳入 Git 的文件。依赖目录仍由 Git 忽略。
 
-展示页为每种视图保留一个组件实例。转置只更新各实例的 `config.direction`，不重载页面或数据源。独立渲染器默认向下布局，其可编辑配置也支持向右布局。
+浏览器测试覆盖根目录入口的离线打开和 HTTP 子路径访问。展示页为每种视图保留一个组件实例。转置只更新各实例的 `config.direction`，不重载页面或数据源。独立渲染器默认向下布局，其可编辑配置也支持向右布局。
 
 ```sh
 npm test                          # 数据协议、布局、主题、加载器和大树测试
@@ -336,21 +336,22 @@ src/core/              共享加载、配置、校验、主题与 SVG 模块
 src/renderers/         Tree、Icicle、Graph、DAG 和 Venn 的纯布局函数
 src/embed.js           复用共享渲染器的嵌入组件
 src/shell.html         极简图形页面
-src/index.html         展示页模板，生成 dist/index.html
+src/index.html         展示页模板，生成 index.html 和 dist/index.html
 src/gallery.js         展示页转置和手动主题切换
 schemas/               可移植的 JSON Schema 协议
 themes/                默认主题与示例主题
 examples/              共享逻辑数据
 scripts/build.mjs      独立 HTML 构建脚本
 tests/                 核心测试与浏览器测试
-dist/                  纳入 Git、可直接使用的 HTML 与 GitHub Pages 内容
+index.html             纳入 Git、引用 dist/ 资源的展示页入口
+dist/                  纳入 Git、可直接使用的 HTML 与数据
 ```
 
 新增兼容 Tree 的渲染器时，应复用 Tree Schema、标准化后的树、加载器和主题。布局函数直接放在 `src/renderers/` 下，简短的启动入口由构建脚本生成。新增渲染器时接入绘图逻辑并添加构建目标，不要仅因同一结构采用不同视图而另建数据格式。
 
 ## GitHub Pages
 
-用户下载源码 ZIP 即可取得可直接使用的 `dist/` 文件，无须从 GitHub Release 或 Actions 构建产物下载。**Verify** 工作流会测试改动，并检查仓库内的构建产物与重新构建的结果是否一致。发布时，先在仓库 Pages 设置中将来源选为 **GitHub Actions**，然后手动运行 **Publish GitHub Pages** 工作流。它会构建并验证项目，上传并部署 `dist/`，包括展示页和外部示例数据脚本。访问已发布站点的 `/index.html` 查看全部视图，或直接打开 `/rooted-tree-icicle.html` 等独立 Renderer；如配置了自己的 JSON 来源地址，需要另行托管对应文件。在手动运行该工作流之前不会部署。各个渲染器从已发布站点下载后，也可以独立打开使用。
+用户下载源码 ZIP 即可取得可直接使用的 `index.html` 和 `dist/` 文件，无须从 GitHub Release 或 Actions 构建产物下载。**Verify** 工作流会测试改动，并检查根目录展示页和发布目录与重新构建的结果是否一致。先在仓库 Pages 设置中将来源选为 **GitHub Actions**，**Deploy static content to Pages** 工作流会在推送到 `main` 或手动运行时直接发布仓库中的静态文件，无须安装依赖或重新构建。访问站点根目录的 `./index.html` 查看全部视图，或打开 `./dist/rooted-tree-icicle.html`、`./dist/dag-layered.html` 等独立 Renderer。资源路径均为相对路径，支持托管在仓库子路径下。如配置自己的 JSON 来源地址，需要另行托管对应文件。各个渲染器从已发布站点下载后，也可以独立打开使用。
 
 ## 许可证
 
