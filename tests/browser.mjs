@@ -172,6 +172,41 @@ try {
     return geometry;
   }
 
+  await page.goto(pathToFileURL(path.join(isolated, 'index.html')).href);
+  const initialization = await page.evaluate(data => {
+    const element = document.createElement('structviz-icicle');
+    element.style.cssText = 'width:800px;height:400px';
+    element.data = data;
+    element.config = { colorScheme: 'light' };
+    let drawings = 0, measurements = 0;
+    const createElementNS = document.createElementNS;
+    const measureText = CanvasRenderingContext2D.prototype.measureText;
+    document.createElementNS = function(namespace, tag, ...args) {
+      if (tag === 'svg') drawings++;
+      return createElementNS.call(this, namespace, tag, ...args);
+    };
+    CanvasRenderingContext2D.prototype.measureText = function(...args) {
+      measurements++;
+      return measureText.apply(this, args);
+    };
+    try {
+      document.body.append(element);
+      return { drawings, measurements, nodes: element.shadowRoot.querySelectorAll('[data-node]').length,
+        labels: [...element.shadowRoot.querySelectorAll('[data-node] text')].map(text => text.textContent),
+        error: element.error?.message ?? null };
+    } finally {
+      document.createElementNS = createElementNS;
+      CanvasRenderingContext2D.prototype.measureText = measureText;
+      element.remove();
+    }
+  }, star('performance-root', Array.from({ length: 4999 }, (_, index) => ({ id: `performance-${index}` }))));
+  assert.equal(initialization.error, null);
+  assert.equal(initialization.nodes, 5000);
+  assert.deepEqual(initialization.labels, ['performance-root']);
+  assert.equal(initialization.drawings, 1, `Initialization must draw once: ${JSON.stringify(initialization)}`);
+  assert.ok(initialization.measurements <= 2, `Hidden leaf labels must not be measured: ${JSON.stringify(initialization)}`);
+  console.log(`Dense Icicle initialization: ${initialization.drawings} SVG draw, ${initialization.measurements} font measurements, ${initialization.nodes} nodes.`);
+
   const minimal = JSON.parse(await readFile(path.join(root, 'examples/minimal-tree.json'), 'utf8'));
   const unequalDepths = {
     vertices: ['root', 'shallow.txt', 'branch', 'deep.txt'].map(id => ({ id })),

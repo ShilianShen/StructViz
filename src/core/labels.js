@@ -33,6 +33,7 @@ export function fitLabel(text, width, measure) {
 export function circleLabelWidths(positions, {
   maxWidth, fontSize, measure, labels = positions, radius = 10, offset = 29, gap = 8,
 }) {
+  if (!labels.length) return new Map();
   const ordered = [...positions].sort((a, b) => a.x - b.x);
   const indices = new Map(ordered.map((position, index) => [position, index]));
   const desired = new Map(labels.map(position => [position, Math.min(maxWidth, measure(position.node.label))]));

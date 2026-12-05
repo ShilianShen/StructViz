@@ -155,6 +155,10 @@ that cannot be placed clear of node shapes and existing labels.
   Remove fixed 88/110/120 px label caps and fixed edge-label character limits.
   Include the ellipsis in the measured width and truncate at grapheme boundaries.
   Edge label placement uses measured text and existing occupied bounds.
+- Apply initial data, theme, and configuration before drawing the first SVG.
+  Reject Icicle labels that cannot fit simple cell bounds before measuring font
+  metrics, while retaining every node and its native tooltip. Skip label-space
+  sorting entirely when circle labels are disabled.
 - Use native scrolling for large trees. Omit crowded labels while retaining full
   labels, IDs, leaf counts, and weights in native hover information. Icicle uses
   the available width for downward layouts or height for rightward layouts, with

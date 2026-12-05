@@ -288,6 +288,8 @@ PLAYWRIGHT_CHANNEL=chrome npm run test:browser
 
 嵌入测试覆盖 iframe 尺寸、本地离线组件、注册前赋值、多实例独立性、父页面样式与输入隔离、属性实时更新、隐藏元素、移除后重挂载，以及请求取消。
 
+密集 Icicle 初始化检查会连接预先赋值 5,000 个节点的组件，统计同步初始化工作：只完整绘制一次 SVG，不为隐藏的叶子标签测量字体，同时保留全部节点和根标签。
+
 开发依赖保持精简：[Ajv](https://ajv.js.org/) 校验共享 Schema，[esbuild](https://esbuild.github.io/) 打包各个渲染器，[Playwright](https://playwright.dev/) 驱动浏览器验证。核心测试使用 Node 内置测试运行器。最终用户不需要安装依赖，项目也不使用前端框架。
 
 ```text

@@ -490,6 +490,9 @@ measured fitting with multiple fonts, Unicode text, and non-overlapping adjacent
 node labels in both layout directions. Icicle checks cover aligned leaf boundaries,
 vertical leaf text, transposition, and matching geometry, font settings, and colors
 between the live renderer and README exports.
+The dense Icicle initialization check connects a component with 5,000 preassigned
+nodes and counts its synchronous work: one SVG draw and no font measurements for
+hidden leaf labels, while preserving all nodes and the root label.
 Data script checks cover automatic offline startup, missing files, invalid and
 non-JSON payloads, syntax/runtime errors, parallel instances, restored parent
 globals, and superseded imports.

@@ -31,6 +31,7 @@ export function createRenderer(kind, {
   let graphPositions = null;
   let themeOverrides = {};
   let theme = mergeTheme({}, colorScheme());
+  let initializing = true;
   let destroyed = false;
   const errors = new Map();
   const versions = { data: 0, theme: 0 };
@@ -45,7 +46,7 @@ export function createRenderer(kind, {
   }
 
   function render() {
-    if (destroyed) return;
+    if (destroyed || initializing) return;
     if (!structure || (graphKind && !structure.nodes.length)) { viewer.replaceChildren(); return; }
     if (!viewer.clientWidth || !viewer.clientHeight) return;
     const scrollLeft = viewer.scrollLeft;
@@ -80,12 +81,17 @@ export function createRenderer(kind, {
         const gapX = Math.min(theme.gap, box.width / 4);
         const gapY = Math.min(theme.gap, box.height / 4);
         const vertical = !right && !box.node.children.length;
-        const labelHeight = Math.max(theme.fontSize, measure.height(box.node.label)) + 2;
+        const thickness = vertical ? box.width - gapX : box.height - gapY;
+        const length = vertical ? box.height - gapY : box.width - gapX;
+        // Dense leaf columns often cannot show text. Reject them before asking
+        // the browser to measure thousands of labels that will stay hidden.
+        const labels = length > 20 && thickness >= theme.fontSize + 2 &&
+          thickness >= measure.height(box.node.label) + 2;
         addNode(layer, box.node, {
           x: box.x + gapX / 2, y: box.y + gapY / 2,
           width: Math.max(0.1, box.width - gapX), height: Math.max(0.1, box.height - gapY),
           rx: theme.borderRadius,
-        }, theme, { vertical, labels: (vertical ? box.width - gapX : box.height - gapY) >= labelHeight, measure });
+        }, theme, { vertical, labels, measure });
       }
     } else {
       const boxes = layoutTree(root, { leafGap, padding: 0 });
@@ -243,6 +249,8 @@ export function createRenderer(kind, {
   if (data !== null) applyValue('data', data);
   applyValue('theme', initialTheme);
   setConfig(initialConfig);
+  initializing = false;
+  render();
 
   return {
     get data() { return structure?.data ?? null; },
