@@ -749,6 +749,7 @@ try {
     const themeToggle = page.getByRole('button', { name: 'Dark mode', exact: true });
     const oppositeScheme = scheme === 'light' ? 'dark' : 'light';
     assert.equal(await page.locator('button').count(), 2);
+    assert.equal(await page.getByRole('link').count(), 0, 'The gallery must not navigate to other pages');
     assert.equal(await transpose.getAttribute('aria-pressed'), 'false');
     async function assertGalleryScheme(expected) {
       assert.equal(await themeToggle.getAttribute('aria-pressed'), String(expected === 'dark'));
@@ -773,7 +774,7 @@ try {
       for (const kind of kinds) {
         const preview = page.locator(`#${kind} .preview`);
         await preview.scrollIntoViewIfNeeded();
-        assert.equal(await page.locator(`#${kind} a`).getAttribute('href'), rendererFiles[kind]);
+        assert.equal(await page.locator(`#${kind} h2`).count(), 1, 'Renderer headings must remain visible');
         assert.equal(await preview.evaluate(element => element.config.direction), direction);
         await preview.locator('[data-node]').first().waitFor();
         assert.equal(await preview.locator('[data-node]').count(), graphSamples[kind]?.vertices.length ?? sample.vertices.length);
@@ -786,6 +787,8 @@ try {
       return geometry;
     }
     const down = await galleryGeometry('down');
+    await page.locator('#icicle h2').click();
+    assert.equal(page.url(), pathToFileURL(path.join(isolated, 'index.html')).href, 'Clicking a heading must stay on the gallery');
     const loadedRequests = [...galleryRequests];
     await page.evaluate(() => {
       window.galleryState = [...document.querySelectorAll('.gallery .preview')].map(preview => ({ preview, data: preview.data }));
@@ -870,10 +873,11 @@ try {
   await context.setOffline(false);
   await page.goto(`${base}/index.html`);
   await page.getByRole('button', { name: 'Transpose all previews' }).click();
-  await page.locator('#dag a').click();
-  assert.equal(page.url(), `${base}/${rendererFiles.dag}`);
-  await page.locator('[data-node]').first().waitFor();
-  assert.equal(await page.locator('#structviz-config').evaluate(element => JSON.parse(element.textContent).direction), 'down');
+  await page.locator('#dag h2').click();
+  assert.equal(page.url(), `${base}/index.html`);
+  assert.equal(await page.getByRole('link').count(), 0);
+  await page.locator('#dag .preview [data-node]').first().waitFor();
+  assert.equal(await page.locator('#dag .preview').evaluate(element => element.config.direction), 'right');
   fixtures.set('/components.html', embeddingPage.replace('./structviz.js','/structviz.js'));
   await page.goto(`${base}/components.html`);
   await page.locator('#first').locator('[data-node="root"]').waitFor();

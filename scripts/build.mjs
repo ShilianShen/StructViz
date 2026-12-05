@@ -44,9 +44,9 @@ const embedded = await build({
   loader: { '.css': 'text' }, legalComments: 'inline', charset: 'ascii',
 });
 outputs.set('structviz.js', `${embedded.outputFiles[0].text}\n/*\n${notices.replace(/\*\//g, '* /')}\n*/\n`);
-const previews = Object.entries(renderers).map(([name, { title, example, file }]) => `
+const previews = Object.entries(renderers).map(([name, { title, example }]) => `
       <article id="${name}">
-        <h2><a href="${file}">${title}</a></h2>
+        <h2>${title}</h2>
         <structviz-${name} class="preview" data-source="examples/${example}.js" aria-label="${title}"></structviz-${name}>
       </article>`).join('\n');
 const gallery = await build({

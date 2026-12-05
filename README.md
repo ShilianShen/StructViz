@@ -37,8 +37,8 @@ Both use the same rendering, validation, themes, and layout code.
 
 Open `dist/index.html` after building to preview all five visualizations. Use the
 **Transpose** button to switch all previews between `down` and `right` in place,
-preserving imported data, themes, and other settings. Click a preview heading to
-open its standalone renderer, which uses its own saved configuration.
+preserving imported data, themes, and other settings. All viewing and controls
+stay on the gallery page; renderer headings are plain text.
 Each renderer has one preview, arranged in two columns on wide screens and one
 column on narrow screens. The gallery works offline. Its **Dark mode** button
 switches the page and all previews together. Each load reads the system theme
@@ -464,7 +464,8 @@ Set `STRUCTVIZ_SCREENSHOT_DIR` to an existing directory to save screenshots.
 Gallery checks cover one preview per renderer, mouse and keyboard transposition
 in both directions offline, restored geometry, unchanged component/data identity,
 no source reloads, preserved pasted data and imported themes, responsive columns,
-and links to standalone renderers. Theme checks cover initial system selection,
+and plain-text headings that keep users on the gallery page. Theme checks cover
+initial system selection,
 ignored system changes before and after manual toggles, mouse and keyboard
 switching, retained data/themes/direction, and fresh system selection on reload.
 Embedding checks cover iframe sizing, offline components, values assigned before

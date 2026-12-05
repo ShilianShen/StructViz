@@ -155,7 +155,7 @@ that cannot be placed clear of node shapes and existing labels.
 
 Renderer pages show only the SVG visualization and necessary errors. Do not include
 headers, toolbars, sidebars, forms, node selection, branch focus, zoom controls,
-or export buttons. A separate index page previews all renderers and links to them.
+or export buttons. A separate index page displays all renderers with in-place controls.
 Interactive application interfaces are deferred until requested.
 
 Support data through JSON file drop, direct JSON text paste, and source URLs
@@ -174,10 +174,10 @@ while preserving the rest of each configuration. Keep component identity, loaded
 data, imported themes, and pending source requests across transposition; do not
 navigate, reload sources, or generate direction-specific HTML files. A second
 click restores `down`; the button exposes its toggle state and the current
-direction is visible. Heading links open the canonical standalone renderers with
-their own saved configurations.
+direction is visible. Keep renderer headings as plain text; viewing and controls
+stay on the gallery page without navigation links.
 Use two preview columns on wide screens and one on narrow screens. Derive preview
-links and components from the build targets to keep the gallery complete. Support
+headings and components from the build targets to keep the gallery complete. Support
 offline use. The gallery reads the system color scheme once during initialization
 and uses explicit `light` or `dark` preview configurations. A Dark mode toggle
 changes the page and all previews in place; subsequent system changes are ignored
