@@ -36,11 +36,34 @@
       font-size: 16px;
       font-weight: 600;
     }
-    iframe {
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      font-size: 14px;
+    }
+    button {
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--background);
+      color: var(--foreground);
+      font: inherit;
+      cursor: pointer;
+    }
+    button[aria-pressed="true"] {
+      background: var(--foreground);
+      color: var(--background);
+    }
+    button:focus-visible {
+      outline: 2px solid var(--foreground);
+      outline-offset: 3px;
+    }
+    .preview {
       display: block;
       width: 100%;
       height: 360px;
-      border: 0;
     }
     a {
       color: inherit;
@@ -56,9 +79,31 @@
   <main>
     <h1>StructViz</h1>
     <p>One structure. Many perspectives.</p>
+    <div class="controls">
+      <button id="transpose" type="button" aria-pressed="false" aria-label="Transpose all previews">Transpose</button>
+      <span id="direction" aria-live="polite">Direction: Down</span>
+    </div>
     <section class="gallery" aria-label="Visualization gallery">
       <!--__RENDERERS__-->
     </section>
   </main>
+  <script src="./structviz.js"></script>
+  <script>
+    const previews = document.querySelectorAll('.gallery .preview');
+    for (const preview of previews) {
+      preview.config = { dataUrl: preview.dataset.source };
+    }
+    const transpose = document.getElementById('transpose');
+    transpose.addEventListener('click', () => {
+      const right = transpose.getAttribute('aria-pressed') !== 'true';
+      const direction = right ? 'right' : 'down';
+      const label = right ? 'Right' : 'Down';
+      for (const preview of previews) {
+        preview.config = { ...preview.config, direction };
+      }
+      transpose.setAttribute('aria-pressed', String(right));
+      document.getElementById('direction').textContent = `Direction: ${label}`;
+    });
+  </script>
 </body>
 </html>

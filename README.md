@@ -35,8 +35,12 @@ Both use the same rendering, validation, themes, and layout code.
 
 ## Open a renderer
 
-Open `dist/index.html` after building to preview all five visualizations together.
-Click a preview heading to open its standalone renderer. The gallery works offline,
+Open `dist/index.html` after building to preview all five visualizations. Use the
+**Transpose** button to switch all previews between `down` and `right` in place,
+preserving imported data, themes, and other settings. Click a preview heading to
+open its standalone renderer, which uses its own saved configuration.
+Each renderer has one preview, arranged in two columns on wide screens and one
+column on narrow screens. The gallery works offline,
 adapts to narrow screens, and follows the system light or dark theme. Like the rest
 of `dist/`, this generated page is ignored by Git and recreated on each build.
 
@@ -421,7 +425,10 @@ generate `dag.js`, `digraph.js`, and `graph.js`; names describe data structures,
 not visualizations. Data lives in those external scripts and is not bundled
 into renderer HTML or `structviz.js`. Other
 examples, themes, schemas, and the project license remain in their source locations.
-The gallery embeds each standalone renderer in an iframe with its default data.
+The gallery reuses the custom elements from `structviz.js`, with one instance per
+renderer. Transpose updates each instance's `config.direction` without reloading
+the page or data sources. Standalone renderers default to `down`; their editable
+configuration also supports `right`.
 `structviz.js` supplies all five embedded custom elements with no extra assets.
 Generated files and dependencies are ignored by Git.
 
@@ -448,6 +455,10 @@ Configuration tests edit actual standalone HTML files and verify that address-ba
 parameters are ignored.
 They start a temporary loopback server only for HTTP tests.
 Set `STRUCTVIZ_SCREENSHOT_DIR` to an existing directory to save screenshots.
+Gallery checks cover one preview per renderer, mouse and keyboard transposition
+in both directions offline, restored geometry, unchanged component/data identity,
+no source reloads, preserved pasted data and imported themes, responsive columns,
+and links to standalone renderers.
 Embedding checks cover iframe sizing, offline components, values assigned before
 registration, independent instances, parent style/input isolation, live property
 updates, hidden elements, removal/reinsertion, and cancelled requests.

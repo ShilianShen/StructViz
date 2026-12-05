@@ -166,10 +166,19 @@ from filenames. File pickers and import dialogs are deferred along with the rest
 of the application controls. Export support is deferred; no unused export module
 is kept. Pure layouts live in the flat `src/renderers/` directory, and the build
 generates the small boot entries. The gallery template in `src/index.html` generates
-`dist/index.html`, embedding every standalone renderer with its default data in an
-iframe. Derive preview links and frames from the build targets to keep the gallery
-complete. Preview headings link to the full standalone files. Support offline use,
-responsive columns, and system light/dark themes without additional controls.
+`dist/index.html`, reusing one existing Web Component per renderer from
+`structviz.js`. Initialize each component with its external example data URL. A
+single Transpose button updates only `config.direction` on the existing instances
+while preserving the rest of each configuration. Keep component identity, loaded
+data, imported themes, and pending source requests across transposition; do not
+navigate, reload sources, or generate direction-specific HTML files. A second
+click restores `down`; the button exposes its toggle state and the current
+direction is visible. Heading links open the canonical standalone renderers with
+their own saved configurations.
+Use two preview columns on wide screens and one on narrow screens. Derive preview
+links and components from the build targets to keep the gallery complete. Support
+offline use and system light/dark themes. Standalone renderer pages retain their
+minimal interface.
 The generated gallery is ignored by Git under the existing `dist/` rule and
 recreated on each build; its source template remains tracked.
 
@@ -236,10 +245,12 @@ handling and remain embeddable through iframes.
 Keep `examples/embedded.html` in the source repository as a working integration
 example referencing `../dist/structviz.js`. The distribution contains `index.html`,
 `rooted-tree-icicle.html`, `rooted-tree-tree.html`, `digraph-force-directed.html`, `graph-force-directed.html`,
-`dag-layered.html`, `structviz.js`, and an `examples/` directory containing `rooted-tree.js`,
+`dag-layered.html`, `structviz.js`, and an
+`examples/` directory containing `rooted-tree.js`,
 `dag.js`, `digraph.js`, and `graph.js`. Name examples by data structure, not renderer.
 Name standalone HTML files `<data-type>-<visualization>.html`, using only the
-broadest structure the renderer actually accepts. The force-directed digraph
+broadest structure the renderer actually accepts. Direction defaults to `down`
+and can be changed to `right` in the editable config block. The force-directed digraph
 view accepts DAGs and rooted trees as well as general digraphs, so its prefix is
 `digraph`. The layered view rejects directed cycles, so its prefix is `dag`.
 Tree and Icicle require rooted trees and use `rooted-tree`. Keep internal renderer
@@ -249,7 +260,8 @@ and Icicle. Keep the three distinct graph examples without changing their conten
 examples into the generated distribution as redundant companion files.
 Compile all artifacts and read example data before
 replacing the output directory, remove stale output, and embed project/dependency
-license notices in all six runtime files. Other examples, schemas, themes, and
+license notices in all generated HTML files and the component script. Other
+examples, schemas, themes, and
 standalone license files are not copied into `dist/`. GitHub Pages hosts these artifacts
 directly, with the gallery as the root index page.
 
@@ -270,7 +282,8 @@ directly, with the gallery as the root index page.
   effect on reload, and address-bar parameters do not affect rendering.
 - All views share object-edge data; Tree specializes it, and each view interprets direction and validates endpoints,
   render arrows only in directed views, keep edge properties attached during reordering, and reject cycles in the DAG view.
-- Builds leave six runtime files and four structure-named JS data examples in dist/,
+- Builds leave a gallery, five standalone HTML files, one component script, and
+  four structure-named JS data examples in dist/,
   including when stale output existed before the build. No sample data is embedded.
   GitHub Pages can publish those files directly.
 - The primary README is English, with a Chinese translation in `README.zh-CN.md`.

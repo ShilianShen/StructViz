@@ -44,10 +44,10 @@ const embedded = await build({
   loader: { '.css': 'text' }, legalComments: 'inline', charset: 'ascii',
 });
 outputs.set('structviz.js', `${embedded.outputFiles[0].text}\n/*\n${notices.replace(/\*\//g, '* /')}\n*/\n`);
-const previews = Object.entries(renderers).map(([name, { title, file }]) => `
+const previews = Object.entries(renderers).map(([name, { title, example, file }]) => `
       <article id="${name}">
         <h2><a href="${file}">${title}</a></h2>
-        <iframe src="${file}" title="${title}"></iframe>
+        <structviz-${name} class="preview" data-source="examples/${example}.js" aria-label="${title}"></structviz-${name}>
       </article>`).join('\n');
 outputs.set('index.html', (await readFile('src/index.html', 'utf8'))
   .replace('/*__STYLES__*/', () => styles).replace('<!--__RENDERERS__-->', () => previews) + licenseComment);
