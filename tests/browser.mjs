@@ -1130,11 +1130,30 @@ try {
     await page.locator('#visualization').selectOption('tree');
     await page.locator('structviz-tree [data-node]').first().waitFor();
     assert.equal(await page.locator('.preview').count(), 1, 'Changing visualization must replace the previous component');
+    const layout = await page.evaluate(() => {
+      const sidebar = document.querySelector('.sidebar').getBoundingClientRect();
+      const gallery = document.querySelector('.gallery').getBoundingClientRect();
+      return {
+        sidebar: { x: sidebar.x, y: sidebar.y, width: sidebar.width, bottom: sidebar.bottom },
+        gallery: { x: gallery.x, y: gallery.y, right: gallery.right, height: gallery.height },
+        controlsInsideSidebar: [...document.querySelectorAll('button, select')].every(control =>
+          document.querySelector('.sidebar').contains(control)),
+      };
+    });
+    assert.equal(layout.controlsInsideSidebar, true, 'All selection and action controls must be grouped in the sidebar');
     if (scheme === 'light') {
+      assert.equal(layout.sidebar.width, 300);
+      assert.ok(layout.gallery.right < layout.sidebar.x, 'Desktop rendering must be to the left of the controls');
+      assert.ok(Math.abs(layout.gallery.y - layout.sidebar.y) < 1);
+      assert.ok(layout.gallery.height >= 850, 'The desktop rendering pane must use the viewport height');
       const originalWidth = await page.locator('.preview').evaluate(element => element.clientWidth);
       await page.setViewportSize({ width: 2400, height: 900 });
       assert.ok(await page.locator('.preview').evaluate(element => element.clientWidth) > originalWidth + 400);
       await page.setViewportSize({ width: 1440, height: 900 });
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    } else {
+      assert.ok(layout.gallery.y >= layout.sidebar.bottom, 'Narrow screens must place controls above the rendering pane');
+      assert.ok(layout.gallery.height >= 540, 'Mobile rendering must retain at least 60dvh');
     }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     assert.equal(await page.getByRole('link').count(), 0);

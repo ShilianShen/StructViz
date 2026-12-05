@@ -60,7 +60,10 @@ Use **Transpose** to switch the selected view between `down` and `right`, preser
 its imported data, themes, and other settings. **Dark mode** switches the page and
 selected visualization together. Direction and color mode carry over to new
 selections. Viewing and controls stay on the same page with plain-text headings.
-The single preview uses the available width on wide and narrow screens and works
+On desktop, the visualization fills the left pane and the data/view selectors,
+Transpose, and Dark mode are grouped in a 300 px sidebar on the right. The preview
+uses the available viewport height and scrolls internally for large diagrams.
+At widths of 800 px or less, controls stack above the preview. Both layouts work
 offline. Each load reads the system theme once; later system changes are ignored.
 Reloading resets the selections and reads the system theme again. The root gallery
 is tracked and recreated on each build, along with `dist/`.
@@ -563,7 +566,8 @@ subpath: no initial example requests, allowed options for every data type, all
 supported type/view combinations, one mounted visualization, resetting selections,
 and replacing the current view. They also verify mouse and keyboard transposition,
 restored geometry, component/data identity, no source reloads during control changes,
-preserved imported data and themes, wide and narrow layouts, fixed theme selection,
+preserved imported data and themes, left-preview/right-controls desktop layout,
+stacked mobile layout, fixed theme selection,
 and fresh system selection on reload.
 Embedding checks cover iframe sizing, offline components, values assigned before
 registration, independent instances, parent style/input isolation, live property

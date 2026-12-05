@@ -8,8 +8,23 @@
   <style>:root{--background: #ffffff;--foreground: #000000;--border: #e5e5e5;--fontFamily: system-ui;--error-background: #f2f2f2;--error-foreground: #000000;color-scheme:light}@media(prefers-color-scheme:dark){:root{--background: #000000;--foreground: #ffffff;--border: #303030;--error-background: #1a1a1a;--error-foreground: #ffffff;color-scheme:dark}}*{box-sizing:border-box}body{margin:0;background:var(--background);color:var(--foreground);font:14px/1.5 var(--fontFamily)}[hidden]{display:none!important}#viewport{display:flex;flex-direction:column;width:100%;height:100dvh;overflow:auto}#viewport>svg{display:block;flex:none;margin:auto}#error{position:fixed;top:12px;left:12px;right:12px;margin:0;padding:12px 16px;border:1px solid var(--border);background:var(--error-background);color:var(--error-foreground);white-space:pre-wrap;overflow-wrap:anywhere;max-height:40dvh;overflow:auto}
 
     main {
-      margin: 0 auto;
-      padding: 32px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      grid-template-rows: minmax(0, 1fr);
+      gap: 24px;
+      height: 100dvh;
+      padding: 24px;
+    }
+    .sidebar {
+      grid-column: 2;
+      grid-row: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      min-width: 0;
+      overflow-y: auto;
+      padding-left: 24px;
+      border-left: 1px solid var(--border);
     }
     h1 {
       margin: 0;
@@ -17,40 +32,48 @@
       font-weight: 600;
     }
     p {
-      margin: 8px 0 24px;
+      margin: 8px 0 0;
     }
     .gallery {
+      grid-column: 1;
+      grid-row: 1;
       min-width: 0;
-    }
-    article {
-      min-width: 0;
+      min-height: 0;
       overflow: hidden;
       border: 1px solid var(--border);
       border-radius: 8px;
     }
+    article {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-width: 0;
+      overflow: hidden;
+    }
     h2 {
+      flex: none;
       margin: 0;
       padding: 16px 20px;
       font-size: 16px;
       font-weight: 600;
     }
     .controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
+      display: grid;
       gap: 12px;
-      margin-bottom: 24px;
       font-size: 14px;
     }
     .selection {
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
       gap: 16px;
-      margin-bottom: 24px;
     }
     label {
       display: grid;
       gap: 6px;
+    }
+    select {
+      width: 100%;
+      min-width: 0;
     }
     button, select {
       padding: 6px 12px;
@@ -75,42 +98,60 @@
     }
     .preview {
       display: block;
+      flex: 1;
       width: 100%;
-      height: 360px;
+      height: 100%;
+      min-height: 0;
     }
     @media (max-width: 800px) {
-      main { padding: 20px 12px; }
-      .selection > label { width: 100%; }
+      main {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(60dvh, 1fr);
+        height: auto;
+        min-height: 100dvh;
+        padding: 20px 12px;
+      }
+      .sidebar {
+        grid-column: 1;
+        padding: 0;
+        border-left: 0;
+        overflow: visible;
+      }
+      .gallery { grid-row: 2; }
     }
   </style>
 </head>
 <body>
   <main>
-    <h1>StructViz</h1>
-    <p>One structure. Many perspectives.</p>
-    <div class="selection">
-      <label for="data-type">1. Data type
-        <select id="data-type">
-          <option value="">Choose a data type</option>
-          <option value="rooted-tree">Rooted tree</option>
-          <option value="dag">Directed acyclic graph (DAG)</option>
-          <option value="digraph">Directed graph</option>
-          <option value="graph">Undirected graph</option>
-          <option value="set-family">Set family</option>
-        </select>
-      </label>
-      <label for="visualization">2. Visualization
-        <select id="visualization" disabled>
-          <option value="">Choose a data type first</option>
-        </select>
-      </label>
-    </div>
-    <div class="controls">
-      <button id="transpose" type="button" aria-pressed="false" aria-label="Transpose visualization" disabled>Transpose</button>
-      <span id="direction" aria-live="polite">Direction: Down</span>
-      <button id="dark-mode" type="button" aria-pressed="false">Dark mode</button>
-    </div>
-    <p id="selection-status" role="status">Choose a data type, then a visualization.</p>
+    <aside class="sidebar" aria-label="Visualization controls">
+      <header>
+        <h1>StructViz</h1>
+        <p>One structure. Many perspectives.</p>
+      </header>
+      <div class="selection">
+        <label for="data-type">1. Data type
+          <select id="data-type">
+            <option value="">Choose a data type</option>
+            <option value="rooted-tree">Rooted tree</option>
+            <option value="dag">Directed acyclic graph (DAG)</option>
+            <option value="digraph">Directed graph</option>
+            <option value="graph">Undirected graph</option>
+            <option value="set-family">Set family</option>
+          </select>
+        </label>
+        <label for="visualization">2. Visualization
+          <select id="visualization" disabled>
+            <option value="">Choose a data type first</option>
+          </select>
+        </label>
+      </div>
+      <div class="controls">
+        <button id="transpose" type="button" aria-pressed="false" aria-label="Transpose visualization" disabled>Transpose</button>
+        <span id="direction" aria-live="polite">Direction: Down</span>
+        <button id="dark-mode" type="button" aria-pressed="false">Dark mode</button>
+      </div>
+      <p id="selection-status" role="status">Choose a data type, then a visualization.</p>
+    </aside>
     <section class="gallery" aria-label="Selected visualization"></section>
   </main>
   <script src="./dist/structviz.js"></script>

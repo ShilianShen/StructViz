@@ -276,8 +276,12 @@ reads the system color scheme once per load; Dark mode changes page and preview
 colors in place and ignores later system changes. Preserve imported data, theme
 overrides, and other settings during these control changes. Carry direction and
 color mode into newly selected visualizations. Reloading clears selections and
-reads the system theme again. Use one preview across the available page width,
-with controls wrapping on narrow screens and headings remaining plain text.
+reads the system theme again. On desktop, use a flexible left rendering pane and
+a 300 px right sidebar containing the branding, selectors, buttons, direction,
+and selection status. Fill the available viewport height with the preview and
+keep diagram overflow inside the component. At widths of 800 px or less, stack
+the controls above a preview at least 60dvh tall to keep both usable without
+horizontal page scrolling. Keep headings as plain text.
 Bundle `src/gallery.js` into the gallery HTML and reuse the existing theme JSON
 files. Standalone renderer pages retain their minimal interface and default
 system-following behavior.
