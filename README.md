@@ -40,7 +40,8 @@ Open `dist/index.html` after building to preview all five visualizations. Use th
 preserving imported data, themes, and other settings. All viewing and controls
 stay on the gallery page; renderer headings are plain text.
 Each renderer has one preview, arranged in two columns on wide screens and one
-column on narrow screens. The gallery works offline. Its **Dark mode** button
+column on narrow screens. The gallery uses the available page width without a
+fixed maximum width. The gallery works offline. Its **Dark mode** button
 switches the page and all previews together. Each load reads the system theme
 once; later system changes do not affect the gallery, even before the first click.
 Reloading starts from the system theme again. Like the rest
@@ -381,7 +382,7 @@ regenerates `dist/` and replaces edits made directly to generated HTML files.
 - Validation, aggregation, and layouts use iterative traversals. SVG elements are
   created per visible node. Narrow Icicle cells and dense tree levels omit labels;
   native hover information remains available. Very large SVGs can still be slow;
-  Canvas/WebGL and virtualization are outside phase one.
+  Canvas/WebGL rendering and virtualization are outside phase one.
 - The window is the canvas, with 24 px margins (12 px at widths of 600 px or less).
   Diagrams center on each axis when they fit; an overflowing axis starts at its
   leading margin and scrolls, without scaling down the text.
@@ -390,7 +391,13 @@ regenerates `dist/` and replaces edits made directly to generated HTML files.
   of stretching to fill the window.
   Resizing repositions the drawing while preserving child order. Labels are
   included when measuring the space needed by a diagram.
-- Modern browsers with ES2022, SVG, and ResizeObserver are required. Chromium is
+- Labels use browser font measurements rather than estimated character counts.
+  Icicle text fits within its own rectangle; Tree, Graph, and DAG labels use the
+  viewport width and space around neighboring nodes and labels. Long labels are
+  shortened only when necessary, including space for the ellipsis, without
+  splitting combined characters or joined emoji. Edge labels use measured space
+  around existing labels and nodes as well.
+- Modern browsers with ES2022, SVG, ResizeObserver, and Intl.Segmenter are required. Chromium is
   covered by automated integration tests; other browsers need further
   compatibility verification.
 
@@ -463,7 +470,8 @@ They start a temporary loopback server only for HTTP tests.
 Set `STRUCTVIZ_SCREENSHOT_DIR` to an existing directory to save screenshots.
 Gallery checks cover one preview per renderer, mouse and keyboard transposition
 in both directions offline, restored geometry, unchanged component/data identity,
-no source reloads, preserved pasted data and imported themes, responsive columns,
+no source reloads, preserved pasted data and imported themes, responsive columns
+and expansion on screens wider than 1440 px,
 and plain-text headings that keep users on the gallery page. Theme checks cover
 initial system selection,
 ignored system changes before and after manual toggles, mouse and keyboard
@@ -473,6 +481,9 @@ registration, independent instances, parent style/input isolation, live property
 updates, hidden elements, removal/reinsertion, and cancelled requests.
 Compatibility checks load the same Tree JS in all five views, verify edge properties remain attached when reordered, and reject legacy declarations. Graph checks cover arrowheads, reverse routes, self-loops, DAG cycle failures,
 empty graphs, external examples, graph themes, mobile layouts, and deep DAGs.
+Label regressions cover complete labels that previously shortened unnecessarily,
+measured fitting with multiple fonts, Unicode text, and non-overlapping adjacent
+node labels in both layout directions.
 Data script checks cover automatic offline startup, missing files, invalid and
 non-JSON payloads, syntax/runtime errors, parallel instances, restored parent
 globals, and superseded imports.

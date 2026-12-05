@@ -5,6 +5,7 @@ import { prepareTree } from './tree.js';
 import { prepareGraph } from './graph.js';
 import { mergeTheme, applyTheme } from './theme.js';
 import { svgElement, addNode, addGraph } from './svg.js';
+import { createTextMeasurer, circleLabelWidths } from './labels.js';
 import { orientPoint, orientRectangle, treeLinkPath } from './direction.js';
 import { layoutIcicle } from '../renderers/icicle.js';
 import { layoutTree } from '../renderers/tree.js';
@@ -53,6 +54,8 @@ export function createRenderer(kind, {
     const right = config.direction === 'right';
     const padding = viewer.clientWidth <= 600 ? 12 : 24;
     const availableBreadth = Math.max(1, (right ? viewer.clientHeight : viewer.clientWidth) - padding * 2);
+    const labelWidth = Math.max(0, viewer.clientWidth - padding * 2);
+    const measure = createTextMeasurer(theme);
     const leafSpan = Math.max(0, (root?.leaves ?? 1) - 1);
     const leafGap = Math.min(144, 59800 / Math.max(1, leafSpan));
     const svg = svgElement('svg', {
@@ -68,7 +71,7 @@ export function createRenderer(kind, {
     if (graphKind) {
       graphPositions ??= kind === 'dag' ? layoutDAG(structure) : layoutGraph(structure);
       addGraph(layer, structure, graphPositions.map(position => config.direction === 'right' ? orientPoint(position, 'right') : position), theme,
-        { layered: kind === 'dag', direction: config.direction });
+        { layered: kind === 'dag', direction: config.direction, labelWidth, measure });
     } else if (kind === 'icicle') {
       for (const logical of layoutIcicle(root, { width: availableBreadth, sizing: config.sizing })) {
         const box = orientRectangle(logical, config.direction);
@@ -79,7 +82,7 @@ export function createRenderer(kind, {
           x: box.x + gapX / 2, y: box.y + gapY / 2,
           width: Math.max(0.1, box.width - gapX), height: Math.max(0.1, box.height - gapY),
           rx: theme.borderRadius,
-        }, theme, { labels: box.width > theme.fontSize * 3 && box.height - gapY >= theme.fontSize * 1.4 });
+        }, theme, { labels: box.height - gapY >= theme.fontSize * 1.4, measure });
       }
     } else {
       const boxes = layoutTree(root, { leafGap, padding: 0 });
@@ -92,10 +95,12 @@ export function createRenderer(kind, {
           fill: 'none', stroke: theme.tree.linkColor, 'stroke-width': theme.tree.linkWidth,
         }));
       }
-      for (const logical of boxes) {
-        const box = orientPoint(logical, config.direction);
+      const oriented = boxes.map(box => orientPoint(box, config.direction));
+      const widths = circleLabelWidths(oriented, { maxWidth: labelWidth, fontSize: theme.fontSize, measure,
+        radius: 8, offset: 31, labels: oriented.filter(box => leafGap >= 64 || box.node === root) });
+      for (const box of oriented) {
         addNode(layer, box.node, { cx: box.x, cy: box.y, r: 8 }, theme,
-          { shape: 'circle', labels: leafGap >= 64 || box.node === root, labelWidth: Math.max(24, Math.min(right ? 88 : 120, leafGap - 10)) });
+          { shape: 'circle', labels: widths.has(box), labelWidth: widths.get(box), measure });
       }
     }
     viewer.replaceChildren(svg);

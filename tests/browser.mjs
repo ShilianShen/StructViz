@@ -173,6 +173,49 @@ try {
   }
 
   const minimal = JSON.parse(await readFile(path.join(root, 'examples/minimal-tree.json'), 'utf8'));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const kind of kinds) {
+    for (const direction of ['down', 'right']) {
+      await page.goto(await rendererURL(kind, { direction }));
+      const label = kind === 'icicle' ? 'iiiiiiiiii' : 'An isolated vertex with a complete descriptive label';
+      await paste({ vertices: [{ id: 'label-fit', label }], edges: [] });
+      await page.locator('[data-node="label-fit"] text').waitFor();
+      assert.equal(await page.locator('[data-node="label-fit"] text').textContent(), label,
+        `${kind}/${direction} must show the complete label when its measured width fits`);
+      await assertViewportLayout();
+      for (const fontFamily of ['system-ui', 'monospace', 'serif']) {
+        await drop({ fontFamily, fontSize: 20 }, true);
+        const longLabel = 'WWW 中文 e\u0301 👩‍🔬 '.repeat(80);
+        await paste({ vertices: [{ id: 'label-fit', label: longLabel }], edges: [] });
+        const fit = await page.locator('[data-node="label-fit"]').evaluate((element, kind) => {
+          const text = element.querySelector('text');
+          const shape = element.querySelector('[data-shape]');
+          const viewport = document.getElementById('viewport');
+          return { text: text.textContent, width: text.getComputedTextLength(),
+            available: kind === 'icicle' ? Number(shape.getAttribute('width')) - 20 : viewport.clientWidth - 48 };
+        }, kind);
+        assert.ok(fit.text.endsWith('…'), 'Oversized labels must still be shortened');
+        assert.ok(fit.width <= fit.available + 0.5, `Measured ${fontFamily} text must stay inside its available width`);
+      }
+      if (kind !== 'icicle') {
+        await drop({}, true);
+        await paste(star('label-group', Array.from({ length: 4 }, (_, index) => ({
+          id: `neighbor-${index}`, label: 'A long descriptive label beside another vertex',
+        }))));
+        const labels = await page.locator('[data-node] text').evaluateAll(elements => elements.map(element => {
+          const { x, y, width, height } = element.getBoundingClientRect();
+          return { x, y, width, height };
+        }));
+        for (let first = 0; first < labels.length; first++) {
+          for (let second = first + 1; second < labels.length; second++) {
+            const a = labels[first], b = labels[second];
+            assert.ok(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y,
+              `${kind}/${direction} node labels must not overlap`);
+          }
+        }
+      }
+    }
+  }
   for (const kind of ['icicle', 'tree']) {
     await context.setOffline(true);
     const url = pathToFileURL(path.join(isolated, rendererFiles[kind])).href;
@@ -767,6 +810,18 @@ try {
       }
     }
     await assertGalleryScheme(scheme);
+    if (scheme === 'light') {
+      const originalWidth = await page.locator('#icicle').evaluate(element => element.clientWidth);
+      await page.setViewportSize({ width: 2400, height: 900 });
+      await page.waitForTimeout(150);
+      assert.ok(await page.locator('#icicle').evaluate(element => element.clientWidth) > originalWidth + 400,
+        'Wide screens must give previews more space instead of stopping at 1440px');
+      if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({
+        path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, 'structviz-gallery-wide.png'),
+      });
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.waitForTimeout(150);
+    }
     async function galleryGeometry(direction) {
       assert.equal(await page.locator('.gallery .preview').count(), kinds.length, 'Each renderer must have only one preview');
       assert.equal(await page.locator('.gallery iframe').count(), 0, 'Previews must reuse components directly');

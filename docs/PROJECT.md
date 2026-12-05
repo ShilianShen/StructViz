@@ -141,6 +141,13 @@ that cannot be placed clear of node shapes and existing labels.
   change. Unknown direction values produce a clear error.
   Phase one needs no separate configuration file and does not mix layout settings
   into Data or Theme.
+- Measure label widths with browser font metrics and cache measurements per
+  render. Fit Icicle labels inside their rectangles with padding. Centered Tree,
+  Graph, and DAG labels use the available viewport width, constrained by nearby
+  labels and node shapes; short neighboring labels leave unused space available.
+  Remove fixed 88/110/120 px label caps and fixed edge-label character limits.
+  Include the ellipsis in the measured width and truncate at grapheme boundaries.
+  Edge label placement uses measured text and existing occupied bounds.
 - Use native scrolling for large trees. Omit crowded labels while retaining full
   labels, IDs, leaf counts, and weights in native hover information. Icicle uses
   the available width for downward layouts or height for rightward layouts, with
@@ -148,8 +155,8 @@ that cannot be placed clear of node shapes and existing labels.
   spacing. Center each axis when the measured drawing fits, including labels.
   Otherwise start at the leading margin and scroll without shrinking text. Use
   24 px margins, reduced to 12 px at viewport widths of 600 px or less. Reposition
-  on resize without changing child order. Virtualization, Canvas, and WebGL are
-  not implemented; do not claim smooth rendering at arbitrary scale.
+  on resize without changing child order. Canvas/WebGL rendering and virtualization
+  are not implemented; do not claim smooth rendering at arbitrary scale.
 
 ## Minimal Rendering and Loading
 
@@ -176,7 +183,8 @@ navigate, reload sources, or generate direction-specific HTML files. A second
 click restores `down`; the button exposes its toggle state and the current
 direction is visible. Keep renderer headings as plain text; viewing and controls
 stay on the gallery page without navigation links.
-Use two preview columns on wide screens and one on narrow screens. Derive preview
+Use two preview columns on wide screens and one on narrow screens, without a
+fixed maximum page width. Derive preview
 headings and components from the build targets to keep the gallery complete. Support
 offline use. The gallery reads the system color scheme once during initialization
 and uses explicit `light` or `dark` preview configurations. A Dark mode toggle
