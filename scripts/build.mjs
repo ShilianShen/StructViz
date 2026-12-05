@@ -19,6 +19,7 @@ const renderers = {
   digraph: { title: 'Directed force graph', example: 'digraph', file: 'digraph-force-directed.html' },
   graph: { title: 'Undirected force graph', example: 'graph', file: 'graph-force-directed.html' },
   dag: { title: 'Layered DAG', example: 'dag', file: 'dag-layered.html' },
+  venn: { title: 'Venn diagram', example: 'set-family', file: 'set-family-venn.html' },
 };
 for (const [name, { example, file }] of Object.entries(renderers)) {
   const sample = await readFile(`examples/${example === 'rooted-tree' ? 'tree' : example}.json`, 'utf8');

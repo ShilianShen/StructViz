@@ -13,7 +13,7 @@
 - **Renderer（渲染器）**决定如何观察结构。
 - **Theme（主题）**决定结构的视觉外观。
 
-目前支持 **Icicle Plot（冰柱图）**、**Tree Diagram（树形图）**、**有向图**、**无向图**和 **DAG（有向无环图）**，均采用 SVG 渲染。所有视图共享顶点与边的数据格式，各自校验所需的结构条件。其他数据结构属于后续计划，详见[项目范围](docs/PROJECT.md)。
+目前支持 **Icicle Plot（冰柱图）**、**Tree Diagram（树形图）**、**有向图**、**无向图**、**DAG（有向无环图）**和 **Venn Diagram（文氏图）**，均采用 SVG 渲染。树和图视图共享顶点与边的数据格式；Venn 使用声明元素与其上集合的 Set Family 数据。各视图校验所需的结构条件。其他数据结构属于后续计划，详见[项目范围](docs/PROJECT.md)。
 
 | 视图 | 独立文件 | 嵌入元素 | `dist/examples/` 中的示例 |
 | --- | --- | --- | --- |
@@ -22,8 +22,9 @@
 | 有向图 | `digraph-force-directed.html` | `<structviz-digraph>` | `digraph.js` |
 | 无向图 | `graph-force-directed.html` | `<structviz-graph>` | `graph.js` |
 | 分层 DAG | `dag-layered.html` | `<structviz-dag>` | `dag.js` |
+| Venn | `set-family-venn.html` | `<structviz-venn>` | `set-family.js` |
 
-构建后打开 `dist/index.html`，即可同时预览全部五种可视化，所有查看与切换都在当前页面完成。展示页支持离线使用和窄屏布局，初始化时读取系统主题，之后通过按钮切换深浅色。它与整个 `dist/` 一样被 Git 忽略，每次构建都会重新生成。
+构建后打开 `dist/index.html`，即可同时预览全部六种可视化，所有查看与切换都在当前页面完成。展示页支持离线使用和窄屏布局，初始化时读取系统主题，之后通过按钮切换深浅色。它与整个 `dist/` 一样被 Git 忽略，每次构建都会重新生成。
 
 独立 HTML 按 `<数据类型>-<可视化名字>.html` 命名，前缀只取支持范围最大的结构。例如有向图力导向视图也接受 DAG 和有根树，因此使用 `digraph`；分层 DAG 视图要求无环，因此使用 `dag`。Tree 和 Icicle 都要求有根树，使用 `rooted-tree`。嵌入元素名称见上表。
 
@@ -31,7 +32,7 @@
 
 ## 打开渲染器
 
-构建后打开 `dist/index.html`，可以查看全部五种视图。点击 **Transpose（转置）** 按钮，可将所有预览在 `down` 和 `right` 之间原地切换，保留已导入的数据、主题及其他设置。标题为普通文字，所有查看与切换都在当前页面完成。每种视图只保留一个预览，宽屏两列、窄屏一列，利用页面可用宽度，不再设置固定的最大页面宽度。展示页支持本地离线打开。**Dark mode（深色模式）** 按钮统一切换页面和全部预览的深浅色；每次打开时只读取一次系统主题，之后即使尚未点击按钮，也不会自动跟随系统变化。刷新后重新读取系统主题。
+构建后打开 `dist/index.html`，可以查看全部六种视图。点击 **Transpose（转置）** 按钮，可将所有预览在 `down` 和 `right` 之间原地切换，保留已导入的数据、主题及其他设置。标题为普通文字，所有查看与切换都在当前页面完成。每种视图只保留一个预览，宽屏两列、窄屏一列，利用页面可用宽度，不再设置固定的最大页面宽度。展示页支持本地离线打开。**Dark mode（深色模式）** 按钮统一切换页面和全部预览的深浅色；每次打开时只读取一次系统主题，之后即使尚未点击按钮，也不会自动跟随系统变化。刷新后重新读取系统主题。
 
 从 GitHub Actions 的 `structviz-standalone` 构建产物中下载发布文件，或按照下方开发命令在本地构建。双击 HTML 即可自动加载按数据结构命名的外部脚本：Tree 和 Icicle 共用 `examples/rooted-tree.js`，DAG 使用 `examples/dag.js`，无须服务器。请保留该相对路径，或将 `dataUrl` 改为自己的数据脚本。默认主题已内嵌，数据仍独立存放。也可以单独复制 HTML 到任意目录，将 `dataUrl` 设为 `null`，然后拖入或粘贴 JSON。
 
@@ -68,7 +69,7 @@
 
 | 属性 | 行为 |
 | --- | --- |
-| `data` | 对应视图兼容的顶点与边数据对象。重新赋值会更新图形，赋值为 `null` 会清空图形。 |
+| `data` | 对应视图兼容的顶点与边数据或 Set Family 对象。重新赋值会更新图形，赋值为 `null` 会清空图形。 |
 | `theme` | 部分 Theme 对象。赋值为 `{}` 恢复当前配色模式的默认值。 |
 | `config` | 与下文独立 HTML 相同的配置项。每次赋值替换配置，省略项采用默认值。 |
 | `error` | 只读：当前校验或加载错误 `Error`，没有错误时为 `null`。 |
@@ -86,7 +87,7 @@
 
 ## 数据格式 v4
 
-五个 Renderer 统一使用 `vertices` / `edges` 声明方式，JSON 与外部 JS 包装中的数据结构完全相同：
+五个树和图 Renderer 统一使用 `vertices` / `edges` 声明方式，JSON 与外部 JS 包装中的数据结构完全相同：
 
 ```json
 {
@@ -126,6 +127,33 @@
 
 迁移旧声明时，移除 `root` 和 `directed`，将嵌套 `children` 展开为 `vertices` 和 `edges`，将 `nodes` 改为 `vertices`。二元数组边改为 `{ "source": "A", "target": "B" }`，原来对应下标的 `edgeAttributes` 内容合并进该边对象。不再接受二元数组或独立的下标属性表。JS 赋值包装、文件名和主题格式不变，也不增加按 Renderer 命名的类型字段。
 
+## Set Family 数据 v1 与 Venn Diagram
+
+Set Family 声明有限的元素全集 `elements`，以及这些元素上的具名集合 `sets`。它使用独立于顶点与边的数据协议：
+
+```json
+{
+  "elements": [
+    { "id": "a", "label": "Alpha" },
+    { "id": "b", "label": "Beta" },
+    { "id": "c" },
+    { "id": "outside" }
+  ],
+  "sets": [
+    { "id": "A", "label": "First", "members": ["a", "b"] },
+    { "id": "B", "label": "Second", "members": ["b", "c"] }
+  ]
+}
+```
+
+元素 ID 和集合 ID 分别要求非空且唯一，两者属于不同命名空间。元素和集合均可声明纯文本 `label`（默认使用 ID）及 `attributes` 对象，整体也可带 `attributes`。每个集合必须声明 `members` 数组，引用已声明的元素 ID；未知引用和重复成员会被拒绝。允许空集、ID 不同但成员相同的集合、没有集合及空的元素全集。元素可属于任意多个集合，也可不属于任何集合。数组顺序决定集合配色及相同归属区域内的元素排列。坐标、颜色和未知字段会被拒绝。参见 [Set Family Schema](schemas/set-family.schema.json) 和[三集合示例](examples/set-family.json)。
+
+打开 `dist/set-family-venn.html`，或将上述对象赋给 `<structviz-venn>` 的 `data` 属性。展示页已包含 Venn 预览，沿用拖拽、粘贴、外部数据脚本、主题、保留有效图形的错误处理和嵌入机制。独立文件默认加载 `examples/set-family.js`。
+
+Venn 支持 **0–3 个集合**。声明的元素构成隐含的全集，重叠的等大圆分别表示集合；每个元素恰好出现一次，放在与其归属完全一致的区域内。不属于任何集合的元素放在圆外。集合名称和成员数量通过悬停查看，元素悬停信息包含完整标签、ID 和所属集合。即使某些区域没有元素，也保留所有布尔区域，包括不相交、嵌套、相同及空集合的情形。这是示意性的 Venn Diagram，**区域面积不表示元素数量**，不按数据拟合成 Euler Diagram。密集区域会扩展画布，使用原生滚动查看；标签按实际字体宽度适配，完整文字保留在悬停信息中。转置会移动集合圆和归属区域，文字保持水平。`sizing` 不影响 Venn。
+
+Set Family 标准化本身支持最多 1,000 个元素、64 个集合和总计 5,000 条成员关系，与 Venn 的三集合限制独立。这些是实现限制，不属于 Schema 约束。Venn 对超过三个集合的数据明确报错，并保留上一次有效图形。共享的 10 MiB 输入限制同样适用。现有顶点与边 v4 协议及相关视图保持兼容。
+
 ## Renderer 兼容性
 
 | Renderer | 除共享格式外的要求 |
@@ -134,6 +162,7 @@
 | `dag-layered.html` | 将 `source` → `target` 解释为有向边，拒绝有向环；允许多个根和汇合节点。 |
 | `digraph-force-directed.html` | 将 `source` → `target` 解释为有向边，允许环、自环和双向边。 |
 | `graph-force-directed.html` | 将 `source` — `target` 解释为无向边，忽略端点顺序；允许环和自环。 |
+| `set-family-venn.html` | 使用独立的 Set Family 数据，最多三个集合。 |
 
 同一份 Tree 数据文件可直接用于五个 Renderer，受各自的资源限额约束。同一组边可以按有向或无向方式查看，兼容性取决于实际结构，不取决于文件名。Graph 将 `{ "source": "A", "target": "B" }` 和 `{ "source": "B", "target": "A" }` 视为重复边，因此包含双向边的 Digraph 数据需先去除重复连接再用于无向视图。普通 Graph/DAG 视图允许空图和不连通图，Tree 视图则要求连通且只有一个根。
 
@@ -247,7 +276,7 @@ npm ci
 npm run check
 ```
 
-`check` 执行核心测试，发布目录包含一个展示页、五个独立 Renderer、一个组件脚本和独立的数据示例：
+`check` 执行核心测试，发布目录包含一个展示页、六个独立 Renderer、一个组件脚本和独立的数据示例：
 
 ```text
 dist/
@@ -257,15 +286,17 @@ dist/
 ├── digraph-force-directed.html
 ├── graph-force-directed.html
 ├── dag-layered.html
+├── set-family-venn.html
 ├── structviz.js
 └── examples/
     ├── rooted-tree.js
     ├── digraph.js
     ├── graph.js
-    └── dag.js
+    ├── dag.js
+    └── set-family.js
 ```
 
-构建将 JavaScript、依赖、CSS、默认主题和许可声明内嵌到运行产物中。编译成功后会替换 `dist/` 并清除旧产物，请将自己的数据和主题文件放在这个生成目录之外。源示例仍为 JSON：共享的 `examples/tree.json` 只生成一份供 Tree 和 Icicle 共用的 `dist/examples/rooted-tree.js`，其他示例生成 `dag.js`、`digraph.js`、`graph.js`，文件名描述数据结构。数据保存在这些外部脚本中，不打包进 Renderer HTML 或 `structviz.js`。其他示例、主题、Schema 和项目许可证保留在仓库原目录。展示页复用 `structviz.js` 中的组件，加载各个 Renderer 的默认数据。`structviz.js` 提供五个嵌入自定义元素，无须额外样式或运行时文件。生成文件和依赖目录由 Git 忽略。
+构建将 JavaScript、依赖、CSS、默认主题和许可声明内嵌到运行产物中。编译成功后会替换 `dist/` 并清除旧产物，请将自己的数据和主题文件放在这个生成目录之外。源示例仍为 JSON：共享的 `examples/tree.json` 只生成一份供 Tree 和 Icicle 共用的 `dist/examples/rooted-tree.js`，其他示例生成 `dag.js`、`digraph.js`、`graph.js` 和 `set-family.js`，文件名描述数据结构。数据保存在这些外部脚本中，不打包进 Renderer HTML 或 `structviz.js`。其他示例、主题、Schema 和项目许可证保留在仓库原目录。展示页复用 `structviz.js` 中的组件，加载各个 Renderer 的默认数据。`structviz.js` 提供六个嵌入自定义元素，无须额外样式或运行时文件。生成文件和依赖目录由 Git 忽略。
 
 展示页为每种视图保留一个组件实例。转置只更新各实例的 `config.direction`，不重载页面或数据源。独立渲染器默认向下布局，其可编辑配置也支持向右布局。
 
@@ -288,13 +319,15 @@ PLAYWRIGHT_CHANNEL=chrome npm run test:browser
 
 嵌入测试覆盖 iframe 尺寸、本地离线组件、注册前赋值、多实例独立性、父页面样式与输入隔离、属性实时更新、隐藏元素、移除后重挂载，以及请求取消。
 
+Set Family 测试覆盖 ID、成员引用、空集与相同成员集合、资源限制，以及两个方向中完整标签边界与 Venn 归属的一致性。浏览器还检查 Venn 离线自动加载、粘贴与拖拽、主题覆盖、深浅色移动端布局、1,000 个元素、无效更新保留有效状态、转置和组件重挂载。
+
 密集 Icicle 初始化检查会连接预先赋值 5,000 个节点的组件，统计同步初始化工作：只完整绘制一次 SVG，不为隐藏的叶子标签测量字体，同时保留全部节点和根标签。
 
 开发依赖保持精简：[Ajv](https://ajv.js.org/) 校验共享 Schema，[esbuild](https://esbuild.github.io/) 打包各个渲染器，[Playwright](https://playwright.dev/) 驱动浏览器验证。核心测试使用 Node 内置测试运行器。最终用户不需要安装依赖，项目也不使用前端框架。
 
 ```text
 src/core/              共享加载、配置、校验、主题与 SVG 模块
-src/renderers/         Tree、Icicle、Graph 和 DAG 的纯布局函数
+src/renderers/         Tree、Icicle、Graph、DAG 和 Venn 的纯布局函数
 src/embed.js           复用共享渲染器的嵌入组件
 src/shell.html         极简图形页面
 src/index.html         展示页模板，生成 dist/index.html

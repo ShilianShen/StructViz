@@ -9,12 +9,14 @@ import { runInNewContext } from 'node:vm';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const kinds = ['icicle', 'tree', 'digraph', 'graph', 'dag'];
+const allKinds = [...kinds, 'venn'];
 const graphKinds = ['digraph', 'graph', 'dag'];
 const rendererFiles = {
   icicle: 'rooted-tree-icicle.html', tree: 'rooted-tree-tree.html',
   digraph: 'digraph-force-directed.html', graph: 'graph-force-directed.html', dag: 'dag-layered.html',
+  venn: 'set-family-venn.html',
 };
-const exampleNames = { icicle: 'rooted-tree', tree: 'rooted-tree', digraph: 'digraph', graph: 'graph', dag: 'dag' };
+const exampleNames = { icicle: 'rooted-tree', tree: 'rooted-tree', digraph: 'digraph', graph: 'graph', dag: 'dag', venn: 'set-family' };
 const exampleFiles = [...new Set(Object.values(exampleNames))];
 const star = (id, vertices) => ({
   vertices: [{ id }, ...vertices], edges: vertices.map(vertex => ({ source: id, target: vertex.id })) });
@@ -22,20 +24,21 @@ const chainData = ids => ({ vertices: ids.map(id => ({ id })),
   edges: ids.slice(1).map((id, index) => ({ source: ids[index], target: id })) });
 assert.deepEqual((await readdir(path.join(root, 'dist'))).sort(),
   ['index.html', 'examples', 'structviz.js', ...Object.values(rendererFiles)].sort(),
-  'The distribution must contain a gallery, five standalone renderers, one component script, and separate examples');
+  'The distribution must contain a gallery, six standalone renderers, one component script, and separate examples');
 assert.deepEqual((await readdir(path.join(root, 'dist/examples'))).sort(), exampleFiles.map(name => `${name}.js`).sort(),
   'Examples must be named by structure, with one shared rooted-tree dataset');
 const graphSamples = Object.fromEntries(await Promise.all(graphKinds.map(async kind =>
   [kind, JSON.parse(await readFile(path.join(root, `examples/${kind}.json`), 'utf8'))])));
 const sample = JSON.parse(await readFile(path.join(root, 'examples/tree.json'), 'utf8'));
-for (const kind of kinds) {
+const familySample = JSON.parse(await readFile(path.join(root, 'examples/set-family.json'), 'utf8'));
+for (const kind of allKinds) {
   const context = { window: {} };
   runInNewContext(await readFile(path.join(root, `dist/examples/${exampleNames[kind]}.js`), 'utf8'), context);
-  assert.equal(JSON.stringify(context.window.STRUCTVIZ_DATA), JSON.stringify(graphSamples[kind] ?? sample),
+  assert.equal(JSON.stringify(context.window.STRUCTVIZ_DATA), JSON.stringify(kind === 'venn' ? familySample : graphSamples[kind] ?? sample),
     'The script wrapper must preserve the canonical JSON data');
 }
 const isolated = await mkdtemp(path.join(tmpdir(), 'structviz-browser-'));
-for (const kind of kinds) {
+for (const kind of allKinds) {
   const file = path.join(root, 'dist', rendererFiles[kind]);
   const html = await readFile(file, 'utf8');
   const config = JSON.parse(html.match(/<script id="structviz-config" type="application\/json">([\s\S]*?)<\/script>/)[1]);
@@ -121,11 +124,15 @@ try {
   }
 
   async function drop(value, theme = false) {
-    await page.evaluate(({ json, theme }) => {
+    await page.evaluate(({ json, theme }) => new Promise(resolve => {
+      // File.text() is asynchronous; wait for the resulting drawing or error.
+      const observer = new MutationObserver(() => { observer.disconnect(); resolve(); });
+      observer.observe(document.getElementById('viewport'), { childList: true });
+      observer.observe(document.getElementById('error'), { childList: true, attributes: true });
       const transfer = new DataTransfer();
       transfer.items.add(new File([json], 'input.json', { type: 'application/json' }));
       document.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer, shiftKey: theme }));
-    }, { json: JSON.stringify(value), theme });
+    }), { json: JSON.stringify(value), theme });
   }
 
   async function openWithSample(url) {
@@ -171,6 +178,79 @@ try {
       `Unexpected vertical placement: ${JSON.stringify(geometry)}`);
     return geometry;
   }
+
+  // Venn uses its own data contract while sharing input, theme, and lifecycle code.
+  await context.setOffline(true);
+  await page.goto(pathToFileURL(path.join(isolated, rendererFiles.venn)).href);
+  await page.locator('[data-element="g"]').waitFor();
+  await assertMinimalPage();
+  assert.equal(await page.locator('[data-set]').count(), 3);
+  assert.equal(await page.locator('[data-element]').count(), 8);
+  assert.equal(await page.locator('[data-element="g"]').getAttribute('data-membership'), '7');
+  assert.equal(await page.locator('[data-element="h"]').getAttribute('data-membership'), '0');
+  await assertViewportLayout();
+  const fourSets = { ...familySample, sets: [...familySample.sets, { id: 'D', members: [] }] };
+  await paste(fourSets);
+  assert.match(await page.locator('#error').textContent(), /at most 3 sets/);
+  assert.equal(await page.locator('[data-element]').count(), 8, 'Unsupported Venn data must retain the last valid drawing');
+  await drop({ ...familySample, sets: [{ id: 'bad', members: ['missing'] }] });
+  assert.match(await page.locator('#error').textContent(), /unknown element/);
+  assert.equal(await page.locator('[data-set]').count(), 3);
+  await paste(familySample);
+  assert.equal(await page.locator('#error').isVisible(), false);
+  await drop({ palette: ['#abc'], fontFamily: 'monospace' }, true);
+  assert.equal(await page.locator('[data-set] circle').first().getAttribute('stroke'), '#abc');
+  await drop({}, true);
+  for (const scheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await assertBackground(scheme === 'light' ? '#ffffff' : '#000000');
+    for (const width of [1200, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(150);
+      await assertViewportLayout();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-venn-${scheme}-${width}.png`) });
+    }
+  }
+  for (let count = 0; count <= 3; count++) {
+    await paste({ elements: [], sets: familySample.sets.slice(0, count).map(set => ({ ...set, members: [] })) });
+    assert.equal(await page.locator('#error').isVisible(), false);
+    assert.equal(await page.locator('[data-universe]').count(), 1);
+    assert.equal(await page.locator('[data-set]').count(), count);
+  }
+  await paste({ elements: [{ id: '<img src=x onerror=alert(1)>', label: '<script>alert(1)</script>' }], sets: [] });
+  assert.equal(await page.locator('svg script, svg img').count(), 0);
+  assert.equal(await page.locator('[data-element] title').textContent(), '<script>alert(1)</script>\nID: <img src=x onerror=alert(1)>\nSets: None (outside all sets)');
+  const denseFamily = { elements: Array.from({ length: 1000 }, (_, index) => ({ id: String(index) })), sets: [] };
+  await paste(denseFamily);
+  assert.equal(await page.locator('[data-element]').count(), 1000);
+  await assertViewportLayout();
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.goto(pathToFileURL(path.join(isolated, 'index.html')).href);
+  const venn = page.locator('structviz-venn');
+  await venn.locator('[data-element]').first().waitFor();
+  await venn.evaluate(element => { element.config = { ...element.config, dataUrl: null }; });
+  await venn.evaluate((element, data) => { element.data = data; }, fourSets);
+  assert.match(await venn.locator('#error').textContent(), /at most 3 sets/);
+  assert.deepEqual(await venn.evaluate(element => element.data), familySample, 'Rejected updates must retain the valid data property');
+  await venn.evaluate((element, data) => { element.data = data; element.theme = { palette: ['#abc'] }; }, familySample);
+  const downVenn = await venn.locator('[data-set] circle').evaluateAll(circles => circles.map(circle => [circle.getAttribute('cx'), circle.getAttribute('cy')]));
+  await page.getByRole('button', { name: 'Transpose all previews' }).click();
+  assert.notDeepEqual(await venn.locator('[data-set] circle').evaluateAll(circles => circles.map(circle => [circle.getAttribute('cx'), circle.getAttribute('cy')])), downVenn);
+  await page.getByRole('button', { name: 'Dark mode', exact: true }).click();
+  assert.equal(await venn.locator('svg > rect').getAttribute('fill'), '#000000');
+  assert.equal(await venn.locator('[data-set] circle').first().getAttribute('stroke'), '#abc');
+  await venn.evaluate(element => {
+    const parent = element.parentElement;
+    element.remove();
+    parent.append(element);
+  });
+  assert.equal(await venn.locator('[data-element]').count(), 8);
+  assert.equal(await venn.locator('#error').isVisible(), false);
+  await venn.evaluate(element => { element.data = null; });
+  assert.equal(await venn.locator('svg').count(), 0);
+  await context.setOffline(false);
 
   await page.goto(pathToFileURL(path.join(isolated, 'index.html')).href);
   const initialization = await page.evaluate(data => {
@@ -340,6 +420,7 @@ try {
     await drop(minimal);
     assert.equal(await page.locator('#error').isVisible(), false);
     await drop({ background: 'invalid' }, true);
+    await page.waitForSelector('#error:not([hidden])');
     assert.match(await page.locator('#error').textContent(), /Invalid theme/);
     assert.equal(await page.locator('svg>rect').getAttribute('fill'), '#000000');
     await drop({}, true);
@@ -886,7 +967,7 @@ try {
       await page.waitForTimeout(150);
     }
     async function galleryGeometry(direction) {
-      assert.equal(await page.locator('.gallery .preview').count(), kinds.length, 'Each renderer must have only one preview');
+      assert.equal(await page.locator('.gallery .preview').count(), allKinds.length, 'Each renderer must have only one preview');
       assert.equal(await page.locator('.gallery iframe').count(), 0, 'Previews must reuse components directly');
       const geometry = {};
       for (const kind of kinds) {
@@ -1057,7 +1138,7 @@ try {
     }
   }
   assert.deepEqual(errors, [], 'No uncaught browser errors');
-  console.log('Browser checks passed: unified vertices/edges data, Tree/DAG/Digraph compatibility, offline JS startup, script failures and validation, concurrent scripts and restored globals, five renderers and components, DAG cycles and deep layouts, iframe embedding, lifecycle cleanup, URL races, themes, 5,000-node trees, mobile, and README images.');
+  console.log('Browser checks passed: Set Family/Venn declarations and exact memberships, unified vertices/edges data, Tree/DAG/Digraph compatibility, offline JS startup, script failures and validation, concurrent scripts and restored globals, six renderers and components, DAG cycles and deep layouts, iframe embedding, lifecycle cleanup, URL races, themes, 5,000-node trees, mobile, and README images.');
 } finally {
   await browser?.close();
   server.closeAllConnections();

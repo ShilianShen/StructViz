@@ -13,8 +13,9 @@ the person viewing a diagram.
 - **Theme** describes how it looks.
 
 StructViz supports **Icicle Plot**, **Tree Diagram**, **Directed Graph**,
-**Undirected Graph**, and **DAG**. All renderers use SVG. All views share one
-vertex-edge data format, with structural validation for each renderer. Other structures remain
+**Undirected Graph**, **DAG**, and **Venn Diagram**. All renderers use SVG.
+Tree and graph views share one vertex-edge format; Venn uses Set Family data
+declaring elements and subsets. Each renderer validates its required structure. Other structures remain
 future work; see [project scope](docs/PROJECT.md).
 
 | View | Standalone file | Embedded element | Example in `dist/examples/` |
@@ -24,6 +25,7 @@ future work; see [project scope](docs/PROJECT.md).
 | Directed graph | `digraph-force-directed.html` | `<structviz-digraph>` | `digraph.js` |
 | Undirected graph | `graph-force-directed.html` | `<structviz-graph>` | `graph.js` |
 | Layered DAG | `dag-layered.html` | `<structviz-dag>` | `dag.js` |
+| Venn | `set-family-venn.html` | `<structviz-venn>` | `set-family.js` |
 
 Standalone filenames follow `<data-type>-<visualization>.html`. The prefix names
 the broadest supported structure: a force-directed digraph view also accepts DAGs
@@ -35,7 +37,7 @@ Both use the same rendering, validation, themes, and layout code.
 
 ## Open a renderer
 
-Open `dist/index.html` after building to preview all five visualizations. Use the
+Open `dist/index.html` after building to preview all six visualizations. Use the
 **Transpose** button to switch all previews between `down` and `right` in place,
 preserving imported data, themes, and other settings. All viewing and controls
 stay on the gallery page; renderer headings are plain text.
@@ -105,7 +107,7 @@ building, open `examples/embedded.html` directly. It references
 
 | Property | Behavior |
 | --- | --- |
-| `data` | A compatible vertex-edge data object. Assign new data to redraw; `null` clears the drawing. |
+| `data` | A compatible vertex-edge or Set Family data object. Assign new data to redraw; `null` clears the drawing. |
 | `theme` | A partial Theme object. Assign `{}` to restore the configured color scheme's defaults. |
 | `config` | The same settings as the standalone HTML config below. Assignments replace the config; omitted keys use defaults. |
 | `error` | Read-only: the current validation/loading `Error`, or `null`. |
@@ -134,7 +136,7 @@ You can also embed an unchanged standalone file with an iframe:
 
 ## Data format v4
 
-All five renderers use the same `vertices` / `edges` declaration, in JSON or inside
+The five tree and graph renderers use the same `vertices` / `edges` declaration, in JSON or inside
 an external JS wrapper:
 
 ```json
@@ -192,6 +194,59 @@ entry into that object. Tuple edges and the old indexed map are no longer accept
 The JS assignment wrapper, file names, and theme format are unchanged. No
 renderer-specific type tag is required.
 
+## Set Family data v1 and Venn Diagram
+
+A Set Family declares a finite universe of `elements` and named `sets` over those
+elements. It is a separate data contract from vertex-edge data:
+
+```json
+{
+  "elements": [
+    { "id": "a", "label": "Alpha" },
+    { "id": "b", "label": "Beta" },
+    { "id": "c" },
+    { "id": "outside" }
+  ],
+  "sets": [
+    { "id": "A", "label": "First", "members": ["a", "b"] },
+    { "id": "B", "label": "Second", "members": ["b", "c"] }
+  ]
+}
+```
+
+Element and set IDs must each be unique nonempty strings, in separate namespaces.
+Both accept an optional plain-text `label` (defaults to ID) and an `attributes`
+object. The whole family also accepts `attributes`. Each set requires a `members`
+array referencing declared element IDs; unknown IDs and repeated members are
+rejected. Empty sets, equal subsets with distinct IDs, no sets, and an empty
+universe are valid. Elements can belong to any number of sets or none. Array order
+determines set colors and element order within each membership region. Coordinates,
+colors, and unknown fields are rejected. See the portable
+[Set Family schema](schemas/set-family.schema.json) and
+[three-set example](examples/set-family.json).
+
+Open `dist/set-family-venn.html`, or assign this object to `<structviz-venn>.data`.
+The gallery includes the Venn preview. The same drop, paste, external data script,
+theme, error preservation, and embedded component behavior apply. The standalone
+default source is `examples/set-family.js`.
+
+Venn supports **0–3 sets**. The declared elements form an implicit universe with
+equal overlapping circles, one per set, and every element appears exactly once in its exact membership
+region. Elements outside every set remain inside the universe. Hover reveals
+set labels and cardinalities, plus full element labels, IDs, and membership.
+All Boolean regions remain present even when empty, including for disjoint,
+nested, equal, and empty sets: this is a schematic Venn diagram, with **areas
+unrelated to cardinality**, rather than a fitted Euler diagram. Dense regions
+expand the drawing and use native scrolling; labels fit measured space and retain
+full text in tooltips. Transposition moves circles and membership regions while
+keeping labels horizontal. `sizing` has no effect on Venn.
+
+The Set Family normalizer supports up to 1,000 elements, 64 sets, and 5,000 total
+memberships, independently of the Venn limit; these are implementation limits,
+not schema restrictions. Venn rejects families with more than three sets and
+preserves the last valid drawing. The shared 10 MiB input limit also applies.
+Vertex-edge data v4 and its existing views are unchanged.
+
 ## Renderer compatibility
 
 | Renderer | Requirements beyond the shared declaration |
@@ -200,6 +255,7 @@ renderer-specific type tag is required.
 | `dag-layered.html` | Interpret `source` → `target` and reject directed cycles. Supports multiple roots and joins. |
 | `digraph-force-directed.html` | Interpret `source` → `target`; allow cycles, self-loops, and reciprocal edges. |
 | `graph-force-directed.html` | Connect `source` — `target`; endpoint order is ignored. Allow cycles and self-loops. |
+| `set-family-venn.html` | Requires Set Family data with at most three sets, rather than vertex-edge data. |
 
 The same Tree data file works directly in all five renderers, within their resource
 limits. The same edges can be viewed with or without arrows. Compatibility
@@ -414,7 +470,7 @@ npm ci
 npm run check
 ```
 
-`check` runs core tests and produces a gallery, five standalone renderers, one
+`check` runs core tests and produces a gallery, six standalone renderers, one
 component script, and separate data examples:
 
 ```text
@@ -425,12 +481,14 @@ dist/
 ├── digraph-force-directed.html
 ├── graph-force-directed.html
 ├── dag-layered.html
+├── set-family-venn.html
 ├── structviz.js
 └── examples/
     ├── rooted-tree.js
     ├── digraph.js
     ├── graph.js
-    └── dag.js
+    ├── dag.js
+    └── set-family.js
 ```
 
 The build embeds JavaScript, dependencies, CSS, default themes, and license
@@ -438,7 +496,7 @@ notices in the runtime artifacts. After compilation succeeds, it replaces `dist/
 and removes stale output. Keep your own data and theme files outside that generated
 directory. Canonical source examples remain JSON. The shared `examples/tree.json`
 generates one `dist/examples/rooted-tree.js` for Tree and Icicle. Other examples
-generate `dag.js`, `digraph.js`, and `graph.js`; names describe data structures,
+generate `dag.js`, `digraph.js`, `graph.js`, and `set-family.js`; names describe data structures,
 not visualizations. Data lives in those external scripts and is not bundled
 into renderer HTML or `structviz.js`. Other
 examples, themes, schemas, and the project license remain in their source locations.
@@ -446,7 +504,7 @@ The gallery reuses the custom elements from `structviz.js`, with one instance pe
 renderer. Transpose updates each instance's `config.direction` without reloading
 the page or data sources. Standalone renderers default to `down`; their editable
 configuration also supports `right`.
-`structviz.js` supplies all five embedded custom elements with no extra assets.
+`structviz.js` supplies all six embedded custom elements with no extra assets.
 Generated files and dependencies are ignored by Git.
 
 ```sh
@@ -496,6 +554,10 @@ hidden leaf labels, while preserving all nodes and the root label.
 Data script checks cover automatic offline startup, missing files, invalid and
 non-JSON payloads, syntax/runtime errors, parallel instances, restored parent
 globals, and superseded imports.
+Set Family tests cover identities, references, empty/equal subsets, limits, and
+exact Venn membership for complete label bounds in both directions. Browser checks
+cover offline Venn startup, paste/drop, theme overrides, light/dark mobile layouts,
+1,000 elements, invalid update preservation, transposition, and component reconnection.
 
 Development dependencies are deliberately small: [Ajv](https://ajv.js.org/) validates
 the shared schemas, [esbuild](https://esbuild.github.io/) bundles each renderer,
@@ -505,7 +567,7 @@ frameworks.
 
 ```text
 src/core/              Shared loading, configuration, validation, themes, and SVG
-src/renderers/         Pure Tree, Icicle, Graph, and DAG layouts
+src/renderers/         Pure Tree, Icicle, Graph, DAG, and Venn layouts
 src/embed.js           Embedded custom elements using the shared renderer
 src/shell.html         Minimal diagram page
 src/index.html         Gallery template for generated dist/index.html

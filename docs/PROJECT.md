@@ -19,7 +19,8 @@ Keep three responsibilities strictly separate:
 
 Long-term directions include Tree, Graph, DAG, Matrix, Set, Series, Interval,
 Automaton, and Tensor. The implemented scope includes Tree with Icicle Plot and
-Tree Diagram, directed and undirected Graph views, and a layered DAG view.
+Tree Diagram, directed and undirected Graph views, a layered DAG view, and
+Set Family with a Venn Diagram.
 It introduces no DSL, plugin framework, backend, database, or
 full frontend framework.
 
@@ -42,7 +43,7 @@ The English [README](../README.md) documents run and verification commands.
 
 ## Unified Vertex-Edge v4 Data Contract
 
-All five renderers consume one declaration with required `vertices` and `edges`
+The five tree and graph renderers consume one declaration with required `vertices` and `edges`
 properties. Direction belongs to renderer interpretation, not a data field. Keep `graph.schema.json` as the shared portable schema;
 `tree.schema.json` references it and adds a nonempty vertex requirement.
 Do not add a renderer-specific type tag. The external JS wrapper is independent
@@ -106,6 +107,39 @@ changes. Use separate reciprocal routes, visible self-loops, clipped endpoints,
 and arrowheads only for directed views. Omit node labels above 150 vertices and
 edge labels above 120 edges, retaining native hover information. Omit edge labels
 that cannot be placed clear of node shapes and existing labels.
+
+## Set Family v1 and Venn Diagram
+
+- Declare a finite universe as `elements` and named subsets as `sets`, using
+  `set-family.schema.json`. Elements have required nonempty string IDs and optional
+  labels and domain attributes. Sets have the same identity fields and a required
+  `members` array of element IDs. The whole family can carry domain attributes.
+  Reject unknown fields, duplicate element IDs, duplicate set IDs, repeated members,
+  and missing references. Element and set IDs have separate namespaces. Equal
+  subsets with distinct IDs, empty sets, no sets, an empty universe, and elements
+  outside every set are valid. Keep source data unchanged.
+- Keep this contract separate from vertex-edge v4. The normalizer supports
+  1,000 elements, 64 sets, and 5,000 memberships as operational limits; the schema
+  itself does not prescribe those limits. The shared 10 MiB input limit applies.
+- Venn supports zero through three sets. Reject larger families before replacing
+  valid state. Keep the universe boundary invisible and use fixed overlapping equal circles
+  that realize all Boolean regions. Put each element exactly once in its exact
+  membership region, including the outside region. Preserve empty regions for
+  empty, disjoint, nested, and equal sets. This is schematic Venn geometry;
+  cardinalities do not control area and no fitted Euler layout is implied.
+- Keep the layout pure and deterministic. Find an interior disk in each Boolean
+  region, pack labels within an inscribed rectangle, and expand geometry as needed
+  so labels never cross a membership boundary. Preserve element declaration order
+  inside each region. Use native scrolling for expanded drawings. Transposition
+  swaps region/circle axes and repacks horizontal labels without changing membership.
+  `sizing` has no effect on Venn. Colors follow set declaration order and the shared
+  palette; labels use measured fitting and native tooltips with full identity and
+  membership. Show set labels and cardinalities on hover; omit visible universe
+  statistics and set legends.
+- Integrate through the existing loader, theme, error, and component lifecycle code.
+  Build `set-family-venn.html`, `examples/set-family.js` from the canonical JSON,
+  and `<structviz-venn>` inside `structviz.js`; include one gallery preview. Keep
+  dependencies and all existing vertex-edge contracts unchanged.
 
 ## Layout and Appearance Boundaries
 
@@ -254,10 +288,10 @@ pasted text remain JSON and are never evaluated as JavaScript.
 
 ## Standalone and Embedded Delivery
 
-Keep all five renderer HTML files fully standalone with their editable config
+Keep all six renderer HTML files fully standalone with their editable config
 blocks. Also build a single classic `structviz.js` script defining
 `structviz-icicle`, `structviz-tree`, `structviz-digraph`,
-`structviz-graph`, and `structviz-dag` custom elements. Both forms use the same
+`structviz-graph`, `structviz-dag`, and `structviz-venn` custom elements. Both forms use the same
 container-mounted rendering instance, validation, loading, themes, and layouts.
 No framework or plugin registry is introduced.
 
@@ -274,9 +308,9 @@ handling and remain embeddable through iframes.
 Keep `examples/embedded.html` in the source repository as a working integration
 example referencing `../dist/structviz.js`. The distribution contains `index.html`,
 `rooted-tree-icicle.html`, `rooted-tree-tree.html`, `digraph-force-directed.html`, `graph-force-directed.html`,
-`dag-layered.html`, `structviz.js`, and an
+`dag-layered.html`, `set-family-venn.html`, `structviz.js`, and an
 `examples/` directory containing `rooted-tree.js`,
-`dag.js`, `digraph.js`, and `graph.js`. Name examples by data structure, not renderer.
+`dag.js`, `digraph.js`, `graph.js`, and `set-family.js`. Name examples by data structure, not renderer.
 Name standalone HTML files `<data-type>-<visualization>.html`, using only the
 broadest structure the renderer actually accepts. Direction defaults to `down`
 and can be changed to `right` in the editable config block. The force-directed digraph
@@ -309,10 +343,15 @@ directly, with the gallery as the root index page.
   or interactive node state. Drop, direct paste, Shift-drop themes, URL loading,
   native tooltips, and scrolling work. Configuration edits in the HTML take
   effect on reload, and address-bar parameters do not affect rendering.
-- All views share object-edge data; Tree specializes it, and each view interprets direction and validates endpoints,
+- Tree and graph views share object-edge data; Tree specializes it, and each view interprets direction and validates endpoints,
   render arrows only in directed views, keep edge properties attached during reordering, and reject cycles in the DAG view.
-- Builds leave a gallery, five standalone HTML files, one component script, and
-  four structure-named JS data examples in dist/,
+- Set Family validates its universe and member references separately. Venn places
+  each element in exactly its declared sets, supports empty regions and outside
+  elements, and rejects more than three sets while preserving valid state. Tests
+  check label bounds against every circle in both directions, plus offline
+  loading, drop/paste, themes, mobile scrolling, dense regions, and components.
+- Builds leave a gallery, six standalone HTML files, one component script, and
+  five structure-named JS data examples in dist/,
   including when stale output existed before the build. No sample data is embedded.
   GitHub Pages can publish those files directly.
 - The primary README is English, with a Chinese translation in `README.zh-CN.md`.
@@ -326,6 +365,7 @@ directly, with the gallery as the root index page.
 
 Design contracts for Matrix and other structures, plus views such as
 Treemap and Sunburst, when actual needs arise. Future schema changes need an
-explicit compatibility strategy; the current contracts are vertex-edge data v4 (including the Tree specialization) and Theme v1.
+explicit compatibility strategy; the current contracts are vertex-edge data v4
+(including the Tree specialization), Set Family v1, and Theme v1.
 Do not prebuild an abstract plugin system for future structures, automatically
 publish the project, or create Git commits as part of this phase.

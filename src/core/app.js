@@ -3,6 +3,8 @@ import { readDataURL } from './script-data.js';
 import { DEFAULT_CONFIG, parseConfig, validateConfig } from './config.js';
 import { prepareTree } from './tree.js';
 import { prepareGraph } from './graph.js';
+import { prepareSetFamily } from './set-family.js';
+import { addVenn } from './venn-svg.js';
 import { mergeTheme, applyTheme } from './theme.js';
 import { svgElement, addNode, addGraph } from './svg.js';
 import { createTextMeasurer, circleLabelWidths } from './labels.js';
@@ -15,6 +17,7 @@ import { layoutDAG } from '../renderers/dag.js';
 export const RENDERER_TITLES = Object.freeze({
   icicle: 'Icicle plot', tree: 'Tree diagram',
   'digraph': 'Directed graph', 'graph': 'Undirected graph', dag: 'DAG',
+  venn: 'Venn diagram',
 });
 
 export function createRenderer(kind, {
@@ -23,7 +26,7 @@ export function createRenderer(kind, {
   onError = () => {},
 }) {
   const title = RENDERER_TITLES[kind];
-  const graphKind = !['icicle', 'tree'].includes(kind);
+  const graphKind = ['digraph', 'graph', 'dag'].includes(kind);
   const darkMode = matchMedia('(prefers-color-scheme: dark)');
   let config = DEFAULT_CONFIG;
   const colorScheme = () => config.colorScheme === 'system' ? (darkMode.matches ? 'dark' : 'light') : config.colorScheme;
@@ -62,7 +65,8 @@ export function createRenderer(kind, {
     const leafGap = Math.min(144, 59800 / Math.max(1, leafSpan));
     const svg = svgElement('svg', {
       width: viewer.clientWidth, height: viewer.clientHeight,
-      role: 'img', 'aria-label': root ? `${title}: ${root.label}` : `${title}: ${structure.nodes.length} nodes, ${structure.edges.length} edges`,
+      role: 'img', 'aria-label': kind === 'venn' ? `${title}: ${structure.elements.length} elements, ${structure.sets.length} sets` :
+        root ? `${title}: ${root.label}` : `${title}: ${structure.nodes.length} nodes, ${structure.edges.length} edges`,
       'font-family': theme.fontFamily, 'font-size': theme.fontSize,
     });
     const background = svgElement('rect', { fill: theme.background });
@@ -70,7 +74,10 @@ export function createRenderer(kind, {
     const layer = svgElement('g');
     svg.append(layer);
 
-    if (graphKind) {
+    if (kind === 'venn') {
+      addVenn(layer, structure, theme, { width: labelWidth, height: viewer.clientHeight - padding * 2,
+        direction: config.direction, measure });
+    } else if (graphKind) {
       graphPositions ??= kind === 'dag' ? layoutDAG(structure) : layoutGraph(structure);
       addGraph(layer, structure, graphPositions.map(position => config.direction === 'right' ? orientPoint(position, 'right') : position), theme,
         { layered: kind === 'dag', direction: config.direction, labelWidth, measure });
@@ -144,7 +151,12 @@ export function createRenderer(kind, {
     if (destroyed) return false;
     try {
       if (target === 'data') {
-        structure = allowEmpty && value === null ? null : graphKind ? prepareGraph(value, kind) : prepareTree(value);
+        const next = allowEmpty && value === null ? null : kind === 'venn' ? prepareSetFamily(value) :
+          graphKind ? prepareGraph(value, kind) : prepareTree(value);
+        if (kind === 'venn' && next?.sets.length > 3) {
+          throw new Error('Venn diagram supports at most 3 sets. The Set Family data format allows more sets.');
+        }
+        structure = next;
         graphPositions = null;
       } else {
         const next = mergeTheme(value, colorScheme());

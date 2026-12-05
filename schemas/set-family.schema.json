@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://structviz.dev/schemas/set-family.schema.json",
+  "title": "StructViz Set Family Data v1",
+  "description": "A finite universe of elements and named subsets of that universe. Membership uses element IDs; layout and appearance are separate.",
+  "type": "object",
+  "required": ["elements", "sets"],
+  "additionalProperties": false,
+  "properties": {
+    "elements": { "type": "array", "items": { "$ref": "#/definitions/element" } },
+    "sets": { "type": "array", "items": { "$ref": "#/definitions/set" } },
+    "attributes": { "type": "object" }
+  },
+  "definitions": {
+    "element": {
+      "type": "object", "required": ["id"], "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "label": { "type": "string", "maxLength": 4096 },
+        "attributes": { "type": "object" }
+      }
+    },
+    "set": {
+      "type": "object", "required": ["id", "members"], "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "label": { "type": "string", "maxLength": 4096 },
+        "members": {
+          "type": "array", "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 512 }
+        },
+        "attributes": { "type": "object" }
+      }
+    }
+  }
+}
