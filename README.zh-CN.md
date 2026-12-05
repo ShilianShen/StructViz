@@ -24,7 +24,7 @@
 | 分层 DAG | `dag-layered.html` | `<structviz-dag>` | `dag.js` |
 | Venn | `set-family-venn.html` | `<structviz-venn>` | `set-family.js` |
 
-下载并解压仓库后打开 `./index.html`，即可同时预览全部六种可视化，所有查看与切换都在当前页面完成。展示页支持离线使用和窄屏布局，初始化时读取系统主题，之后通过按钮切换深浅色。根目录入口引用 `dist/` 中的组件和数据；单独使用发布目录时，也可以打开 `dist/index.html`。两个展示页与整个 `dist/` 一样纳入 Git，每次构建都会重新生成。
+下载并解压仓库后打开 `./index.html`，即可同时预览全部六种可视化，所有查看与切换都在当前页面完成。展示页支持离线使用和窄屏布局，初始化时读取系统主题，之后通过按钮切换深浅色。根目录入口引用 `dist/` 中的组件和数据。根目录展示页与整个 `dist/` 一样纳入 Git，每次构建都会重新生成。
 
 独立 HTML 按 `<数据类型>-<可视化名字>.html` 命名，前缀只取支持范围最大的结构。例如有向图力导向视图也接受 DAG 和有根树，因此使用 `digraph`；分层 DAG 视图要求无环，因此使用 `dag`。Tree 和 Icicle 都要求有根树，使用 `rooted-tree`。嵌入元素名称见上表。
 
@@ -278,11 +278,10 @@ npm ci
 npm run check
 ```
 
-`check` 执行核心测试，生成根目录 `index.html` 和下面的发布目录；发布目录包含另一个展示页、六个独立 Renderer、一个组件脚本和独立的数据示例：
+`check` 执行核心测试，生成根目录 `index.html` 和下面的发布目录；发布目录包含六个独立 Renderer、一个组件脚本和独立的数据示例：
 
 ```text
 dist/
-├── index.html
 ├── rooted-tree-icicle.html
 ├── rooted-tree-tree.html
 ├── digraph-force-directed.html
@@ -336,7 +335,7 @@ src/core/              共享加载、配置、校验、主题与 SVG 模块
 src/renderers/         Tree、Icicle、Graph、DAG 和 Venn 的纯布局函数
 src/embed.js           复用共享渲染器的嵌入组件
 src/shell.html         极简图形页面
-src/index.html         展示页模板，生成 index.html 和 dist/index.html
+src/index.html         展示页模板，生成根目录 index.html
 src/gallery.js         展示页转置和手动主题切换
 schemas/               可移植的 JSON Schema 协议
 themes/                默认主题与示例主题

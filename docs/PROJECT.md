@@ -249,10 +249,10 @@ from filenames. File pickers and import dialogs are deferred along with the rest
 of the application controls. Export support is deferred; no unused export module
 is kept. Pure layouts live in the flat `src/renderers/` directory, and the build
 generates the small boot entries. The gallery template in `src/index.html` generates
-both root `index.html` and `dist/index.html`, reusing one existing Web Component per
+only root `index.html`, reusing one existing Web Component per
 renderer from `structviz.js`. The root entry references `dist/structviz.js` and
-`dist/examples/`; the distribution entry references the same assets within its own
-directory. Use relative paths for local files and hosted repository subpaths.
+`dist/examples/`. Keep the gallery at the repository root and omit a duplicate
+gallery from `dist/`. Use relative paths for local files and hosted repository subpaths.
 Initialize each component with its external example data URL. A
 single Transpose button updates only `config.direction` on the existing instances
 while preserving the rest of each configuration. Keep component identity, loaded
@@ -272,8 +272,8 @@ selection is not persisted. Keep imported theme overrides, data, and other setti
 when toggling. Bundle `src/gallery.js` into the gallery HTML and use the existing
 theme JSON files for page colors. Standalone renderer pages retain their minimal
 interface and default system-following behavior.
-Both generated galleries are tracked in Git with the rest of `dist/` and
-recreated on each build; their shared source template remains tracked.
+The generated root gallery is tracked in Git with `dist/` and
+recreated on each build; its source template remains tracked.
 
 Respect browser security restrictions: `file://` cannot read arbitrary local JSON
 files. Reject relative local paths with a clear error directing users to drop or
@@ -336,7 +336,7 @@ reconnection reinstates rendering. Standalone files retain document-level input
 handling and remain embeddable through iframes.
 
 Keep `examples/embedded.html` in the source repository as a working integration
-example referencing `../dist/structviz.js`. The distribution contains `index.html`,
+example referencing `../dist/structviz.js`. The distribution contains
 `rooted-tree-icicle.html`, `rooted-tree-tree.html`, `digraph-force-directed.html`, `graph-force-directed.html`,
 `dag-layered.html`, `set-family-venn.html`, `structviz.js`, and an
 `examples/` directory containing `rooted-tree.js`,
@@ -380,7 +380,7 @@ directly, with `./index.html` as the gallery entry and artifacts under `./dist/`
   elements, and rejects more than three sets while preserving valid state. Tests
   check label bounds against every circle in both directions, plus offline
   loading, drop/paste, themes, mobile scrolling, dense regions, and components.
-- Builds leave a gallery, six standalone HTML files, one component script, and
+- Builds leave six standalone HTML files, one component script, and
   five structure-named JS data examples in dist/,
   including when stale output existed before the build. No sample data is embedded.
   The source ZIP includes these ready-to-use files without a build step;

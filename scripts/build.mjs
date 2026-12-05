@@ -60,7 +60,6 @@ function renderGallery(assetBase) {
     .replace('/*__STYLES__*/', () => styles).replace('<!--__RENDERERS__-->', () => previews)
     .replace('/*__SCRIPT__*/', () => gallery.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')) + licenseComment;
 }
-outputs.set('index.html', renderGallery(''));
 const rootGallery = renderGallery('dist/');
 
 // Compile everything before replacing the generated distribution and stale files.

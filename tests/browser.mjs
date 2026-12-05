@@ -25,8 +25,8 @@ const star = (id, vertices) => ({
 const chainData = ids => ({ vertices: ids.map(id => ({ id })),
   edges: ids.slice(1).map((id, index) => ({ source: ids[index], target: id })) });
 assert.deepEqual((await readdir(path.join(root, 'dist'))).sort(),
-  ['index.html', 'examples', 'structviz.js', ...Object.values(rendererFiles)].sort(),
-  'The distribution must contain a gallery, six standalone renderers, one component script, and separate examples');
+  ['examples', 'structviz.js', ...Object.values(rendererFiles)].sort(),
+  'The distribution must contain only six standalone renderers, one component script, and separate examples');
 assert.deepEqual((await readdir(path.join(root, 'dist/examples'))).sort(), exampleFiles.map(name => `${name}.js`).sort(),
   'Examples must be named by structure, with one shared rooted-tree dataset');
 const graphSamples = Object.fromEntries(await Promise.all(graphKinds.map(async kind =>
@@ -50,7 +50,8 @@ for (const kind of allKinds) {
   await cp(file, path.join(isolated, rendererFiles[kind]));
 }
 await cp(path.join(root, 'dist/structviz.js'), path.join(isolated, 'structviz.js'));
-await cp(path.join(root, 'dist/index.html'), path.join(isolated, 'index.html'));
+await cp(path.join(root, 'index.html'), path.join(isolated, 'index.html'));
+await cp(path.join(root, 'dist'), path.join(isolated, 'dist'), { recursive: true });
 await cp(path.join(root, 'dist/examples'), path.join(isolated, 'examples'), { recursive: true });
 const fixtures = new Map();
 const server = createServer(async (request, response) => {
@@ -62,7 +63,9 @@ const server = createServer(async (request, response) => {
   }
   let directory = path.join(root, 'dist');
   let relative = decodeURIComponent(pathname);
-  if (relative.startsWith('/site/')) {
+  if (relative === '/index.html') {
+    directory = path.resolve(root);
+  } else if (relative.startsWith('/site/')) {
     directory = path.resolve(root);
     relative = relative.slice('/site'.length);
   } else for (const folder of ['examples', 'schemas', 'themes', 'dist']) {

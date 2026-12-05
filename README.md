@@ -40,8 +40,7 @@ Both use the same rendering, validation, themes, and layout code.
 Download the repository using **Code → Download ZIP** on GitHub, then extract
 it. The included `dist/` directory is ready to use; no Node.js, npm, or build step
 is needed. Open `./index.html` to preview all six visualizations. It references
-the component script and examples in `dist/`; `dist/index.html` also works when
-using the distribution directory alone. Use the
+the component script and examples in `dist/`. Use the
 **Transpose** button to switch all previews between `down` and `right` in place,
 preserving imported data, themes, and other settings. All viewing and controls
 stay on the gallery page; renderer headings are plain text.
@@ -50,8 +49,8 @@ column on narrow screens. The gallery uses the available page width without a
 fixed maximum width. The gallery works offline. Its **Dark mode** button
 switches the page and all previews together. Each load reads the system theme
 once; later system changes do not affect the gallery, even before the first click.
-Reloading starts from the system theme again. Both generated gallery pages are
-tracked in the repository and recreated on each build, along with the rest of `dist/`.
+Reloading starts from the system theme again. The root gallery is
+tracked in the repository and recreated on each build, along with `dist/`.
 
 Open any renderer HTML in the downloaded `dist/` directory. Double-click the
 HTML: it automatically loads the matching external data script named by structure,
@@ -485,12 +484,11 @@ npm run check
 ```
 
 `check` runs core tests and generates the root `index.html` plus the distribution
-below, containing another gallery, six standalone renderers, one component script,
+below, containing six standalone renderers, one component script,
 and separate data examples:
 
 ```text
 dist/
-├── index.html
 ├── rooted-tree-icicle.html
 ├── rooted-tree-tree.html
 ├── digraph-force-directed.html
@@ -599,7 +597,7 @@ src/core/              Shared loading, configuration, validation, themes, and SV
 src/renderers/         Pure Tree, Icicle, Graph, DAG, and Venn layouts
 src/embed.js           Embedded custom elements using the shared renderer
 src/shell.html         Minimal diagram page
-src/index.html         Gallery template for generated index.html and dist/index.html
+src/index.html         Gallery template for generated root index.html
 src/gallery.js         Gallery transposition and manual theme controls
 schemas/               Portable JSON Schema contracts
 themes/                Default and example theme
