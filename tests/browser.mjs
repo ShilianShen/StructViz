@@ -201,6 +201,41 @@ try {
     for (const label of labels) assert.equal(label.text, textColor(label.fill), 'Icicle labels must contrast with their actual cell fill');
   }
 
+  const deepTreeIds = Array.from({ length: 16 }, (_, index) => `level-${index}`);
+  const deepTree = chainData(deepTreeIds);
+  async function treeFills() {
+    return page.locator('[data-node] [data-shape]').evaluateAll(nodes => nodes.map(node => node.getAttribute('fill')));
+  }
+  for (const kind of ['icicle', 'tree']) {
+    for (const direction of ['down', 'right']) {
+      await page.goto(await rendererURL(kind, { direction }));
+      await drop(deepTree);
+      for (const scheme of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme: scheme });
+        await assertBackground(scheme === 'light' ? '#ffffff' : '#000000');
+        const { palette } = mergeTheme({}, scheme);
+        const fills = await treeFills();
+        assert.deepEqual(fills.slice(0, palette.length), palette,
+          `${kind} must continue cycling through colors at every depth in ${direction} mode`);
+        for (let index = 1; index < fills.length; index++) {
+          assert.notEqual(fills[index], fills[index - 1], 'A deep chain must not inherit one color from its top-level branch');
+        }
+        assert.equal(fills[palette.length], fills[0], 'Tree colors must repeat when the palette is exhausted');
+        await drop({ ...deepTree, vertices: [...deepTree.vertices].reverse() });
+        assert.deepEqual(await treeFills(), fills, 'Vertex array order must not change rooted-tree colors');
+      }
+      await drop({ palette: ['#123456', '#abcdef'] }, true);
+      assert.deepEqual(await treeFills(), deepTreeIds.map((_, index) => index % 2 ? '#abcdef' : '#123456'));
+      await drop({ palette: ['#abc'] }, true);
+      assert.deepEqual([...new Set(await treeFills())], ['#abc'], 'A single-color custom palette must remain valid');
+      if (process.env.STRUCTVIZ_SCREENSHOT_DIR) {
+        await drop({}, true);
+        await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-${kind}-deep-colors-${direction}.png`) });
+      }
+    }
+  }
+  await page.emulateMedia({ colorScheme: 'light' });
+
   for (const direction of ['down', 'right']) {
     await page.goto(await rendererURL('icicle', { direction, dataUrl: 'examples/rooted-tree.js' }));
     await page.locator('[data-node="structviz"] text').waitFor();

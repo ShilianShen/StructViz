@@ -36,7 +36,7 @@ export function svgLabel(text, attributes, background, overlays = []) {
 export function addNode(parent, node, geometry, theme, {
   shape = 'rect', labels = true, labelWidth = Infinity, vertical = false, measure = createTextMeasurer(theme),
 } = {}) {
-  const fill = theme.palette[node.branch % theme.palette.length];
+  const fill = theme.palette[node.index % theme.palette.length];
   const group = svgElement('g', {
     'data-node': node.id,
     'aria-label': `${node.label}, ${node.leaves} leaves, weight ${node.value}`,

@@ -72,6 +72,9 @@ test('tree roots are inferred and outgoing edge order overrides vertex array ord
   assert.equal(tree.root.id, 'root');
   assert.deepEqual(tree.root.children.map(node => node.id), ['b', 'a']);
   assert.deepEqual(tree.nodes.map(node => node.id), ['root', 'b', 'a', 'leaf']);
+  assert.deepEqual(tree.nodes.map(node => node.index), [0, 1, 2, 3]);
+  const reordered = prepareTree({ ...data, vertices: [...data.vertices].reverse() });
+  assert.deepEqual(reordered.nodes.map(node => [node.id, node.index]), tree.nodes.map(node => [node.id, node.index]));
 });
 
 test('rooted-tree interpretation depends on edge direction without a root declaration', () => {

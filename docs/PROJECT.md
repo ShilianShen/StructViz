@@ -151,6 +151,11 @@ that cannot be placed clear of node shapes and existing labels.
   centers each parent between its first and last child.
 - Colors, fonts, borders, gaps, and corner radii belong in Theme. Themes do not
   change nodes, order, or weights.
+- Tree Diagram and Icicle cycle through the palette per node in depth-first
+  preorder, starting at the root and following outgoing edge order. Descendants
+  do not inherit a fixed top-level branch color. Repeat colors when the palette
+  is exhausted; a single-color custom palette remains valid. Both views use the
+  same node colors regardless of vertex array order, layout direction, or sizing.
 - Default styling uses a pure white background with black text in light mode,
   and a pure black background with white text in dark mode. Keep edges, borders,
   secondary surfaces, and error panels neutral. Use subdued gray edges and subtle

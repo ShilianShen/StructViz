@@ -13,19 +13,19 @@ export function prepareTree(data) {
   }
   const nodes = [];
   const byId = new Map();
-  const stack = [{ vertex: root, parent: null, depth: 0, branch: 0 }];
+  const stack = [{ vertex: root, parent: null, depth: 0 }];
   while (stack.length) {
     const item = stack.pop();
     if (item.depth > LIMITS.depth) throw new Error(`Tree exceeds the maximum depth of ${LIMITS.depth}.`);
     if (byId.has(item.vertex.id)) throw new Error('Tree contains a directed cycle.');
-    const node = { data: item.vertex.data, parent: item.parent, depth: item.depth, branch: item.branch,
+    const node = { data: item.vertex.data, parent: item.parent, depth: item.depth, index: nodes.length,
       id: item.vertex.id, label: item.vertex.label, children: [] };
     nodes.push(node);
     byId.set(node.id, node);
     if (node.parent) node.parent.children.push(node);
     const children = item.vertex.outgoing.map(edge => edge.target);
     for (let i = children.length - 1; i >= 0; i--) {
-      stack.push({ vertex: children[i], parent: node, depth: node.depth + 1, branch: node.depth === 0 ? i : node.branch });
+      stack.push({ vertex: children[i], parent: node, depth: node.depth + 1 });
     }
   }
   if (nodes.length !== graph.nodes.length) throw new Error('Tree must be connected and acyclic; disconnected vertices or cycles were found.');

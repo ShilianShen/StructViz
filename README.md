@@ -313,6 +313,10 @@ surfaces support seven muted, discrete spectrum colors: red, blue, yellow,
 violet, green, orange, and cyan. Warm and cool hues are interleaved to distinguish
 neighboring branches and nodes while keeping saturation restrained. Dark mode
 uses soft, lighter variants in the same order.
+Tree and Icicle cycle through the palette per node in depth-first preorder,
+following outgoing edge order. Descendants do not inherit a fixed branch color;
+colors repeat when the palette is exhausted. Both views assign the same colors,
+independently of vertex array order, layout direction, and sizing.
 All diagram labels use plain text with no background box, outline, or halo. A shared
 rule chooses pure black or white for the higher contrast: against the cell fill in
 Icicle, the canvas in Tree/Graph/DAG (including edge labels), and the composited
@@ -534,6 +538,8 @@ themes, unsafe text, validation failures, configured HTTP URL loading,
 stale-request handling, 5,000-node SVG rendering, and mobile sizing.
 They also verify live light/dark changes, persistent custom overrides, and both
 README image sources, plus both layout directions and their scroll boundaries.
+Deep-tree color checks cover both rooted-tree views, palette cycling past seven
+levels, vertex array reordering, and custom one- and two-color palettes.
 Configuration tests edit actual standalone HTML files and verify that address-bar
 parameters are ignored.
 They start a temporary loopback server only for HTTP tests.
