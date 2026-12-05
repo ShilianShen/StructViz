@@ -24,7 +24,7 @@
 | 分层 DAG | `dag-layered.html` | `<structviz-dag>` | `dag.js` |
 | Venn | `set-family-venn.html` | `<structviz-venn>` | `set-family.js` |
 
-下载并解压仓库后打开 `./index.html`，即可同时预览全部六种可视化，所有查看与切换都在当前页面完成。展示页支持离线使用和窄屏布局，初始化时读取系统主题，之后通过按钮切换深浅色。根目录入口引用 `dist/` 中的组件和根目录 `examples/` 中的数据。根目录展示页与整个 `dist/` 一样纳入 Git，每次构建都会重新生成。
+下载并解压仓库后打开 `./index.html`，先选择数据类型，再选择允许的可视化方式，即可查看对应图形，所有查看与切换都在当前页面完成。展示页支持离线使用和窄屏布局，初始化时读取系统主题，之后通过按钮切换深浅色。根目录入口引用 `dist/` 中的组件和根目录 `examples/` 中的数据。根目录展示页与整个 `dist/` 一样纳入 Git，每次构建都会重新生成。
 
 独立 HTML 按 `<数据类型>-<可视化名字>.html` 命名，前缀只取支持范围最大的结构。例如有向图力导向视图也接受 DAG 和有根树，因此使用 `digraph`；分层 DAG 视图要求无环，因此使用 `dag`。Tree 和 Icicle 都要求有根树，使用 `rooted-tree`。嵌入元素名称见上表。
 
@@ -32,7 +32,17 @@
 
 ## 打开渲染器
 
-在 GitHub 点击 **Code → Download ZIP** 下载仓库并解压。仓库内的 `dist/` 已构建好，无须安装 Node.js、npm 或自行构建。打开 `./index.html`，可以查看全部六种视图。点击 **Transpose（转置）** 按钮，可将所有预览在 `down` 和 `right` 之间原地切换，保留已导入的数据、主题及其他设置。标题为普通文字，所有查看与切换都在当前页面完成。每种视图只保留一个预览，宽屏两列、窄屏一列，利用页面可用宽度，不再设置固定的最大页面宽度。展示页支持本地离线打开。**Dark mode（深色模式）** 按钮统一切换页面和全部预览的深浅色；每次打开时只读取一次系统主题，之后即使尚未点击按钮，也不会自动跟随系统变化。刷新后重新读取系统主题。
+在 GitHub 点击 **Code → Download ZIP** 下载仓库并解压。仓库内的 `dist/` 已构建好，无须安装 Node.js、npm 或自行构建。打开 `./index.html`，先选择 **Data type（数据类型）**，再选择允许的 **Visualization（可视化）**。完成两步选择前不渲染图形、不加载示例数据；之后只创建一个可视化组件，使用所选数据类型在根目录 `examples/` 中的示例。切换数据类型会清空旧视图，并要求重新选择可视化；每次选择可视化都会重新加载该类型的标准示例。
+
+| 数据类型 | 可选可视化 |
+| --- | --- |
+| 有根树 | Icicle、Tree、分层 DAG、有向力导向图、无向力导向图 |
+| DAG | 分层 DAG、有向力导向图、无向力导向图 |
+| 有向图 | 有向力导向图 |
+| 无向图 | 无向力导向图 |
+| 集合族 | Venn |
+
+可选范围按无需转换即可支持该结构的视图限定；导入数据仍须通过渲染器校验和资源限额检查。**Transpose（转置）** 将当前图形在 `down` 和 `right` 之间切换，保留已导入的数据、主题及其他设置。**Dark mode（深色模式）** 统一切换页面和当前图形的深浅色。方向与深浅色设置会沿用到新选择的视图。标题为普通文字，查看与切换均在当前页面完成。单个预览利用可用页面宽度，支持宽窄屏及本地离线打开。每次打开时只读取一次系统主题，之后不跟随系统变化；刷新后清空选择并重新读取系统主题。
 
 直接使用解压后 `dist/` 目录中的各个 Renderer HTML。双击 HTML 即可自动加载按数据结构命名的外部脚本：Tree 和 Icicle 共用 `../examples/rooted-tree.js`，DAG 使用 `../examples/dag.js`，无须服务器。复制 `dist/` 时，也要将根目录 `examples/` 放在它旁边，或将 `dataUrl` 改为自己的数据脚本。默认主题已内嵌，数据仍独立存放。也可以单独复制 HTML 到任意目录，将 `dataUrl` 设为 `null`，然后拖入或粘贴 JSON。
 
@@ -148,7 +158,7 @@ Set Family 声明有限的元素全集 `elements`，以及这些元素上的具�
 
 元素 ID 和集合 ID 分别要求非空且唯一，两者属于不同命名空间。元素和集合均可声明纯文本 `label`（默认使用 ID）及 `attributes` 对象，整体也可带 `attributes`。每个集合必须声明 `members` 数组，引用已声明的元素 ID；未知引用和重复成员会被拒绝。允许空集、ID 不同但成员相同的集合、没有集合及空的元素全集。元素可属于任意多个集合，也可不属于任何集合。数组顺序决定集合配色及相同归属区域内的元素排列。坐标、颜色和未知字段会被拒绝。参见 [Set Family Schema](schemas/set-family.schema.json) 和[三集合示例](examples/set-family.js)。
 
-打开 `dist/set-family-venn.html`，或将上述对象赋给 `<structviz-venn>` 的 `data` 属性。展示页已包含 Venn 预览，沿用拖拽、粘贴、外部数据脚本、主题、保留有效图形的错误处理和嵌入机制。独立文件默认加载 `../examples/set-family.js`。
+打开 `dist/set-family-venn.html`，或将上述对象赋给 `<structviz-venn>` 的 `data` 属性。在展示页选择集合族和 Venn 即可查看其示例，沿用拖拽、粘贴、外部数据脚本、主题、保留有效图形的错误处理和嵌入机制。独立文件默认加载 `../examples/set-family.js`。
 
 Venn 支持 **0–3 个集合**。声明的元素构成隐含的全集，重叠的等大圆分别表示集合；每个元素恰好出现一次，放在与其归属完全一致的区域内。不属于任何集合的元素放在圆外。集合名称和成员数量通过悬停查看，元素悬停信息包含完整标签、ID 和所属集合。即使某些区域没有元素，也保留所有布尔区域，包括不相交、嵌套、相同及空集合的情形。这是示意性的 Venn Diagram，**区域面积不表示元素数量**，不按数据拟合成 Euler Diagram。密集区域会扩展画布，使用原生滚动查看；标签按实际字体宽度适配，完整文字保留在悬停信息中。转置会移动集合圆和归属区域，文字保持水平。`sizing` 不影响 Venn。元素标签与其他视图统一采用透明、按背景对比度选色的文字。
 
@@ -291,9 +301,9 @@ dist/
 └── structviz.js
 ```
 
-构建将 JavaScript、依赖、CSS、默认主题和许可声明内嵌到运行产物中。编译成功后会替换 `dist/` 并清除旧产物，请将自己的数据和主题文件放在这个生成目录之外。根目录 `examples/` 维护五份唯一的 JS 数据源：Tree 和 Icicle 共用 `rooted-tree.js`，其余为 `dag.js`、`digraph.js`、`graph.js` 和 `set-family.js`，文件名描述数据结构。构建不修改这些源文件，也不再生成 `dist/examples/`。数据保存在这些外部脚本中，不打包进 Renderer HTML 或 `structviz.js`。其他示例、主题、Schema 和项目许可证保留在仓库原目录。展示页复用 `structviz.js` 中的组件，加载各个 Renderer 的默认数据。`structviz.js` 提供六个嵌入自定义元素，无须额外样式或运行时文件。生成的 `dist/` 文件纳入 Git，使源码下载后即可使用。修改渲染器源码、Schema、主题或展示页模板后，请运行 `npm run build`，将更新后的 `index.html` 和 `dist/` 文件与源码改动一同提交。CI 会重新构建，并要求 `git status --porcelain -- index.html dist/` 输出为空，检查产物中是否存在改动、缺失或未纳入 Git 的文件。依赖目录仍由 Git 忽略。
+构建将 JavaScript、依赖、CSS、默认主题和许可声明内嵌到运行产物中。编译成功后会替换 `dist/` 并清除旧产物，请将自己的数据和主题文件放在这个生成目录之外。根目录 `examples/` 维护五份唯一的 JS 数据源：Tree 和 Icicle 共用 `rooted-tree.js`，其余为 `dag.js`、`digraph.js`、`graph.js` 和 `set-family.js`，文件名描述数据结构。构建不修改这些源文件，也不再生成 `dist/examples/`。数据保存在这些外部脚本中，不打包进 Renderer HTML 或 `structviz.js`。其他示例、主题、Schema 和项目许可证保留在仓库原目录。展示页复用 `structviz.js` 中的组件，加载所选数据类型的示例。`structviz.js` 提供六个嵌入自定义元素，无须额外样式或运行时文件。生成的 `dist/` 文件纳入 Git，使源码下载后即可使用。修改渲染器源码、Schema、主题或展示页模板后，请运行 `npm run build`，将更新后的 `index.html` 和 `dist/` 文件与源码改动一同提交。CI 会重新构建，并要求 `git status --porcelain -- index.html dist/` 输出为空，检查产物中是否存在改动、缺失或未纳入 Git 的文件。依赖目录仍由 Git 忽略。
 
-浏览器测试覆盖根目录入口的离线打开和 HTTP 子路径访问。展示页为每种视图保留一个组件实例。转置只更新各实例的 `config.direction`，不重载页面或数据源。独立渲染器默认向下布局，其可编辑配置也支持向右布局。
+浏览器测试覆盖根目录入口的离线打开和 HTTP 子路径访问。展示页仅挂载当前选中的组件，加载所选数据类型的示例。转置只更新当前实例的 `config.direction`，不重载页面或数据源。独立渲染器默认向下布局，其可编辑配置也支持向右布局。
 
 ```sh
 npm test                          # 数据协议、布局、主题、加载器和大树测试
@@ -312,7 +322,7 @@ PLAYWRIGHT_CHANNEL=chrome npm run test:browser
 
 深层树配色检查覆盖 Tree 和 Icicle，验证超过七层后仍逐节点轮换颜色、重排顶点数组后配色不变，以及自定义单色和双色调色板。
 
-展示页测试验证每种视图仅有一个预览、鼠标和键盘均可离线切换两个方向、再次转置恢复原布局、组件和数据对象不变、数据源不重载、粘贴的数据和导入的主题得到保留、宽窄屏列数正确、超过 1440px 的宽屏可继续扩展，以及标题保留为普通文字、点击后仍停留在展示页。主题测试覆盖初始化读取系统偏好、手动切换前后均不跟随系统变化、鼠标与键盘切换、数据和主题及方向保留，以及刷新后重新读取系统偏好。
+展示页测试覆盖本地离线和 HTTP 子路径下的两步选择流程：初始不请求示例数据、各类型的可选范围、所有允许的类型与视图组合、只挂载一个可视化、清空选择及替换视图。同时验证鼠标和键盘转置、布局恢复、组件及数据对象保留、控件切换不重载来源、导入数据和主题保留、宽窄屏布局、固定主题模式及刷新后重新读取系统主题。
 
 嵌入测试覆盖 iframe 尺寸、本地离线组件、注册前赋值、多实例独立性、父页面样式与输入隔离、属性实时更新、隐藏元素、移除后重挂载，以及请求取消。
 
@@ -330,7 +340,7 @@ src/renderers/         Tree、Icicle、Graph、DAG 和 Venn 的纯布局函数
 src/embed.js           复用共享渲染器的嵌入组件
 src/shell.html         极简图形页面
 src/index.html         展示页模板，生成根目录 index.html
-src/gallery.js         展示页转置和手动主题切换
+src/gallery.js         数据类型与视图选择、转置及主题切换
 schemas/               可移植的 JSON Schema 协议
 themes/                默认主题与示例主题
 examples/              JS 数据源、JSON 示例和嵌入示例
@@ -344,7 +354,7 @@ dist/                  纳入 Git 的 HTML 与组件脚本，引用根目录 exa
 
 ## GitHub Pages
 
-用户下载源码 ZIP 即可取得可直接使用的 `index.html`、`dist/` 和 `examples/` 文件，无须从 GitHub Release 或 Actions 构建产物下载。**Verify** 工作流会测试改动，并检查根目录展示页和发布目录与重新构建的结果是否一致。在 **Settings → Pages → Build and deployment** 中选择 **Deploy from a branch**，分支选 **main**，目录选 **/(root)**。GitHub Pages 直接发布仓库根目录中已提交的文件，无须自定义 Actions 部署工作流；Verify 仅负责测试和生成文件一致性检查，不部署网站。访问站点根目录的 `./index.html` 查看全部视图，或打开 `./dist/rooted-tree-icicle.html`、`./dist/dag-layered.html` 等独立 Renderer。资源路径均为相对路径，支持托管在仓库子路径下。如配置自己的 JSON 来源地址，需要另行托管对应文件。渲染器下载后若要离线自动加载数据，需将引用的 JS 数据文件保留在配置指定的相对路径；单独复制 HTML 时，可将 `dataUrl` 设为 `null`，然后拖入或粘贴 JSON。
+用户下载源码 ZIP 即可取得可直接使用的 `index.html`、`dist/` 和 `examples/` 文件，无须从 GitHub Release 或 Actions 构建产物下载。**Verify** 工作流会测试改动，并检查根目录展示页和发布目录与重新构建的结果是否一致。在 **Settings → Pages → Build and deployment** 中选择 **Deploy from a branch**，分支选 **main**，目录选 **/(root)**。GitHub Pages 直接发布仓库根目录中已提交的文件，无须自定义 Actions 部署工作流；Verify 仅负责测试和生成文件一致性检查，不部署网站。访问站点根目录的 `./index.html` 选择数据类型和可视化，或打开 `./dist/rooted-tree-icicle.html`、`./dist/dag-layered.html` 等独立 Renderer。资源路径均为相对路径，支持托管在仓库子路径下。如配置自己的 JSON 来源地址，需要另行托管对应文件。渲染器下载后若要离线自动加载数据，需将引用的 JS 数据文件保留在配置指定的相对路径；单独复制 HTML 时，可将 `dataUrl` 设为 `null`，然后拖入或粘贴 JSON。
 
 ## 许可证
 

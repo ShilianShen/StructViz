@@ -20,9 +20,7 @@
       margin: 8px 0 24px;
     }
     .gallery {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 24px;
+      min-width: 0;
     }
     article {
       min-width: 0;
@@ -44,7 +42,17 @@
       margin-bottom: 24px;
       font-size: 14px;
     }
-    button {
+    .selection {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    label {
+      display: grid;
+      gap: 6px;
+    }
+    button, select {
       padding: 6px 12px;
       border: 1px solid var(--border);
       border-radius: 4px;
@@ -57,7 +65,11 @@
       background: var(--foreground);
       color: var(--background);
     }
-    button:focus-visible {
+    button:disabled, select:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    button:focus-visible, select:focus-visible {
       outline: 2px solid var(--foreground);
       outline-offset: 3px;
     }
@@ -68,7 +80,7 @@
     }
     @media (max-width: 800px) {
       main { padding: 20px 12px; }
-      .gallery { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+      .selection > label { width: 100%; }
     }
   </style>
 </head>
@@ -76,46 +88,33 @@
   <main>
     <h1>StructViz</h1>
     <p>One structure. Many perspectives.</p>
+    <div class="selection">
+      <label for="data-type">1. Data type
+        <select id="data-type">
+          <option value="">Choose a data type</option>
+          <option value="rooted-tree">Rooted tree</option>
+          <option value="dag">Directed acyclic graph (DAG)</option>
+          <option value="digraph">Directed graph</option>
+          <option value="graph">Undirected graph</option>
+          <option value="set-family">Set family</option>
+        </select>
+      </label>
+      <label for="visualization">2. Visualization
+        <select id="visualization" disabled>
+          <option value="">Choose a data type first</option>
+        </select>
+      </label>
+    </div>
     <div class="controls">
-      <button id="transpose" type="button" aria-pressed="false" aria-label="Transpose all previews">Transpose</button>
+      <button id="transpose" type="button" aria-pressed="false" aria-label="Transpose visualization" disabled>Transpose</button>
       <span id="direction" aria-live="polite">Direction: Down</span>
       <button id="dark-mode" type="button" aria-pressed="false">Dark mode</button>
     </div>
-    <section class="gallery" aria-label="Visualization gallery">
-      
-      <article id="icicle">
-        <h2>Icicle plot</h2>
-        <structviz-icicle class="preview" data-source="examples/rooted-tree.js" aria-label="Icicle plot"></structviz-icicle>
-      </article>
-
-      <article id="tree">
-        <h2>Tree diagram</h2>
-        <structviz-tree class="preview" data-source="examples/rooted-tree.js" aria-label="Tree diagram"></structviz-tree>
-      </article>
-
-      <article id="digraph">
-        <h2>Directed force graph</h2>
-        <structviz-digraph class="preview" data-source="examples/digraph.js" aria-label="Directed force graph"></structviz-digraph>
-      </article>
-
-      <article id="graph">
-        <h2>Undirected force graph</h2>
-        <structviz-graph class="preview" data-source="examples/graph.js" aria-label="Undirected force graph"></structviz-graph>
-      </article>
-
-      <article id="dag">
-        <h2>Layered DAG</h2>
-        <structviz-dag class="preview" data-source="examples/dag.js" aria-label="Layered DAG"></structviz-dag>
-      </article>
-
-      <article id="venn">
-        <h2>Venn diagram</h2>
-        <structviz-venn class="preview" data-source="examples/set-family.js" aria-label="Venn diagram"></structviz-venn>
-      </article>
-    </section>
+    <p id="selection-status" role="status">Choose a data type, then a visualization.</p>
+    <section class="gallery" aria-label="Selected visualization"></section>
   </main>
   <script src="./dist/structviz.js"></script>
-  <script>(()=>{var c={background:"#ffffff",foreground:"#000000",muted:"#737373",surface:"#f7f7f7",border:"#e5e5e5",fontFamily:"system-ui",fontSize:13,palette:["#b85c5c","#527da8","#b59a40","#8770a5","#58856a","#b57a3c","#43888c"],borderRadius:4,gap:3,tree:{linkColor:"#a3a3a3",linkWidth:1.5},graph:{edgeColor:"#a3a3a3",edgeWidth:1.5}};var d={background:"#000000",foreground:"#ffffff",muted:"#a3a3a3",surface:"#121212",border:"#303030",palette:["#ce8787","#86a6cb","#c8b86f","#ad98c6","#83ac92","#cda071","#77afb3"],tree:{linkColor:"#737373"},graph:{edgeColor:"#737373"}};var a=document.querySelectorAll(".gallery .preview"),i=document.getElementById("dark-mode"),r=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";function f(){let e=r==="dark"?d:c;for(let t of["background","foreground","border"])document.documentElement.style.setProperty(`--${t}`,e[t]);document.documentElement.style.colorScheme=r,i.setAttribute("aria-pressed",String(r==="dark"));for(let t of a)t.config={...t.config,colorScheme:r}}for(let e of a)e.config={dataUrl:e.dataset.source,colorScheme:r};f();i.addEventListener("click",()=>{r=r==="dark"?"light":"dark",f()});var o=document.getElementById("transpose");o.addEventListener("click",()=>{let e=o.getAttribute("aria-pressed")!=="true",t=e?"right":"down";for(let n of a)n.config={...n.config,direction:t};o.setAttribute("aria-pressed",String(e)),document.getElementById("direction").textContent=`Direction: ${e?"Right":"Down"}`});})();
+  <script>(()=>{var g={background:"#ffffff",foreground:"#000000",muted:"#737373",surface:"#f7f7f7",border:"#e5e5e5",fontFamily:"system-ui",fontSize:13,palette:["#b85c5c","#527da8","#b59a40","#8770a5","#58856a","#b57a3c","#43888c"],borderRadius:4,gap:3,tree:{linkColor:"#a3a3a3",linkWidth:1.5},graph:{edgeColor:"#a3a3a3",edgeWidth:1.5}};var u={background:"#000000",foreground:"#ffffff",muted:"#a3a3a3",surface:"#121212",border:"#303030",palette:["#ce8787","#86a6cb","#c8b86f","#ad98c6","#83ac92","#cda071","#77afb3"],tree:{linkColor:"#737373"},graph:{edgeColor:"#737373"}};var d={icicle:"Icicle plot",tree:"Tree diagram",dag:"Layered DAG",digraph:"Directed force graph",graph:"Undirected force graph",venn:"Venn diagram"},h={"rooted-tree":["icicle","tree","dag","digraph","graph"],dag:["dag","digraph","graph"],digraph:["digraph"],graph:["graph"],"set-family":["venn"]},f=document.querySelector(".gallery"),r=document.getElementById("data-type"),i=document.getElementById("visualization"),l=document.getElementById("selection-status"),m=document.getElementById("dark-mode"),c=document.getElementById("transpose"),t=null,n=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light",o="down";function p(){let e=n==="dark"?u:g;for(let a of["background","foreground","border"])document.documentElement.style.setProperty(`--${a}`,e[a]);document.documentElement.style.colorScheme=n,m.setAttribute("aria-pressed",String(n==="dark")),t&&(t.config={...t.config,colorScheme:n})}function y(){f.replaceChildren(),t=null,c.disabled=!0}r.addEventListener("change",()=>{y();let e=h[r.value]??[];i.replaceChildren(new Option(e.length?"Choose a visualization":"Choose a data type first",""));for(let a of e)i.add(new Option(d[a],a));i.disabled=e.length===0,l.textContent=e.length?"Choose a visualization.":"Choose a data type, then a visualization."});i.addEventListener("change",()=>{y();let e=i.value;if(!h[r.value]?.includes(e)){l.textContent="Choose a visualization.";return}let a=document.createElement("article");a.id=e;let s=document.createElement("h2");s.textContent=d[e],t=document.createElement(`structviz-${e}`),t.className="preview",t.setAttribute("aria-label",d[e]),t.config={dataUrl:`examples/${r.value}.js`,colorScheme:n,direction:o},a.append(s,t),f.append(a),c.disabled=!1,l.textContent=`${r.selectedOptions[0].textContent} \u2014 ${d[e]}`});p();m.addEventListener("click",()=>{n=n==="dark"?"light":"dark",p()});c.addEventListener("click",()=>{o=o==="down"?"right":"down",t&&(t.config={...t.config,direction:o}),c.setAttribute("aria-pressed",String(o==="right")),document.getElementById("direction").textContent=`Direction: ${o==="right"?"Right":"Down"}`});})();
 </script>
 </body>
 </html>

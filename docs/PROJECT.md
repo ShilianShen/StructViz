@@ -149,8 +149,8 @@ that cannot be placed clear of node shapes and existing labels.
   boxes; choose black or white using circle opacity and paint order.
 - Integrate through the existing loader, theme, error, and component lifecycle code.
   Build `set-family-venn.html` and `<structviz-venn>` inside `structviz.js`,
-  using the canonical root `examples/set-family.js`; include one gallery preview. Keep
-  dependencies and all existing vertex-edge contracts unchanged.
+  using the canonical root `examples/set-family.js`; offer Venn for the Set Family
+  gallery selection. Keep dependencies and all existing vertex-edge contracts unchanged.
 
 ## Layout and Appearance Boundaries
 
@@ -251,29 +251,36 @@ from filenames. File pickers and import dialogs are deferred along with the rest
 of the application controls. Export support is deferred; no unused export module
 is kept. Pure layouts live in the flat `src/renderers/` directory, and the build
 generates the small boot entries. The gallery template in `src/index.html` generates
-only root `index.html`, reusing one existing Web Component per
-renderer from `structviz.js`. The root entry references `dist/structviz.js` and
-root `examples/`. Keep the gallery at the repository root and omit a duplicate
-gallery from `dist/`. Use relative paths for local files and hosted repository subpaths.
-Initialize each component with its external example data URL. A
-single Transpose button updates only `config.direction` on the existing instances
-while preserving the rest of each configuration. Keep component identity, loaded
-data, imported themes, and pending source requests across transposition; do not
-navigate, reload sources, or generate direction-specific HTML files. A second
-click restores `down`; the button exposes its toggle state and the current
-direction is visible. Keep renderer headings as plain text; viewing and controls
-stay on the gallery page without navigation links.
-Use two preview columns on wide screens and one on narrow screens, without a
-fixed maximum page width. Derive preview
-headings and components from the build targets to keep the gallery complete. Support
-offline use. The gallery reads the system color scheme once during initialization
-and uses explicit `light` or `dark` preview configurations. A Dark mode toggle
-changes the page and all previews in place; subsequent system changes are ignored
-from initialization onward. Reloading reads the system preference again; manual
-selection is not persisted. Keep imported theme overrides, data, and other settings
-when toggling. Bundle `src/gallery.js` into the gallery HTML and use the existing
-theme JSON files for page colors. Standalone renderer pages retain their minimal
-interface and default system-following behavior.
+only root `index.html`, using existing Web Components from `structviz.js`.
+The root entry references `dist/structviz.js` and root `examples/`, with relative
+paths supporting offline files and hosted repository subpaths. Omit a duplicate
+gallery from `dist/`.
+
+The gallery starts with no preview or example request. Require users to choose a
+data type first, then a visualization from that type's allowed list. Rooted trees
+offer Icicle, Tree, Layered DAG, directed force graph, and undirected force graph;
+DAGs offer Layered DAG and both force graphs; general directed graphs offer the
+directed force graph; undirected graphs offer the undirected force graph; Set
+Family offers Venn. These choices require no data conversion; imported data still
+undergoes renderer validation and resource limits. Changing the type removes the
+current component, clears the visualization choice, and updates the allowed list.
+Selecting a visualization mounts only that component and loads the selected type's
+canonical `examples/<data-type>.js`, even when the renderer's standalone default
+uses a different type. Selecting another visualization replaces the component and
+reloads the type's example. Disable Transpose while no component is mounted.
+
+Transpose updates only `config.direction` on the current instance, preserving its
+identity, loaded data, theme, other settings, and pending source requests. A second
+click restores `down`. Keep visible direction text and toggle state. The gallery
+reads the system color scheme once per load; Dark mode changes page and preview
+colors in place and ignores later system changes. Preserve imported data, theme
+overrides, and other settings during these control changes. Carry direction and
+color mode into newly selected visualizations. Reloading clears selections and
+reads the system theme again. Use one preview across the available page width,
+with controls wrapping on narrow screens and headings remaining plain text.
+Bundle `src/gallery.js` into the gallery HTML and reuse the existing theme JSON
+files. Standalone renderer pages retain their minimal interface and default
+system-following behavior.
 The generated root gallery is tracked in Git with `dist/` and
 recreated on each build; its source template remains tracked.
 

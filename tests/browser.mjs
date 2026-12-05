@@ -327,6 +327,8 @@ try {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.setViewportSize({ width: 1200, height: 800 });
   await page.goto(pathToFileURL(path.join(isolated, 'index.html')).href);
+  await page.locator('#data-type').selectOption('set-family');
+  await page.locator('#visualization').selectOption('venn');
   const venn = page.locator('structviz-venn');
   await venn.locator('[data-element]').first().waitFor();
   await venn.evaluate(element => { element.config = { ...element.config, dataUrl: null }; });
@@ -335,7 +337,7 @@ try {
   assert.deepEqual(await venn.evaluate(element => element.data), familySample, 'Rejected updates must retain the valid data property');
   await venn.evaluate((element, data) => { element.data = data; element.theme = { palette: ['#abc'] }; }, familySample);
   const downVenn = await venn.locator('[data-set] circle').evaluateAll(circles => circles.map(circle => [circle.getAttribute('cx'), circle.getAttribute('cy')]));
-  await page.getByRole('button', { name: 'Transpose all previews' }).click();
+  await page.getByRole('button', { name: 'Transpose visualization' }).click();
   assert.notDeepEqual(await venn.locator('[data-set] circle').evaluateAll(circles => circles.map(circle => [circle.getAttribute('cx'), circle.getAttribute('cy')])), downVenn);
   await page.getByRole('button', { name: 'Dark mode', exact: true }).click();
   assert.equal(await venn.locator('svg > rect').getAttribute('fill'), '#000000');
@@ -1023,6 +1025,28 @@ try {
     assert.equal(await frame.locator('#viewport').evaluate(element => element.clientHeight),260);
   }
 
+  const allowedViews = {
+    'rooted-tree': ['icicle', 'tree', 'dag', 'digraph', 'graph'],
+    dag: ['dag', 'digraph', 'graph'], digraph: ['digraph'], graph: ['graph'], 'set-family': ['venn'],
+  };
+  const galleryData = { 'rooted-tree': sample, ...graphSamples, 'set-family': familySample };
+  async function chooseView(type, kind) {
+    await page.locator('#data-type').selectOption(type);
+    assert.equal(await page.locator('.preview').count(), 0, 'Changing data type must clear the previous visualization');
+    assert.equal(await page.locator('#transpose').isDisabled(), true);
+    assert.deepEqual(await page.locator('#visualization option').evaluateAll(options => options.map(option => option.value)),
+      ['', ...allowedViews[type]], 'Only views supported by the selected type may be offered');
+    assert.equal(await page.locator('#visualization').inputValue(), '', 'Each type change requires an explicit visualization choice');
+    await page.locator('#visualization').selectOption(kind);
+    const preview = page.locator('.gallery .preview');
+    await preview.locator(kind === 'venn' ? '[data-element]' : '[data-node]').first().waitFor();
+    assert.equal(await preview.count(), 1, 'Only the selected visualization may be mounted');
+    assert.equal(await preview.evaluate(element => element.localName), `structviz-${kind}`);
+    assert.equal(await preview.evaluate(element => element.error), null);
+    assert.deepEqual(await preview.evaluate(element => element.data), galleryData[type], 'All views must use the selected data type example');
+    assert.equal(await page.locator('#transpose').isDisabled(), false);
+    return preview;
+  }
   await context.setOffline(true);
   for (const scheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: scheme });
@@ -1031,145 +1055,96 @@ try {
     const recordGalleryRequest = request => galleryRequests.push(request.url());
     page.on('request', recordGalleryRequest);
     await page.goto(pathToFileURL(path.join(isolated, 'index.html')).href);
-    const transpose = page.getByRole('button', { name: 'Transpose all previews' });
+    assert.equal(await page.locator('.preview').count(), 0, 'The gallery must wait for both selections before rendering');
+    assert.equal(await page.locator('#visualization').isDisabled(), true);
+    assert.equal(galleryRequests.some(url => /examples\/.*\.js$/.test(url)), false, 'No example data may load before selection');
+    const transpose = page.getByRole('button', { name: 'Transpose visualization' });
     const themeToggle = page.getByRole('button', { name: 'Dark mode', exact: true });
     const oppositeScheme = scheme === 'light' ? 'dark' : 'light';
-    assert.equal(await page.locator('button').count(), 2);
-    assert.equal(await page.getByRole('link').count(), 0, 'The gallery must not navigate to other pages');
-    assert.equal(await transpose.getAttribute('aria-pressed'), 'false');
+    await themeToggle.click();
+    const preview = await chooseView('rooted-tree', 'icicle');
     async function assertGalleryScheme(expected) {
       assert.equal(await themeToggle.getAttribute('aria-pressed'), String(expected === 'dark'));
       assert.equal(await page.evaluate(() => document.documentElement.style.colorScheme), expected);
       assert.equal(await page.locator('body').evaluate(element => getComputedStyle(element).backgroundColor),
         expected === 'light' ? 'rgb(255, 255, 255)' : 'rgb(0, 0, 0)');
-      for (const kind of kinds) {
-        const preview = page.locator(`#${kind} .preview`);
-        await preview.locator('[data-shape]').first().waitFor();
-        assert.equal(await preview.evaluate(element => element.config.colorScheme), expected);
-        assert.equal(await preview.locator('svg > rect').first().getAttribute('fill'), expected === 'light' ? '#ffffff' : '#000000');
-        const customColor = await preview.evaluate(element => element.theme.palette?.[0]);
-        assert.equal(await preview.locator('[data-shape]').first().getAttribute('fill'),
-          customColor ?? mergeTheme({}, expected).palette[0]);
-        await assertPlainLabels(preview);
-        if (kind === 'icicle') await assertIcicleContrast(preview);
-        else assert.deepEqual(await preview.locator('[data-node] text').evaluateAll(nodes => [...new Set(nodes.map(node => node.getAttribute('fill')))]),
-          [expected === 'light' ? '#000000' : '#ffffff'], 'Gallery labels must track their rendered backgrounds');
-      }
-      await assertPlainLabels(page.locator('#venn .preview'));
+      assert.equal(await preview.evaluate(element => element.config.colorScheme), expected);
+      assert.equal(await preview.locator('svg > rect').first().getAttribute('fill'), expected === 'light' ? '#ffffff' : '#000000');
+      await assertPlainLabels(preview);
+      await assertIcicleContrast(preview);
     }
+    await assertGalleryScheme(oppositeScheme);
+    await themeToggle.press('Space');
     await assertGalleryScheme(scheme);
-    if (scheme === 'light') {
-      const originalWidth = await page.locator('#icicle').evaluate(element => element.clientWidth);
-      await page.setViewportSize({ width: 2400, height: 900 });
-      await page.waitForTimeout(150);
-      assert.ok(await page.locator('#icicle').evaluate(element => element.clientWidth) > originalWidth + 400,
-        'Wide screens must give previews more space instead of stopping at 1440px');
-      if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({
-        path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, 'structviz-gallery-wide.png'),
-      });
-      await page.setViewportSize({ width: 1440, height: 900 });
-      await page.waitForTimeout(150);
-    }
-    async function galleryGeometry(direction) {
-      assert.equal(await page.locator('.gallery .preview').count(), allKinds.length, 'Each renderer must have only one preview');
-      assert.equal(await page.locator('.gallery iframe').count(), 0, 'Previews must reuse components directly');
-      const geometry = {};
-      for (const kind of kinds) {
-        const preview = page.locator(`#${kind} .preview`);
-        await preview.scrollIntoViewIfNeeded();
-        assert.equal(await page.locator(`#${kind} h2`).count(), 1, 'Renderer headings must remain visible');
-        assert.equal(await preview.evaluate(element => element.config.direction), direction);
-        await preview.locator('[data-node]').first().waitFor();
-        assert.equal(await preview.locator('[data-node]').count(), graphSamples[kind]?.vertices.length ?? sample.vertices.length);
-        assert.equal(await preview.locator('#error').isVisible(), false);
-        assert.equal(await preview.locator('svg > rect').first().getAttribute('fill'),
-          scheme === 'light' ? '#ffffff' : '#000000');
-        geometry[kind] = await preview.locator('[data-shape]').evaluateAll(nodes => nodes.map(node =>
-          ['x', 'y', 'width', 'height', 'cx', 'cy'].map(attribute => node.getAttribute(attribute))));
-      }
-      return geometry;
-    }
-    const down = await galleryGeometry('down');
-    await page.locator('#icicle h2').click();
-    assert.equal(page.url(), pathToFileURL(path.join(isolated, 'index.html')).href, 'Clicking a heading must stay on the gallery');
     const loadedRequests = [...galleryRequests];
     await page.evaluate(() => {
-      window.galleryState = [...document.querySelectorAll('.gallery .preview')].map(preview => ({ preview, data: preview.data }));
+      const preview = document.querySelector('.preview');
+      window.galleryState = { preview, data: preview.data };
     });
+    const geometry = () => preview.locator('[data-shape]').evaluateAll(nodes => nodes.map(node =>
+      ['x', 'y', 'width', 'height'].map(attribute => node.getAttribute(attribute))));
+    const down = await geometry();
     await transpose.click();
     assert.equal(await transpose.getAttribute('aria-pressed'), 'true');
-    assert.equal(await page.locator('#direction').textContent(), 'Direction: Right');
-    const right = await galleryGeometry('right');
-    for (const kind of kinds) assert.notDeepEqual(down[kind], right[kind], `${kind} must transpose its layout`);
+    assert.equal(await preview.evaluate(element => element.config.direction), 'right');
+    assert.notDeepEqual(await geometry(), down);
     await transpose.press('Space');
-    assert.equal(await transpose.getAttribute('aria-pressed'), 'false');
-    assert.equal(await page.locator('#direction').textContent(), 'Direction: Down');
-    assert.deepEqual(await galleryGeometry('down'), down, 'Transposing again must restore the original layout');
-    assert.deepEqual(galleryRequests, loadedRequests, 'Transposing must not reload pages, scripts, or data');
-    assert.equal(await page.evaluate(() => window.galleryState.every(({ preview, data }, index) =>
-      document.querySelectorAll('.gallery .preview')[index] === preview && preview.data === data)), true,
-      'Transposing must preserve each component and its data object');
+    assert.deepEqual(await geometry(), down, 'Transposing twice must restore the layout');
+    assert.equal(await page.evaluate(() => galleryState.preview === document.querySelector('.preview') &&
+      galleryState.data === galleryState.preview.data), true);
     await page.emulateMedia({ colorScheme: oppositeScheme });
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await assertGalleryScheme(scheme);
     await themeToggle.click();
     await assertGalleryScheme(oppositeScheme);
-    if (process.env.STRUCTVIZ_SCREENSHOT_DIR) {
-      await themeToggle.scrollIntoViewIfNeeded();
-      await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-gallery-theme-toggle-${scheme}.png`) });
-    }
     await page.emulateMedia({ colorScheme: scheme });
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await assertGalleryScheme(oppositeScheme);
     await themeToggle.press('Space');
     await assertGalleryScheme(scheme);
-    assert.deepEqual(await galleryGeometry('down'), down, 'Theme toggles must preserve geometry and direction');
-    assert.deepEqual(galleryRequests, loadedRequests, 'Theme toggles must not reload sources');
-    const first = await page.locator('#icicle').boundingBox();
-    const second = await page.locator('#tree').boundingBox();
-    if (scheme === 'light') assert.ok(second.x > first.x && Math.abs(second.y - first.y) < 1, 'Desktop cards must use two columns');
-    else assert.ok(second.y > first.y && Math.abs(second.x - first.x) < 1, 'Mobile cards must use one column');
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-    assert.equal(await page.locator('body').evaluate(element => getComputedStyle(element).backgroundColor),
-      scheme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(0, 0, 0)');
-    if (process.env.STRUCTVIZ_SCREENSHOT_DIR) {
-      await page.locator('#dag').screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-gallery-dag-${scheme}.png`) });
-      await transpose.scrollIntoViewIfNeeded();
-      await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-gallery-controls-${scheme}.png`) });
-      await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-gallery-${scheme}.png`), fullPage: true });
-    }
     const imported = star('gallery-import', [{ id: 'first' }, { id: 'second' }]);
-    const preview = page.locator('#icicle .preview');
     await preview.evaluate((element, data) => {
       const clipboardData = new DataTransfer();
       clipboardData.setData('text/plain', JSON.stringify(data));
       element.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
-      const dataTransfer = new DataTransfer();
-      dataTransfer.items.add(new File(['{"palette":["#abc"]}'], 'theme.json', { type: 'application/json' }));
-      element.dispatchEvent(new DragEvent('drop', { dataTransfer, shiftKey: true, bubbles: true, cancelable: true }));
+      element.theme = { palette: ['#abc'] };
       element.config = { ...element.config, sizing: 'leaves' };
     }, imported);
     await preview.locator('[data-node="gallery-import"] [data-shape][fill="#abc"]').waitFor();
-    for (const direction of ['right', 'down']) {
-      await transpose.click();
-      assert.deepEqual(await preview.evaluate(element => element.data), imported, 'Transposing must retain pasted data');
-      assert.deepEqual(await preview.evaluate(element => element.theme), { palette: ['#abc'] }, 'Transposing must retain imported themes');
-      assert.equal(await preview.evaluate(element => element.config.direction), direction);
-      assert.equal(await preview.evaluate(element => element.config.sizing), 'leaves');
-      assert.equal(await preview.locator('[data-node="gallery-import"] [data-shape]').getAttribute('fill'), '#abc');
-    }
+    await transpose.click();
     await themeToggle.click();
-    await assertGalleryScheme(oppositeScheme);
-    assert.deepEqual(await preview.evaluate(element => element.data), imported, 'Theme toggles must retain pasted data');
-    assert.deepEqual(await preview.evaluate(element => element.theme), { palette: ['#abc'] }, 'Theme toggles must retain imported themes');
-    assert.equal(await preview.evaluate(element => element.config.sizing), 'leaves');
-    assert.equal(await preview.evaluate(element => element.config.direction), 'down');
-    assert.equal(await page.evaluate(() => window.galleryState.every(({ preview }, index) =>
-      document.querySelectorAll('.gallery .preview')[index] === preview)), true, 'Theme toggles must preserve component identity');
-    assert.deepEqual(galleryRequests, loadedRequests, 'Imported data must not trigger source reloads on transpose');
+    assert.deepEqual(await preview.evaluate(element => [element.data, element.theme, element.config.sizing, element.config.direction]),
+      [imported, { palette: ['#abc'] }, 'leaves', 'right']);
+    assert.deepEqual(galleryRequests, loadedRequests, 'Transpose and theme toggles must not reload sources');
+    for (const [type, views] of Object.entries(allowedViews)) {
+      for (const kind of views) {
+        await chooseView(type, kind);
+        assert.deepEqual(await page.locator('.preview').evaluate(element => [element.config.direction, element.config.colorScheme]),
+          ['right', oppositeScheme], 'New selections must retain the gallery direction and color mode');
+      }
+    }
+    await page.locator('#data-type').selectOption('');
+    assert.equal(await page.locator('.preview').count(), 0);
+    assert.equal(await page.locator('#visualization').isDisabled(), true);
+    await chooseView('rooted-tree', 'icicle');
+    await page.locator('#visualization').selectOption('tree');
+    await page.locator('structviz-tree [data-node]').first().waitFor();
+    assert.equal(await page.locator('.preview').count(), 1, 'Changing visualization must replace the previous component');
+    if (scheme === 'light') {
+      const originalWidth = await page.locator('.preview').evaluate(element => element.clientWidth);
+      await page.setViewportSize({ width: 2400, height: 900 });
+      assert.ok(await page.locator('.preview').evaluate(element => element.clientWidth) > originalWidth + 400);
+      await page.setViewportSize({ width: 1440, height: 900 });
+    }
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    assert.equal(await page.getByRole('link').count(), 0);
+    if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({
+      path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-gallery-${scheme}.png`), fullPage: true,
+    });
     page.off('request', recordGalleryRequest);
     await page.reload();
-    await assertGalleryScheme(scheme);
+    assert.equal(await page.locator('#dark-mode').getAttribute('aria-pressed'), String(scheme === 'dark'));
+    assert.equal(await page.locator('.preview').count(), 0);
   }
   await page.emulateMedia({ colorScheme: 'light' });
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -1186,19 +1161,16 @@ try {
   for (const url of [pathToFileURL(path.join(root, 'index.html')).href, `${base}/site/index.html`, `${base}/index.html`]) {
     await context.setOffline(url.startsWith('file:'));
     await page.goto(url);
-    for (const kind of allKinds) {
-      await page.locator(`#${kind} .preview`).locator(kind === 'venn' ? '[data-element]' : '[data-node]').first().waitFor();
-      assert.equal(await page.locator(`#${kind} .preview`).evaluate(element => element.error), null);
+    for (const [type, views] of Object.entries(allowedViews)) {
+      for (const kind of views) await chooseView(type, kind);
     }
-    await page.getByRole('button', { name: 'Transpose all previews' }).click();
+    await page.getByRole('button', { name: 'Transpose visualization' }).click();
     await page.getByRole('button', { name: 'Dark mode', exact: true }).click();
-    await page.locator('#dag h2').click();
+    await page.locator('#venn h2').click();
     assert.equal(page.url(), url);
     assert.equal(await page.getByRole('link').count(), 0);
-    for (const kind of allKinds) {
-      assert.deepEqual(await page.locator(`#${kind} .preview`).evaluate(element =>
-        [element.config.direction, element.config.colorScheme]), ['right', 'dark']);
-    }
+    assert.deepEqual(await page.locator('.preview').evaluate(element =>
+      [element.config.direction, element.config.colorScheme]), ['right', 'dark']);
     if (process.env.STRUCTVIZ_SCREENSHOT_DIR && url === `${base}/site/index.html`) {
       await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, 'structviz-root-gallery.png'), fullPage: true });
     }

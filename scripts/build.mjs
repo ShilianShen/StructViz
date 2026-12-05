@@ -49,13 +49,8 @@ const gallery = await build({
 });
 const galleryTemplate = await readFile('src/index.html', 'utf8');
 function renderGallery(assetBase) {
-  const previews = Object.entries(renderers).map(([name, { title, example }]) => `
-      <article id="${name}">
-        <h2>${title}</h2>
-        <structviz-${name} class="preview" data-source="examples/${example}.js" aria-label="${title}"></structviz-${name}>
-      </article>`).join('\n');
   return galleryTemplate.replace('__ASSET_BASE__', () => assetBase)
-    .replace('/*__STYLES__*/', () => styles).replace('<!--__RENDERERS__-->', () => previews)
+    .replace('/*__STYLES__*/', () => styles)
     .replace('/*__SCRIPT__*/', () => gallery.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')) + licenseComment;
 }
 const rootGallery = renderGallery('dist/');

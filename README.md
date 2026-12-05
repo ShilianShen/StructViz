@@ -39,18 +39,31 @@ Both use the same rendering, validation, themes, and layout code.
 
 Download the repository using **Code → Download ZIP** on GitHub, then extract
 it. The included `dist/` directory is ready to use; no Node.js, npm, or build step
-is needed. Open `./index.html` to preview all six visualizations. It references
-the component script in `dist/` and data in root `examples/`. Use the
-**Transpose** button to switch all previews between `down` and `right` in place,
-preserving imported data, themes, and other settings. All viewing and controls
-stay on the gallery page; renderer headings are plain text.
-Each renderer has one preview, arranged in two columns on wide screens and one
-column on narrow screens. The gallery uses the available page width without a
-fixed maximum width. The gallery works offline. Its **Dark mode** button
-switches the page and all previews together. Each load reads the system theme
-once; later system changes do not affect the gallery, even before the first click.
-Reloading starts from the system theme again. The root gallery is
-tracked in the repository and recreated on each build, along with `dist/`.
+is needed. Open `./index.html`, choose a **Data type**, then choose an allowed
+**Visualization**. Nothing renders or loads example data until both are selected.
+Only one visualization is mounted, using the chosen type's script in root
+`examples/` through the component runtime in `dist/`. Changing the data type
+clears the view and requires a new visualization choice; choosing a visualization
+loads that type's canonical example again.
+
+| Data type | Available visualizations |
+| --- | --- |
+| Rooted tree | Icicle, Tree, Layered DAG, Directed force graph, Undirected force graph |
+| DAG | Layered DAG, Directed force graph, Undirected force graph |
+| Directed graph | Directed force graph |
+| Undirected graph | Undirected force graph |
+| Set family | Venn |
+
+The choices reflect views supported by each structure without conversion;
+renderer validation and resource limits still apply to imported data.
+Use **Transpose** to switch the selected view between `down` and `right`, preserving
+its imported data, themes, and other settings. **Dark mode** switches the page and
+selected visualization together. Direction and color mode carry over to new
+selections. Viewing and controls stay on the same page with plain-text headings.
+The single preview uses the available width on wide and narrow screens and works
+offline. Each load reads the system theme once; later system changes are ignored.
+Reloading resets the selections and reads the system theme again. The root gallery
+is tracked and recreated on each build, along with `dist/`.
 
 Open any renderer HTML in the downloaded `dist/` directory. Double-click the
 HTML: it automatically loads the matching external data script named by structure,
@@ -227,8 +240,8 @@ colors, and unknown fields are rejected. See the portable
 [three-set example](examples/set-family.js).
 
 Open `dist/set-family-venn.html`, or assign this object to `<structviz-venn>.data`.
-The gallery includes the Venn preview. The same drop, paste, external data script,
-theme, error preservation, and embedded component behavior apply. The standalone
+Choose Set family and Venn in the gallery to view its example. The same drop, paste,
+external data script, theme, error preservation, and embedded component behavior apply. The standalone
 default source is `../examples/set-family.js`.
 
 Venn supports **0–3 sets**. The declared elements form an implicit universe with
@@ -508,10 +521,10 @@ and `set-family.js`. Their names describe data structures, not visualizations.
 The build leaves these sources unchanged and does not create `dist/examples/`.
 Data is not bundled into renderer HTML or `structviz.js`. Other
 examples, themes, schemas, and the project license remain in their source locations.
-The gallery reuses the custom elements from `structviz.js`, with one instance per
-renderer. Transpose updates each instance's `config.direction` without reloading
-the page or data sources. Standalone renderers default to `down`; their editable
-configuration also supports `right`.
+The gallery mounts one selected custom element from `structviz.js`, loading the
+chosen data type's example. Transpose updates its `config.direction` without
+reloading the page or data source. Standalone renderers default to `down`; their
+editable configuration also supports `right`.
 `structviz.js` supplies all six embedded custom elements with no extra assets.
 The generated `dist/` files are tracked in Git so source downloads work immediately.
 After changing renderer sources, schemas, themes, or the gallery template, run
@@ -545,15 +558,13 @@ Configuration tests edit actual standalone HTML files and verify that address-ba
 parameters are ignored.
 They start a temporary loopback server only for HTTP tests.
 Set `STRUCTVIZ_SCREENSHOT_DIR` to an existing directory to save screenshots.
-Gallery checks cover the root entry offline and under an HTTP site subpath, plus
-one preview per renderer, mouse and keyboard transposition
-in both directions offline, restored geometry, unchanged component/data identity,
-no source reloads, preserved pasted data and imported themes, responsive columns
-and expansion on screens wider than 1440 px,
-and plain-text headings that keep users on the gallery page. Theme checks cover
-initial system selection,
-ignored system changes before and after manual toggles, mouse and keyboard
-switching, retained data/themes/direction, and fresh system selection on reload.
+Gallery checks cover the two-step selection flow offline and under an HTTP site
+subpath: no initial example requests, allowed options for every data type, all
+supported type/view combinations, one mounted visualization, resetting selections,
+and replacing the current view. They also verify mouse and keyboard transposition,
+restored geometry, component/data identity, no source reloads during control changes,
+preserved imported data and themes, wide and narrow layouts, fixed theme selection,
+and fresh system selection on reload.
 Embedding checks cover iframe sizing, offline components, values assigned before
 registration, independent instances, parent style/input isolation, live property
 updates, hidden elements, removal/reinsertion, and cancelled requests.
@@ -593,7 +604,7 @@ src/renderers/         Pure Tree, Icicle, Graph, DAG, and Venn layouts
 src/embed.js           Embedded custom elements using the shared renderer
 src/shell.html         Minimal diagram page
 src/index.html         Gallery template for generated root index.html
-src/gallery.js         Gallery transposition and manual theme controls
+src/gallery.js         Data type/view selection, transposition, and theme controls
 schemas/               Portable JSON Schema contracts
 themes/                Default and example theme
 examples/              Canonical JS data scripts, JSON samples, and embedding example

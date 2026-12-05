@@ -19,9 +19,7 @@
       margin: 8px 0 24px;
     }
     .gallery {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 24px;
+      min-width: 0;
     }
     article {
       min-width: 0;
@@ -43,7 +41,17 @@
       margin-bottom: 24px;
       font-size: 14px;
     }
-    button {
+    .selection {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    label {
+      display: grid;
+      gap: 6px;
+    }
+    button, select {
       padding: 6px 12px;
       border: 1px solid var(--border);
       border-radius: 4px;
@@ -56,7 +64,11 @@
       background: var(--foreground);
       color: var(--background);
     }
-    button:focus-visible {
+    button:disabled, select:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    button:focus-visible, select:focus-visible {
       outline: 2px solid var(--foreground);
       outline-offset: 3px;
     }
@@ -67,7 +79,7 @@
     }
     @media (max-width: 800px) {
       main { padding: 20px 12px; }
-      .gallery { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+      .selection > label { width: 100%; }
     }
   </style>
 </head>
@@ -75,14 +87,30 @@
   <main>
     <h1>StructViz</h1>
     <p>One structure. Many perspectives.</p>
+    <div class="selection">
+      <label for="data-type">1. Data type
+        <select id="data-type">
+          <option value="">Choose a data type</option>
+          <option value="rooted-tree">Rooted tree</option>
+          <option value="dag">Directed acyclic graph (DAG)</option>
+          <option value="digraph">Directed graph</option>
+          <option value="graph">Undirected graph</option>
+          <option value="set-family">Set family</option>
+        </select>
+      </label>
+      <label for="visualization">2. Visualization
+        <select id="visualization" disabled>
+          <option value="">Choose a data type first</option>
+        </select>
+      </label>
+    </div>
     <div class="controls">
-      <button id="transpose" type="button" aria-pressed="false" aria-label="Transpose all previews">Transpose</button>
+      <button id="transpose" type="button" aria-pressed="false" aria-label="Transpose visualization" disabled>Transpose</button>
       <span id="direction" aria-live="polite">Direction: Down</span>
       <button id="dark-mode" type="button" aria-pressed="false">Dark mode</button>
     </div>
-    <section class="gallery" aria-label="Visualization gallery">
-      <!--__RENDERERS__-->
-    </section>
+    <p id="selection-status" role="status">Choose a data type, then a visualization.</p>
+    <section class="gallery" aria-label="Selected visualization"></section>
   </main>
   <script src="./__ASSET_BASE__structviz.js"></script>
   <script>/*__SCRIPT__*/</script>
