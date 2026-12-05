@@ -39,11 +39,13 @@ Both use the same rendering, validation, themes, and layout code.
 
 Download the repository using **Code → Download ZIP** on GitHub, then extract
 it. The included `dist/` directory is ready to use; no Node.js, npm, or build step
-is needed. Open `./index.html`, choose a **Data type**, then choose an allowed
-**Visualization**. Nothing renders or loads example data until both are selected.
+is needed. Open `./index.html` to immediately see one visualization. Each load
+randomly chooses a **Data type**, then randomly chooses one of its allowed
+**Visualizations**. Both selectors contain only actual options, with no empty
+placeholders. You can change either selection manually. Changing the data type
+updates the allowed visualizations, randomly selects one, and renders it immediately.
 Only one visualization is mounted, using the chosen type's script in root
-`examples/` through the component runtime in `dist/`. Changing the data type
-clears the view and requires a new visualization choice; choosing a visualization
+`examples/` through the component runtime in `dist/`. Choosing a visualization
 loads that type's canonical example again.
 
 | Data type | Available visualizations |
@@ -65,7 +67,7 @@ Transpose, and Dark mode are grouped in a 300 px sidebar on the right. The previ
 uses the available viewport height and scrolls internally for large diagrams.
 At widths of 800 px or less, controls stack above the preview. Both layouts work
 offline. Each load reads the system theme once; later system changes are ignored.
-Reloading resets the selections and reads the system theme again. The root gallery
+Reloading randomizes both selections and reads the system theme again. The root gallery
 is tracked and recreated on each build, along with `dist/`.
 
 Open any renderer HTML in the downloaded `dist/` directory. Double-click the
@@ -561,14 +563,14 @@ Configuration tests edit actual standalone HTML files and verify that address-ba
 parameters are ignored.
 They start a temporary loopback server only for HTTP tests.
 Set `STRUCTVIZ_SCREENSHOT_DIR` to an existing directory to save screenshots.
-Gallery checks cover the two-step selection flow offline and under an HTTP site
-subpath: no initial example requests, allowed options for every data type, all
-supported type/view combinations, one mounted visualization, resetting selections,
-and replacing the current view. They also verify mouse and keyboard transposition,
+Gallery checks cover the data type and visualization selection flow offline and under an HTTP site
+subpath: automatic random defaults, no empty options, immediate rendering on type
+changes, all supported type/view combinations, and replacing the single mounted
+visualization. They also verify mouse and keyboard transposition,
 restored geometry, component/data identity, no source reloads during control changes,
 preserved imported data and themes, left-preview/right-controls desktop layout,
 stacked mobile layout, fixed theme selection,
-and fresh system selection on reload.
+fresh system selection on reload, and deterministic random-range boundary checks.
 Embedding checks cover iframe sizing, offline components, values assigned before
 registration, independent instances, parent style/input isolation, live property
 updates, hidden elements, removal/reinsertion, and cancelled requests.

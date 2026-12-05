@@ -1030,13 +1030,23 @@ try {
     dag: ['dag', 'digraph', 'graph'], digraph: ['digraph'], graph: ['graph'], 'set-family': ['venn'],
   };
   const galleryData = { 'rooted-tree': sample, ...graphSamples, 'set-family': familySample };
+  async function assertAutomaticView() {
+    const type = await page.locator('#data-type').inputValue();
+    const kind = await page.locator('#visualization').inputValue();
+    assert.ok(allowedViews[type]?.includes(kind), 'Defaults must select a valid data type and compatible visualization');
+    assert.equal(await page.locator('select option[value=""]').count(), 0, 'Selectors must have no empty placeholders');
+    const preview = page.locator(`structviz-${kind}`);
+    await preview.locator(kind === 'venn' ? '[data-element]' : '[data-node]').first().waitFor();
+    assert.equal(await page.locator('.preview').count(), 1);
+    assert.equal(await preview.evaluate(element => element.error), null);
+    assert.deepEqual(await preview.evaluate(element => element.data), galleryData[type]);
+    return { type, kind };
+  }
   async function chooseView(type, kind) {
     await page.locator('#data-type').selectOption(type);
-    assert.equal(await page.locator('.preview').count(), 0, 'Changing data type must clear the previous visualization');
-    assert.equal(await page.locator('#transpose').isDisabled(), true);
     assert.deepEqual(await page.locator('#visualization option').evaluateAll(options => options.map(option => option.value)),
-      ['', ...allowedViews[type]], 'Only views supported by the selected type may be offered');
-    assert.equal(await page.locator('#visualization').inputValue(), '', 'Each type change requires an explicit visualization choice');
+      allowedViews[type], 'Only views supported by the selected type may be offered');
+    assert.equal((await assertAutomaticView()).type, type, 'Changing data type must immediately render an allowed view');
     await page.locator('#visualization').selectOption(kind);
     const preview = page.locator('.gallery .preview');
     await preview.locator(kind === 'venn' ? '[data-element]' : '[data-node]').first().waitFor();
@@ -1055,9 +1065,8 @@ try {
     const recordGalleryRequest = request => galleryRequests.push(request.url());
     page.on('request', recordGalleryRequest);
     await page.goto(pathToFileURL(path.join(isolated, 'index.html')).href);
-    assert.equal(await page.locator('.preview').count(), 0, 'The gallery must wait for both selections before rendering');
-    assert.equal(await page.locator('#visualization').isDisabled(), true);
-    assert.equal(galleryRequests.some(url => /examples\/.*\.js$/.test(url)), false, 'No example data may load before selection');
+    await assertAutomaticView();
+    assert.equal(await page.locator('#visualization').isDisabled(), false);
     const transpose = page.getByRole('button', { name: 'Transpose visualization' });
     const themeToggle = page.getByRole('button', { name: 'Dark mode', exact: true });
     const oppositeScheme = scheme === 'light' ? 'dark' : 'light';
@@ -1123,9 +1132,6 @@ try {
           ['right', oppositeScheme], 'New selections must retain the gallery direction and color mode');
       }
     }
-    await page.locator('#data-type').selectOption('');
-    assert.equal(await page.locator('.preview').count(), 0);
-    assert.equal(await page.locator('#visualization').isDisabled(), true);
     await chooseView('rooted-tree', 'icicle');
     await page.locator('#visualization').selectOption('tree');
     await page.locator('structviz-tree [data-node]').first().waitFor();
@@ -1163,7 +1169,24 @@ try {
     page.off('request', recordGalleryRequest);
     await page.reload();
     assert.equal(await page.locator('#dark-mode').getAttribute('aria-pressed'), String(scheme === 'dark'));
-    assert.equal(await page.locator('.preview').count(), 0);
+    await assertAutomaticView();
+  }
+  // Exercise both ends of each random selection range without probabilistic assertions.
+  for (const draw of [0, 0.999999]) {
+    const randomPage = await context.newPage();
+    await randomPage.addInitScript(value => { Math.random = () => value; }, draw);
+    await randomPage.goto(pathToFileURL(path.join(isolated, 'index.html')).href);
+    const type = draw === 0 ? 'rooted-tree' : 'set-family';
+    const kind = draw === 0 ? 'icicle' : 'venn';
+    assert.equal(await randomPage.locator('#data-type').inputValue(), type);
+    assert.equal(await randomPage.locator('#visualization').inputValue(), kind);
+    await randomPage.locator(`structviz-${kind}`).locator(kind === 'venn' ? '[data-element]' : '[data-node]').first().waitFor();
+    await randomPage.locator('#data-type').selectOption('rooted-tree');
+    const nextKind = draw === 0 ? 'icicle' : 'graph';
+    assert.equal(await randomPage.locator('#visualization').inputValue(), nextKind);
+    await randomPage.locator(`structviz-${nextKind} [data-node]`).first().waitFor();
+    assert.equal(await randomPage.locator('.preview').evaluate(element => element.error), null);
+    await randomPage.close();
   }
   await page.emulateMedia({ colorScheme: 'light' });
   await page.setViewportSize({ width: 1440, height: 900 });

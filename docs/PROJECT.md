@@ -256,14 +256,16 @@ The root entry references `dist/structviz.js` and root `examples/`, with relativ
 paths supporting offline files and hosted repository subpaths. Omit a duplicate
 gallery from `dist/`.
 
-The gallery starts with no preview or example request. Require users to choose a
-data type first, then a visualization from that type's allowed list. Rooted trees
-offer Icicle, Tree, Layered DAG, directed force graph, and undirected force graph;
+On every load, randomly select a data type, then randomly select a visualization
+from that type's allowed list and render immediately. Sample each list uniformly
+with `Math.random`. Omit empty placeholder options; users can change either
+selector. Rooted trees offer Icicle, Tree, Layered DAG, directed force graph, and undirected force graph;
 DAGs offer Layered DAG and both force graphs; general directed graphs offer the
 directed force graph; undirected graphs offer the undirected force graph; Set
 Family offers Venn. These choices require no data conversion; imported data still
 undergoes renderer validation and resource limits. Changing the type removes the
-current component, clears the visualization choice, and updates the allowed list.
+current component, updates the allowed list, randomly selects an allowed
+visualization, and renders it immediately.
 Selecting a visualization mounts only that component and loads the selected type's
 canonical `examples/<data-type>.js`, even when the renderer's standalone default
 uses a different type. Selecting another visualization replaces the component and
@@ -275,8 +277,8 @@ click restores `down`. Keep visible direction text and toggle state. The gallery
 reads the system color scheme once per load; Dark mode changes page and preview
 colors in place and ignores later system changes. Preserve imported data, theme
 overrides, and other settings during these control changes. Carry direction and
-color mode into newly selected visualizations. Reloading clears selections and
-reads the system theme again. On desktop, use a flexible left rendering pane and
+color mode into newly selected visualizations. Reloading randomizes both
+selections and reads the system theme again. On desktop, use a flexible left rendering pane and
 a 300 px right sidebar containing the branding, selectors, buttons, direction,
 and selection status. Fill the available viewport height with the preview and
 keep diagram overflow inside the component. At widths of 800 px or less, stack

@@ -39,22 +39,23 @@ function clearPreview() {
   transpose.disabled = true;
 }
 
-dataType.addEventListener('change', () => {
-  clearPreview();
-  const allowed = allowedVisualizations[dataType.value] ?? [];
-  visualization.replaceChildren(new Option(allowed.length ? 'Choose a visualization' : 'Choose a data type first', ''));
-  for (const kind of allowed) visualization.add(new Option(visualizations[kind], kind));
-  visualization.disabled = allowed.length === 0;
-  status.textContent = allowed.length ? 'Choose a visualization.' : 'Choose a data type, then a visualization.';
-});
+function randomChoice(values) {
+  return values[Math.floor(Math.random() * values.length)];
+}
 
-visualization.addEventListener('change', () => {
+function updateVisualizations() {
+  const allowed = allowedVisualizations[dataType.value] ?? [];
+  visualization.replaceChildren(...allowed.map(kind => new Option(visualizations[kind], kind)));
+  visualization.disabled = allowed.length === 0;
+  if (allowed.length) visualization.value = randomChoice(allowed);
+  renderVisualization();
+}
+
+function renderVisualization() {
   clearPreview();
   const kind = visualization.value;
-  if (!allowedVisualizations[dataType.value]?.includes(kind)) {
-    status.textContent = 'Choose a visualization.';
-    return;
-  }
+  status.textContent = '';
+  if (!allowedVisualizations[dataType.value]?.includes(kind)) return;
   const article = document.createElement('article');
   article.id = kind;
   const heading = document.createElement('h2');
@@ -67,9 +68,13 @@ visualization.addEventListener('change', () => {
   gallery.append(article);
   transpose.disabled = false;
   status.textContent = `${dataType.selectedOptions[0].textContent} — ${visualizations[kind]}`;
-});
+}
 
 updateColorScheme();
+dataType.value = randomChoice([...dataType.options].map(option => option.value));
+updateVisualizations();
+dataType.addEventListener('change', updateVisualizations);
+visualization.addEventListener('change', renderVisualization);
 darkMode.addEventListener('click', () => {
   colorScheme = colorScheme === 'dark' ? 'light' : 'dark';
   updateColorScheme();

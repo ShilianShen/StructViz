@@ -130,7 +130,6 @@
       <div class="selection">
         <label for="data-type">1. Data type
           <select id="data-type">
-            <option value="">Choose a data type</option>
             <option value="rooted-tree">Rooted tree</option>
             <option value="dag">Directed acyclic graph (DAG)</option>
             <option value="digraph">Directed graph</option>
@@ -139,9 +138,7 @@
           </select>
         </label>
         <label for="visualization">2. Visualization
-          <select id="visualization" disabled>
-            <option value="">Choose a data type first</option>
-          </select>
+          <select id="visualization" disabled></select>
         </label>
       </div>
       <div class="controls">
@@ -149,7 +146,7 @@
         <span id="direction" aria-live="polite">Direction: Down</span>
         <button id="dark-mode" type="button" aria-pressed="false">Dark mode</button>
       </div>
-      <p id="selection-status" role="status">Choose a data type, then a visualization.</p>
+      <p id="selection-status" role="status"></p>
     </aside>
     <section class="gallery" aria-label="Selected visualization"></section>
   </main>
