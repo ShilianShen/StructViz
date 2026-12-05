@@ -194,6 +194,10 @@ that cannot be placed clear of node shapes and existing labels.
   only builds repository data, invokes the renderer in Playwright, and serializes
   SVG with accessible metadata; it must not implement a separate drawing path.
   Both images share the same tree and geometry; only colors differ.
+  Comparing these exports with live rendering on another OS must allow narrow labels
+  to be omitted differently and enclosing text bounds to vary with local system font
+  metrics. Node geometry, font settings, colors, canvas containment, shared label
+  styling, and label contrast remain checked.
 - Area calculation mode and direction are renderer settings in an editable JSON
   block near the top of each HTML file. `"direction": "down"` is the default,
   while `"direction": "right"` maps depth to the horizontal axis. A shared coordinate conversion maps nodes, rectangles,

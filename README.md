@@ -568,6 +568,9 @@ measured fitting with multiple fonts, Unicode text, and non-overlapping adjacent
 node labels in both layout directions. Icicle checks cover aligned leaf boundaries,
 vertical leaf text, transposition, and matching geometry, font settings, and colors
 between the live renderer and README exports.
+The export comparison allows label visibility and enclosing text bounds to vary with OS system font metrics,
+while checking every node's geometry and colors, canvas containment, shared label styling, and label contrast.
+A taller-font regression exercises this difference in both color schemes.
 The dense Icicle initialization check connects a component with 5,000 preassigned
 nodes and counts its synchronous work: one SVG draw and no font measurements for
 hidden leaf labels, while preserving all nodes and the root label.

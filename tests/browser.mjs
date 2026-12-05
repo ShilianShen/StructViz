@@ -1203,23 +1203,73 @@ try {
   await page.setViewportSize({ width: 1200, height: 430 });
   for (const colorScheme of ['light', 'dark']) {
     await page.goto(await rendererURL('icicle', { sizing: 'leaves', colorScheme }));
-    await paste(repository);
-    await page.locator('[data-node="."] [data-shape]').waitFor();
     const exported = await readFile(path.join(root, `docs/assets/repository-icicle${colorScheme === 'dark' ? '-dark' : ''}.svg`), 'utf8');
-    const snapshots = await page.evaluate(source => {
-      const snapshot = svg => ({
-        geometry: ['width', 'height', 'viewBox', 'font-family', 'font-size'].map(key => svg.getAttribute(key)),
-        transform: svg.querySelector(':scope > g').getAttribute('transform'),
-        nodes: [...svg.querySelectorAll('[data-node]')].map(group => ({
-          id: group.getAttribute('data-node'),
-          shape: [...group.querySelector('[data-shape]').attributes].map(attribute => [attribute.name, attribute.value]),
-          textStyle: group.querySelector('text') ? [...group.querySelector('text').attributes].map(attribute => [attribute.name, attribute.value]) : [],
-        })),
+    for (const extraFontHeight of [0, 8]) {
+      if (extraFontHeight) await page.evaluate(extra => {
+        // System font metrics vary by OS. Exercise label omission without changing layout or theme.
+        const original = CanvasRenderingContext2D.prototype.measureText;
+        CanvasRenderingContext2D.prototype.measureText = function(text) {
+          const metrics = original.call(this, text);
+          return new Proxy(metrics, { get(target, key) {
+            const value = Reflect.get(target, key, target);
+            return key === 'actualBoundingBoxAscent' ? value + extra : value;
+          } });
+        };
+      }, extraFontHeight);
+      await paste(repository);
+      await page.locator('[data-node="."] [data-shape]').waitFor();
+      const snapshots = await page.evaluate(source => {
+        const snapshot = svg => {
+          const matrix = svg.querySelector(':scope > g').transform.baseVal.consolidate().matrix;
+          return {
+            frame: { width: Number(svg.getAttribute('width')), height: Number(svg.getAttribute('height')),
+              viewBox: svg.getAttribute('viewBox'), translation: [matrix.e, matrix.f] },
+            typography: ['font-family', 'font-size'].map(key => svg.getAttribute(key)),
+            nodes: [...svg.querySelectorAll('[data-node]')].map(group => ({
+              id: group.getAttribute('data-node'),
+              shape: [...group.querySelector('[data-shape]').attributes].map(attribute => [attribute.name, attribute.value]),
+              textStyle: group.querySelector('text') ? [...group.querySelector('text').attributes].map(attribute => [attribute.name, attribute.value]) : [],
+            })),
+          };
+        };
+        return { live: snapshot(document.querySelector('#viewport > svg')),
+          exported: snapshot(new DOMParser().parseFromString(source, 'image/svg+xml').documentElement) };
+      }, exported);
+      // Font metrics affect narrow labels and the enclosing text bounds, but not node layout.
+      const layout = ({ typography, nodes }) => ({
+        typography, nodes: nodes.map(({ textStyle, ...node }) => node),
       });
-      return { live: snapshot(document.querySelector('#viewport > svg')),
-        exported: snapshot(new DOMParser().parseFromString(source, 'image/svg+xml').documentElement) };
-    }, exported);
-    assert.deepEqual(snapshots.exported, snapshots.live, 'README SVG must use the same geometry, typography, and colors as the live Icicle renderer');
+      assert.deepEqual(layout(snapshots.exported), layout(snapshots.live),
+        'README SVG must use the same node geometry, font settings, and colors as the live Icicle renderer');
+      for (const { frame, nodes } of Object.values(snapshots)) {
+        assert.ok(Number.isFinite(frame.width) && frame.width > 0 && Number.isFinite(frame.height) && frame.height > 0);
+        assert.equal(frame.viewBox, `0 0 ${frame.width} ${frame.height}`);
+        for (const node of nodes) {
+          const shape = Object.fromEntries(node.shape);
+          const x = Number(shape.x) + frame.translation[0];
+          const y = Number(shape.y) + frame.translation[1];
+          assert.ok(x >= 24 - 1e-6 && y >= 24 - 1e-6 &&
+            x + Number(shape.width) <= frame.width - 24 + 1e-6 &&
+            y + Number(shape.height) <= frame.height - 24 + 1e-6,
+            `README and live canvases must contain ${node.id} with padding`);
+        }
+      }
+      for (let index = 0; index < snapshots.live.nodes.length; index++) {
+        const live = snapshots.live.nodes[index];
+        const saved = snapshots.exported.nodes[index];
+        if (live.textStyle.length && saved.textStyle.length) assert.deepEqual(saved.textStyle, live.textStyle,
+          `README label placement and styling must match for ${live.id}`);
+        for (const node of [saved, live]) {
+          if (!node.textStyle.length) continue;
+          const style = Object.fromEntries(node.textStyle);
+          assert.equal(style.fill, textColor(Object.fromEntries(node.shape).fill),
+            `README and live labels must contrast with their cell for ${node.id}`);
+        }
+      }
+      if (extraFontHeight) assert.ok(snapshots.live.nodes.some((node, index) =>
+        Boolean(node.textStyle.length) !== Boolean(snapshots.exported.nodes[index].textStyle.length)),
+        'The font metrics regression must exercise different label visibility');
+    }
   }
 
   for (const readme of ['README.md', 'README.zh-CN.md']) {
