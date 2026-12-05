@@ -33,12 +33,17 @@ full frontend framework.
 | JSON Schema draft-07 and Ajv | Keep the data contract independently usable and avoid an incomplete custom schema validator. |
 | Node's built-in tests and Playwright | Test pure functions and shared logic, plus offline loading and interactions in a real browser. |
 | Embedded default themes; separate data | Standalone HTML defaults to an external JS data wrapper, including when opened locally; components start empty. Offline themes do not depend on companion files. |
-| Minimal dist/ and GitHub Actions | Publish one HTML per renderer, one structviz.js, and structure-named JS data files under examples/; keep JSON sources and contracts in the repository. |
+| Tracked dist/ for direct source downloads | Include ready-to-use HTML, structviz.js, and structure-named JS data files in the repository; users download and extract the source ZIP without installing build tools. |
 | MIT | Explicitly selected by the user; retain project and dependency notices inside every HTML file. |
 
-Keep source code separate from generated `dist/` files. Do not track `dist/` in Git;
-CI provides downloadable build artifacts. Build tools, Ajv, and browser testing
-tools are development dependencies; browser code is bundled into the HTML files.
+Keep source code separate from generated `dist/` files, but track both in Git.
+Distribute ready-to-use files through the repository source download rather than
+GitHub Releases or downloadable Actions build artifacts. Regenerate `dist/` when
+its inputs change and include the output with the source changes. CI runs tests,
+rebuilds, and rejects differences in the tracked distribution. Keep the existing
+manual GitHub Pages deployment as an optional hosted preview.
+Build tools, Ajv, and browser testing tools are development dependencies;
+browser code is bundled into the HTML files.
 The English [README](../README.md) documents run and verification commands.
 
 ## Unified Vertex-Edge v4 Data Contract
@@ -258,7 +263,7 @@ selection is not persisted. Keep imported theme overrides, data, and other setti
 when toggling. Bundle `src/gallery.js` into the gallery HTML and use the existing
 theme JSON files for page colors. Standalone renderer pages retain their minimal
 interface and default system-following behavior.
-The generated gallery is ignored by Git under the existing `dist/` rule and
+The generated gallery is tracked in Git with the rest of `dist/` and
 recreated on each build; its source template remains tracked.
 
 Respect browser security restrictions: `file://` cannot read arbitrary local JSON
@@ -369,7 +374,8 @@ directly, with the gallery as the root index page.
 - Builds leave a gallery, six standalone HTML files, one component script, and
   five structure-named JS data examples in dist/,
   including when stale output existed before the build. No sample data is embedded.
-  GitHub Pages can publish those files directly.
+  The source ZIP includes these ready-to-use files without a build step;
+  CI checks that they match a fresh build. GitHub Pages can publish them directly.
 - The primary README is English, with a Chinese translation in `README.zh-CN.md`.
   All other project files use English. Document the data contract, weight
   semantics, themes, loading restrictions, build steps, and verification commands.

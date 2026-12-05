@@ -17,7 +17,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm test
       - run: npm run test:browser
-      - uses: actions/upload-artifact@v4
-        with:
-          name: structviz-standalone
-          path: dist/
+      - name: Check bundled distribution is up to date
+        run: |
+          git status --short -- dist/
+          test -z "$(git status --porcelain -- dist/)"

@@ -37,7 +37,9 @@ Both use the same rendering, validation, themes, and layout code.
 
 ## Open a renderer
 
-Open `dist/index.html` after building to preview all six visualizations. Use the
+Download the repository using **Code → Download ZIP** on GitHub, then extract
+it. The included `dist/` directory is ready to use; no Node.js, npm, or build step
+is needed. Open `dist/index.html` to preview all six visualizations. Use the
 **Transpose** button to switch all previews between `down` and `right` in place,
 preserving imported data, themes, and other settings. All viewing and controls
 stay on the gallery page; renderer headings are plain text.
@@ -47,14 +49,12 @@ fixed maximum width. The gallery works offline. Its **Dark mode** button
 switches the page and all previews together. Each load reads the system theme
 once; later system changes do not affect the gallery, even before the first click.
 Reloading starts from the system theme again. Like the rest
-of `dist/`, this generated page is ignored by Git and recreated on each build.
+of `dist/`, this generated page is tracked in the repository and recreated on
+each build.
 
-Download the built distribution from the `structviz-standalone` GitHub Actions
-artifact, or build it locally using the developer commands below. Open
-any renderer HTML from the downloaded directory (or `dist/` after a local
-build). Double-click the HTML: it automatically loads the matching external
-a data script named by structure, such as `examples/rooted-tree.js` for both Tree
-and Icicle or `examples/dag.js` for DAG. No server is
+Open any renderer HTML in the downloaded `dist/` directory. Double-click the
+HTML: it automatically loads the matching external data script named by structure,
+such as `examples/rooted-tree.js` for both Tree and Icicle or `examples/dag.js` for DAG. No server is
 needed. Keep the example script alongside the HTML at that relative path, or edit
 `dataUrl` to point to your own data script. Default themes are embedded and work
 offline; data is not embedded. You may copy an HTML alone, set `dataUrl` to `null`,
@@ -102,7 +102,8 @@ Use the element names in the table above for other views. Load the script once f
 instances. The classic script bundles its CSS and dependencies and works offline,
 including on local HTML pages. No framework or build is needed by the embedding
 page. A complete [example](examples/embedded.html) stays in the repository; after
-building, open `examples/embedded.html` directly. It references
+downloading and extracting the repository, open `examples/embedded.html` directly.
+It references
 `../dist/structviz.js`. This integration page is not copied into the distribution.
 
 | Property | Behavior |
@@ -517,7 +518,12 @@ renderer. Transpose updates each instance's `config.direction` without reloading
 the page or data sources. Standalone renderers default to `down`; their editable
 configuration also supports `right`.
 `structviz.js` supplies all six embedded custom elements with no extra assets.
-Generated files and dependencies are ignored by Git.
+The generated `dist/` files are tracked in Git so source downloads work immediately.
+After changing renderer sources, schemas, themes, or bundled examples, run
+`npm run build` and include the updated `dist/` files with the source changes.
+CI rebuilds the distribution and requires `git status --porcelain -- dist/` to be
+empty, catching changed, missing, and untracked output files.
+Dependencies remain ignored by Git.
 
 ```sh
 npm test                          # Protocol, layouts, themes, loaders, large trees
@@ -594,7 +600,7 @@ themes/                Default and example theme
 examples/              Shared logical data
 scripts/build.mjs      Self-contained HTML build
 tests/                 Core and browser tests
-dist/                  Generated release / GitHub Pages content
+dist/                  Tracked, ready-to-use HTML and GitHub Pages content
 ```
 
 For a new compatible Tree renderer, reuse the Tree schema, normalized tree,
@@ -605,7 +611,9 @@ different view of the same structure.
 
 ## GitHub Pages
 
-The Verify workflow tests changes and uploads `dist/` as a downloadable artifact.
+Users download the ready-to-use `dist/` files with the repository source ZIP;
+no GitHub Release or Actions artifact download is required. The Verify workflow
+tests changes and checks that the tracked distribution matches a fresh build.
 To publish, select **GitHub Actions** as the repository's Pages source, then run
 the **Publish GitHub Pages** workflow manually. It builds and verifies the project,
 uploads `dist/`, including its gallery and external data scripts, and deploys it.

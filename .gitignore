@@ -31,8 +31,7 @@ __pycache__/
 .ruff_cache/
 .cache/
 
-# Generated output
-dist/
+# Generated output (dist/ is tracked for direct downloads)
 build/
 coverage/
 .next/
