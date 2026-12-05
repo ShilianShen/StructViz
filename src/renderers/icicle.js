@@ -1,9 +1,12 @@
 import { subtreeNodes } from '../core/tree.js';
 
-export function layoutIcicle(root, { width = 1000, rowHeight = 64, sizing = 'weight' } = {}) {
+export function layoutIcicle(root, { width = 1000, depth = 0, rowHeight = 64, sizing = 'weight' } = {}) {
   const metric = sizing === 'leaves' ? 'leaves' : 'value';
+  const nodes = subtreeNodes(root);
+  const lastDepth = nodes.reduce((maximum, node) => Math.max(maximum, node.depth - root.depth), 0);
+  const bottom = Math.max(depth, lastDepth * rowHeight + 160);
   const positions = new Map([[root.id, { x: 0, width }]]);
-  return subtreeNodes(root).map(node => {
+  return nodes.map(node => {
     const position = positions.get(node.id);
     let x = position.x;
     node.children.forEach((child, index) => {
@@ -12,6 +15,7 @@ export function layoutIcicle(root, { width = 1000, rowHeight = 64, sizing = 'wei
       positions.set(child.id, { x, width: Math.max(0, childWidth) });
       x += childWidth;
     });
-    return { node, ...position, y: (node.depth - root.depth) * rowHeight, height: rowHeight };
+    const y = (node.depth - root.depth) * rowHeight;
+    return { node, ...position, y, height: node.children.length ? rowHeight : bottom - y };
   });
 }

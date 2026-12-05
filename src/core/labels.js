@@ -3,11 +3,17 @@ const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 export function createTextMeasurer(theme) {
   const context = document.createElement('canvas').getContext('2d');
   context.font = `${theme.fontSize}px ${theme.fontFamily}`;
-  const widths = new Map();
-  return text => {
-    if (!widths.has(text)) widths.set(text, context.measureText(text).width);
-    return widths.get(text);
+  const metrics = new Map();
+  const getMetrics = text => {
+    if (!metrics.has(text)) metrics.set(text, context.measureText(text));
+    return metrics.get(text);
   };
+  const measure = text => getMetrics(text).width;
+  measure.height = text => {
+    const metrics = getMetrics(text);
+    return metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
+  };
+  return measure;
 }
 
 export function fitLabel(text, width, measure) {

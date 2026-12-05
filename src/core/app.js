@@ -54,6 +54,7 @@ export function createRenderer(kind, {
     const right = config.direction === 'right';
     const padding = viewer.clientWidth <= 600 ? 12 : 24;
     const availableBreadth = Math.max(1, (right ? viewer.clientHeight : viewer.clientWidth) - padding * 2);
+    const availableDepth = Math.max(1, (right ? viewer.clientWidth : viewer.clientHeight) - padding * 2);
     const labelWidth = Math.max(0, viewer.clientWidth - padding * 2);
     const measure = createTextMeasurer(theme);
     const leafSpan = Math.max(0, (root?.leaves ?? 1) - 1);
@@ -73,16 +74,18 @@ export function createRenderer(kind, {
       addGraph(layer, structure, graphPositions.map(position => config.direction === 'right' ? orientPoint(position, 'right') : position), theme,
         { layered: kind === 'dag', direction: config.direction, labelWidth, measure });
     } else if (kind === 'icicle') {
-      for (const logical of layoutIcicle(root, { width: availableBreadth, sizing: config.sizing })) {
+      for (const logical of layoutIcicle(root, { width: availableBreadth, depth: availableDepth, sizing: config.sizing })) {
         const box = orientRectangle(logical, config.direction);
         if (box.width <= 0 || box.height <= 0) continue;
         const gapX = Math.min(theme.gap, box.width / 4);
         const gapY = Math.min(theme.gap, box.height / 4);
+        const vertical = !right && !box.node.children.length;
+        const labelHeight = Math.max(theme.fontSize, measure.height(box.node.label)) + 2;
         addNode(layer, box.node, {
           x: box.x + gapX / 2, y: box.y + gapY / 2,
           width: Math.max(0.1, box.width - gapX), height: Math.max(0.1, box.height - gapY),
           rx: theme.borderRadius,
-        }, theme, { labels: box.height - gapY >= theme.fontSize * 1.4, measure });
+        }, theme, { vertical, labels: (vertical ? box.width - gapX : box.height - gapY) >= labelHeight, measure });
       }
     } else {
       const boxes = layoutTree(root, { leafGap, padding: 0 });

@@ -386,14 +386,18 @@ regenerates `dist/` and replaces edits made directly to generated HTML files.
 - The window is the canvas, with 24 px margins (12 px at widths of 600 px or less).
   Diagrams center on each axis when they fit; an overflowing axis starts at its
   leading margin and scrolls, without scaling down the text.
-- Icicle uses the available width in `down` mode or height in `right` mode, with
-  fixed 64 px depth layers. Tree Diagram keeps its natural node spacing instead
-  of stretching to fill the window.
+- Icicle uses the available width in `down` mode or height in `right` mode.
+  Internal layers are 64 px deep. Leaves extend to a common boundary, with at
+  least 160 px of depth for the deepest leaves, and fill spare viewport depth.
+  Leaf labels run top to bottom in `down` mode; after transposition, leaf cells
+  extend rightward and their labels stay horizontal. Internal labels are horizontal.
+  Tree Diagram keeps its natural node spacing instead of stretching to fill the window.
   Resizing repositions the drawing while preserving child order. Labels are
   included when measuring the space needed by a diagram.
 - Labels use browser font measurements rather than estimated character counts.
-  Icicle text fits within its own rectangle; Tree, Graph, and DAG labels use the
-  viewport width and space around neighboring nodes and labels. Long labels are
+  Icicle text fits within its own rectangle, measured along its label direction;
+  Tree, Graph, and DAG labels use the viewport width and space around neighboring
+  nodes and labels. Long labels are
   shortened only when necessary, including space for the ellipsis, without
   splitting combined characters or joined emoji. Edge labels use measured space
   around existing labels and nodes as well.
@@ -483,7 +487,9 @@ Compatibility checks load the same Tree JS in all five views, verify edge proper
 empty graphs, external examples, graph themes, mobile layouts, and deep DAGs.
 Label regressions cover complete labels that previously shortened unnecessarily,
 measured fitting with multiple fonts, Unicode text, and non-overlapping adjacent
-node labels in both layout directions.
+node labels in both layout directions. Icicle checks cover aligned leaf boundaries,
+vertical leaf text, transposition, and matching geometry, font settings, and colors
+between the live renderer and README exports.
 Data script checks cover automatic offline startup, missing files, invalid and
 non-JSON payloads, syntax/runtime errors, parallel instances, restored parent
 globals, and superseded imports.
@@ -542,4 +548,10 @@ all standalone HTML files and `structviz.js`.
 
 A snapshot of `git ls-files`: widths count files, not bytes.
 The image selects light or dark colors to match the viewing theme.
+README images are exported by the same Icicle renderer as the live pages and
+components, using leaf-count sizing and a 1200 × 430 px viewport. Leaf columns and
+vertical labels use the same layout and measured fitting rules.
 [Tree JSON](examples/repository-tree.json) · Regenerate with `npm run docs:repo`.
+This command requires a Playwright browser: install Chromium with
+`npx playwright install chromium`, or use an installed Chrome with
+`PLAYWRIGHT_CHANNEL=chrome npm run docs:repo`.

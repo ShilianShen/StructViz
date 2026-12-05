@@ -173,6 +173,30 @@ try {
   }
 
   const minimal = JSON.parse(await readFile(path.join(root, 'examples/minimal-tree.json'), 'utf8'));
+  const unequalDepths = {
+    vertices: ['root', 'shallow.txt', 'branch', 'deep.txt'].map(id => ({ id })),
+    edges: [{ source: 'root', target: 'shallow.txt' }, { source: 'root', target: 'branch' }, { source: 'branch', target: 'deep.txt' }],
+  };
+  for (const direction of ['down', 'right']) {
+    await page.goto(await rendererURL('icicle', { direction }));
+    await paste(unequalDepths);
+    await page.locator('[data-node="deep.txt"] text').waitFor();
+    const leaves = await page.locator('[data-node="shallow.txt"], [data-node="deep.txt"]').evaluateAll((elements, direction) => elements.map(element => {
+      const shape = element.querySelector('[data-shape]');
+      const text = element.querySelector('text');
+      const rectangle = shape.getBoundingClientRect();
+      const label = text.getBoundingClientRect();
+      return { boundary: Number(shape.getAttribute(direction === 'down' ? 'y' : 'x')) + Number(shape.getAttribute(direction === 'down' ? 'height' : 'width')),
+        rotated: text.getAttribute('transform')?.includes('rotate(90)') ?? false,
+        contained: label.left >= rectangle.left && label.right <= rectangle.right && label.top >= rectangle.top && label.bottom <= rectangle.bottom };
+    }), direction);
+    assert.ok(Math.abs(leaves[0].boundary - leaves[1].boundary) < 0.001, 'All leaves must extend to one boundary');
+    for (const leaf of leaves) {
+      assert.equal(leaf.rotated, direction === 'down');
+      assert.ok(leaf.contained, 'Leaf text must fit within its extended cell');
+    }
+    assert.equal(await page.locator('[data-node="branch"] text[transform]').count(), 0, 'Internal labels stay horizontal');
+  }
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const kind of kinds) {
     for (const direction of ['down', 'right']) {
@@ -192,7 +216,7 @@ try {
           const shape = element.querySelector('[data-shape]');
           const viewport = document.getElementById('viewport');
           return { text: text.textContent, width: text.getComputedTextLength(),
-            available: kind === 'icicle' ? Number(shape.getAttribute('width')) - 20 : viewport.clientWidth - 48 };
+            available: kind === 'icicle' ? Number(shape.getAttribute(text.hasAttribute('transform') ? 'height' : 'width')) - 20 : viewport.clientWidth - 48 };
         }, kind);
         assert.ok(fit.text.endsWith('…'), 'Oversized labels must still be shortened');
         assert.ok(fit.width <= fit.available + 0.5, `Measured ${fontFamily} text must stay inside its available width`);
@@ -573,7 +597,11 @@ try {
     const resized = await page.locator('[data-node="light"] [data-shape]').evaluate(element => ({
       x: element.getAttribute('cx'), y: element.getAttribute('y'), height: element.getAttribute('height'),
     }));
-    assert.deepEqual(resized, original, 'Resize must preserve tree spacing and icicle layer heights');
+    if (kind === 'tree') assert.deepEqual(resized, original, 'Resize must preserve tree spacing');
+    else {
+      assert.ok(Number(resized.height) < Number(original.height), 'Leaf columns must adapt to available depth');
+      assert.equal(await page.locator('[data-node="structviz"] [data-shape]').getAttribute('height'), '61', 'Internal layers must retain their height');
+    }
 
     await paste({ vertices: [{ id: 'single', label: 'A single node with a long label' }], edges: [] });
     await assertViewportLayout();
@@ -949,6 +977,29 @@ try {
   await page.goto(`${base}/examples/embedded.html`);
   await page.locator('#icicle').locator('[data-node="root"]').waitFor();
   assert.equal(await page.locator('#tree').locator('[data-node]').count(),6);
+
+  const repository = JSON.parse(await readFile(path.join(root, 'examples/repository-tree.json'), 'utf8'));
+  await page.setViewportSize({ width: 1200, height: 430 });
+  for (const colorScheme of ['light', 'dark']) {
+    await page.goto(await rendererURL('icicle', { sizing: 'leaves', colorScheme }));
+    await paste(repository);
+    await page.locator('[data-node="."] [data-shape]').waitFor();
+    const exported = await readFile(path.join(root, `docs/assets/repository-icicle${colorScheme === 'dark' ? '-dark' : ''}.svg`), 'utf8');
+    const snapshots = await page.evaluate(source => {
+      const snapshot = svg => ({
+        geometry: ['width', 'height', 'viewBox', 'font-family', 'font-size'].map(key => svg.getAttribute(key)),
+        transform: svg.querySelector(':scope > g').getAttribute('transform'),
+        nodes: [...svg.querySelectorAll('[data-node]')].map(group => ({
+          id: group.getAttribute('data-node'),
+          shape: [...group.querySelector('[data-shape]').attributes].map(attribute => [attribute.name, attribute.value]),
+          textStyle: group.querySelector('text') ? [...group.querySelector('text').attributes].map(attribute => [attribute.name, attribute.value]) : [],
+        })),
+      });
+      return { live: snapshot(document.querySelector('#viewport > svg')),
+        exported: snapshot(new DOMParser().parseFromString(source, 'image/svg+xml').documentElement) };
+    }, exported);
+    assert.deepEqual(snapshots.exported, snapshots.live, 'README SVG must use the same geometry, typography, and colors as the live Icicle renderer');
+  }
 
   for (const readme of ['README.md', 'README.zh-CN.md']) {
     const source = await readFile(path.join(root, readme), 'utf8');

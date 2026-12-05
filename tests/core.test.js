@@ -140,6 +140,21 @@ test('focused icicle rebases depth and fills its available width', () => {
   assert.deepEqual(boxes.map(box => box.node.id), ['A', 'A1', 'A2']);
 });
 
+test('icicle leaves at different depths extend to one boundary without changing branch widths', () => {
+  const tree = prepareTree(treeData([{ id: 'root' }, { id: 'shallow' }, { id: 'branch' }, { id: 'deep' }],
+    [{ source: 'root', target: 'shallow' }, { source: 'root', target: 'branch' }, { source: 'branch', target: 'deep' }]));
+  const boxes = layoutIcicle(tree.root, { width: 600, depth: 500 });
+  const byId = new Map(boxes.map(box => [box.node.id, box]));
+  for (const box of boxes.filter(box => !box.node.children.length)) assert.equal(box.y + box.height, 500);
+  assert.equal(byId.get('shallow').width, byId.get('deep').width);
+  assert.ok(byId.get('shallow').height > byId.get('deep').height);
+  assert.equal(byId.get('branch').height, 64);
+  const focused = layoutIcicle(tree.byId.get('branch'), { width: 300 });
+  assert.equal(focused[1].height, 160);
+  const right = boxes.map(box => orientRectangle(box, 'right'));
+  for (const box of right.filter(box => !box.node.children.length)) assert.equal(box.x + box.width, 500);
+});
+
 test('tree diagram keeps leaves in order and centers parents over their children', () => {
   const tree = prepareTree(minimal);
   const boxes = layoutTree(tree.root, { leafGap: 100, levelGap: 80, padding: 10 });

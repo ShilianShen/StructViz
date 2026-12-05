@@ -218,6 +218,13 @@
       }
     },
     {
+      "id": "src/core/labels.js",
+      "label": "labels.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
       "id": "src/core/load.js",
       "label": "load.js",
       "attributes": {
@@ -302,6 +309,13 @@
       }
     },
     {
+      "id": "src/gallery.js",
+      "label": "gallery.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
       "id": "src/index.html",
       "label": "index.html",
       "attributes": {
@@ -346,6 +360,13 @@
     {
       "id": "tests/graph.test.js",
       "label": "graph.test.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "tests/labels.test.js",
+      "label": "labels.test.js",
       "attributes": {
         "kind": "file"
       }
@@ -565,6 +586,10 @@
     },
     {
       "source": "src/core",
+      "target": "src/core/labels.js"
+    },
+    {
+      "source": "src/core",
       "target": "src/core/load.js"
     },
     {
@@ -613,6 +638,10 @@
     },
     {
       "source": "src",
+      "target": "src/gallery.js"
+    },
+    {
+      "source": "src",
       "target": "src/index.html"
     },
     {
@@ -638,6 +667,10 @@
     {
       "source": "tests",
       "target": "tests/graph.test.js"
+    },
+    {
+      "source": "tests",
+      "target": "tests/labels.test.js"
     },
     {
       "source": "tests",

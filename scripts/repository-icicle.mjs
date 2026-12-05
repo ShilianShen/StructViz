@@ -1,10 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { prepareTree } from '../src/core/tree.js';
-import { layoutIcicle } from '../src/renderers/icicle.js';
-import { textColor } from '../src/core/svg.js';
-import { mergeTheme } from '../src/core/theme.js';
+import { build } from 'esbuild';
+import { chromium } from 'playwright';
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
 const paths = [...new Set(execFileSync('git', ['ls-files', '-z'], {
@@ -48,60 +46,60 @@ while (stack.length) {
   if (parent !== null) structure.edges.push({ source: parent, target: node.id });
   for (let index = children.length - 1; index >= 0; index--) stack.push({ node: children[index], parent: node.id });
 }
-const tree = prepareTree(structure);
-const width = 1200;
-const padding = 12;
-const rowHeight = 42;
-const plotHeight = tree.depth * rowHeight + 190;
-const height = plotHeight + padding * 2;
-const boxes = layoutIcicle(tree.root, { width: width - padding * 2, rowHeight, sizing: 'leaves' });
-const escape = value => String(value).replace(/[&<>"']/g, character => ({
-  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;',
-})[character]);
-const number = value => Number(value.toFixed(3));
-
-function renderSVG(colorScheme) {
-  const theme = mergeTheme({ fontFamily: 'monospace', fontSize: 12 }, colorScheme);
-  const elements = [];
-  for (const box of boxes) {
-    const directory = box.node.children.length > 0;
-    const gap = Math.min(theme.gap, box.width / 4);
-    const x = number(padding + box.x + gap / 2);
-    const y = number(padding + box.y + theme.gap / 2);
-    const cellWidth = number(box.width - gap);
-    // Leaf columns extend to the bottom so filenames remain readable when rotated.
-    const cellHeight = number((directory ? rowHeight : plotHeight - box.y) - theme.gap);
-    const fill = theme.palette[box.node.branch % theme.palette.length];
-    const label = directory ? `${box.node.label}/` : box.node.label;
-    const labelSpace = directory ? cellWidth - 16 : cellHeight - 20;
-    const characters = Math.max(1, Math.floor(labelSpace / (theme.fontSize * 0.62)));
-    const visibleLabel = label.length > characters ? `${label.slice(0, characters - 1)}…` : label;
-    const text = directory
-      ? `<text x="${number(x + 8)}" y="${number(y + cellHeight / 2)}" dominant-baseline="middle">${escape(visibleLabel)}</text>`
-      : `<text transform="translate(${number(x + cellWidth / 2)} ${number(y + 10)}) rotate(90)" dominant-baseline="middle">${escape(visibleLabel)}</text>`;
-    elements.push([
-      `<g fill="${textColor(fill)}">`,
-      `<title>${escape(box.node.id)}: ${box.node.leaves} tracked ${box.node.leaves === 1 ? 'file' : 'files'}</title>`,
-      `<rect x="${x}" y="${y}" width="${cellWidth}" height="${cellHeight}" rx="${theme.borderRadius}" fill="${fill}"/>`,
-      text,
-      '</g>',
-    ].join('\n'));
+// Export the same renderer used by standalone pages and components. The browser
+// supplies real font metrics; no separate SVG layout or truncation rules live here.
+const bundled = await build({
+  stdin: {
+    resolveDir: repo,
+    sourcefile: 'repository-export.js',
+    contents: `
+      import { createRenderer } from './src/core/app.js';
+      window.renderRepository = (data, colorScheme, count) => {
+        const renderer = createRenderer('icicle', {
+          viewer: document.getElementById('viewport'),
+          errorBox: document.getElementById('error'),
+          themeElement: document.documentElement,
+          config: { sizing: 'leaves', colorScheme }, data,
+        });
+        if (renderer.error) throw renderer.error;
+        const svg = document.querySelector('#viewport > svg');
+        const title = document.createElementNS(svg.namespaceURI, 'title');
+        title.id = 'title';
+        title.textContent = 'StructViz repository icicle';
+        const description = document.createElementNS(svg.namespaceURI, 'desc');
+        description.id = 'description';
+        description.textContent = count + ' Git-tracked files. Widths count files; leaf labels run from top to bottom.';
+        svg.prepend(title, description);
+        svg.removeAttribute('aria-label');
+        svg.setAttribute('aria-labelledby', 'title description');
+        const result = new XMLSerializer().serializeToString(svg);
+        renderer.destroy();
+        return result;
+      };
+    `,
+  },
+  bundle: true, write: false, format: 'iife', target: 'es2022',
+});
+const styles = await readFile(new URL('../src/styles.css', import.meta.url), 'utf8');
+const images = new Map();
+const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
+try {
+  const page = await browser.newPage({ viewport: { width: 1200, height: 430 } });
+  await page.setContent(`<!doctype html><html><head><style>${styles}</style></head><body>
+    <main id="viewport" aria-label="Visualization"></main><p id="error" hidden></p>
+  </body></html>`);
+  await page.addScriptTag({ content: bundled.outputFiles[0].text });
+  for (const colorScheme of ['light', 'dark']) {
+    const svg = await page.evaluate(({ data, colorScheme, count }) =>
+      window.renderRepository(data, colorScheme, count), { data: structure, colorScheme, count: paths.length });
+    images.set(colorScheme, svg.replace(/></g, '>\n<') + '\n');
   }
-
-  return [
-    '<svg xmlns="http://www.w3.org/2000/svg"',
-    `  width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"`,
-    `  role="img" aria-labelledby="title description" font-family="${theme.fontFamily}" font-size="${theme.fontSize}">`,
-    '<title id="title">StructViz repository icicle</title>',
-    `<desc id="description">${paths.length} Git-tracked files. Directory widths count descendant files; each file has equal width. File labels run from top to bottom.</desc>`,
-    `<rect width="${width}" height="${height}" fill="${theme.background}"/>`,
-    ...elements,
-    '</svg>\n',
-  ].join('\n');
+} finally {
+  await browser.close();
 }
 
 await mkdir(new URL('../docs/assets/', import.meta.url), { recursive: true });
 await writeFile(new URL('../examples/repository-tree.json', import.meta.url), `${JSON.stringify(structure, null, 2)}\n`);
-await writeFile(new URL('../docs/assets/repository-icicle.svg', import.meta.url), renderSVG('light'));
-await writeFile(new URL('../docs/assets/repository-icicle-dark.svg', import.meta.url), renderSVG('dark'));
-console.log(`Generated repository Tree JSON and light/dark README icicles from ${paths.length} Git-tracked files.`);
+await writeFile(new URL('../docs/assets/repository-icicle.svg', import.meta.url), images.get('light'));
+await writeFile(new URL('../docs/assets/repository-icicle-dark.svg', import.meta.url), images.get('dark'));
+console.log(`Generated repository Tree JSON and light/dark README icicles from ${paths.length} Git-tracked files using the shared renderer.`);

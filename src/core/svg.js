@@ -22,7 +22,7 @@ export function textColor(hex) {
 }
 
 export function addNode(parent, node, geometry, theme, {
-  shape = 'rect', labels = true, labelWidth = Infinity, measure = createTextMeasurer(theme),
+  shape = 'rect', labels = true, labelWidth = Infinity, vertical = false, measure = createTextMeasurer(theme),
 } = {}) {
   const fill = theme.palette[node.branch % theme.palette.length];
   const group = svgElement('g', {
@@ -32,12 +32,13 @@ export function addNode(parent, node, geometry, theme, {
   group.append(svgElement('title', {}, `${node.label}\nID: ${node.id}\nLeaves: ${node.leaves}\nWeight: ${node.value}`));
   group.append(svgElement(shape, { ...geometry, fill, stroke: theme.background, 'stroke-width': 1, 'data-shape': '' }));
   if (labels) {
-    const x = shape === 'circle' ? geometry.cx : geometry.x + 10;
-    const y = shape === 'circle' ? geometry.cy + 31 : geometry.y + geometry.height / 2;
-    const available = shape === 'circle' ? labelWidth : geometry.width - 20;
+    const x = shape === 'circle' ? geometry.cx : vertical ? geometry.x + geometry.width / 2 : geometry.x + 10;
+    const y = shape === 'circle' ? geometry.cy + 31 : vertical ? geometry.y + 10 : geometry.y + geometry.height / 2;
+    const available = shape === 'circle' ? labelWidth : (vertical ? geometry.height : geometry.width) - 20;
     const label = fitLabel(node.label, available, measure);
     if (label) group.append(svgElement('text', {
-      x, y, fill: shape === 'circle' ? theme.foreground : textColor(fill),
+      ...(vertical ? { transform: `translate(${x} ${y}) rotate(90)` } : { x, y }),
+      fill: shape === 'circle' ? theme.foreground : textColor(fill),
       'text-anchor': shape === 'circle' ? 'middle' : 'start', 'dominant-baseline': 'middle',
     }, label));
   }

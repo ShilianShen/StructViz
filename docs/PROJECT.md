@@ -133,17 +133,24 @@ that cannot be placed clear of node shapes and existing labels.
   across mode changes; importing an empty theme restores that mode's defaults.
   The gallery controls its own mode and its preview configurations together.
 - README repository icicles use light and dark SVGs selected by a `picture`
-  element. Both images share the same tree and geometry; only colors differ.
+  element. Export them through the same `createRenderer` implementation used by
+  pages and components, with leaf-count sizing and a 1200 × 430 px viewport.
+  Use the default theme typography and measured label fitting. The export script
+  only builds repository data, invokes the renderer in Playwright, and serializes
+  SVG with accessible metadata; it must not implement a separate drawing path.
+  Both images share the same tree and geometry; only colors differ.
 - Area calculation mode and direction are renderer settings in an editable JSON
   block near the top of each HTML file. `"direction": "down"` is the default,
   while `"direction": "right"` maps depth to the horizontal axis. A shared coordinate conversion maps nodes, rectangles,
-  and link control points; text remains upright. Child order and weights do not
+  and link control points. Internal Icicle labels and other renderer labels stay
+  horizontal; downward Icicle leaves use 90-degree labels. Child order and weights do not
   change. Unknown direction values produce a clear error.
   Phase one needs no separate configuration file and does not mix layout settings
   into Data or Theme.
 - Measure label widths with browser font metrics and cache measurements per
-  render. Fit Icicle labels inside their rectangles with padding. Centered Tree,
-  Graph, and DAG labels use the available viewport width, constrained by nearby
+  render. Fit Icicle labels along their text direction inside their rectangles
+  with padding; measure font height before showing text in narrow leaf columns.
+  Centered Tree, Graph, and DAG labels use the available viewport width, constrained by nearby
   labels and node shapes; short neighboring labels leave unused space available.
   Remove fixed 88/110/120 px label caps and fixed edge-label character limits.
   Include the ellipsis in the measured width and truncate at grapheme boundaries.
@@ -151,8 +158,11 @@ that cannot be placed clear of node shapes and existing labels.
 - Use native scrolling for large trees. Omit crowded labels while retaining full
   labels, IDs, leaf counts, and weights in native hover information. Icicle uses
   the available width for downward layouts or height for rightward layouts, with
-  fixed 64 px depth layers; Tree Diagram keeps natural node
-  spacing. Center each axis when the measured drawing fits, including labels.
+  64 px internal depth layers. Extend leaves at every depth to a common boundary,
+  reserving at least 160 px for the deepest leaves and filling spare viewport
+  depth. Downward leaf labels run top to bottom; rightward leaf cells extend
+  horizontally and use horizontal labels. Tree Diagram keeps natural node spacing.
+  Center each axis when the measured drawing fits, including labels.
   Otherwise start at the leading margin and scroll without shrinking text. Use
   24 px margins, reduced to 12 px at viewport widths of 600 px or less. Reposition
   on resize without changing child order. Canvas/WebGL rendering and virtualization
