@@ -40,8 +40,10 @@ Open `dist/index.html` after building to preview all five visualizations. Use th
 preserving imported data, themes, and other settings. Click a preview heading to
 open its standalone renderer, which uses its own saved configuration.
 Each renderer has one preview, arranged in two columns on wide screens and one
-column on narrow screens. The gallery works offline,
-adapts to narrow screens, and follows the system light or dark theme. Like the rest
+column on narrow screens. The gallery works offline. Its **Dark mode** button
+switches the page and all previews together. Each load reads the system theme
+once; later system changes do not affect the gallery, even before the first click.
+Reloading starts from the system theme again. Like the rest
 of `dist/`, this generated page is ignored by Git and recreated on each build.
 
 Download the built distribution from the `structviz-standalone` GitHub Actions
@@ -103,7 +105,7 @@ building, open `examples/embedded.html` directly. It references
 | Property | Behavior |
 | --- | --- |
 | `data` | A compatible vertex-edge data object. Assign new data to redraw; `null` clears the drawing. |
-| `theme` | A partial Theme object. Assign `{}` to restore automatic light/dark colors. |
+| `theme` | A partial Theme object. Assign `{}` to restore the configured color scheme's defaults. |
 | `config` | The same settings as the standalone HTML config below. Assignments replace the config; omitted keys use defaults. |
 | `error` | Read-only: the current validation/loading `Error`, or `null`. |
 
@@ -243,7 +245,10 @@ layout algorithm. For example:
 }
 ```
 
-Renderers follow the system's light or dark preference automatically.
+Standalone renderers and embedded components default to `colorScheme: "system"`
+and follow system changes. Set `colorScheme` to `light` or `dark` to select a fixed
+mode. The gallery reads the system preference once per load and uses a fixed mode
+until its Dark mode button is pressed.
 Light mode uses a pure white background with black text; dark mode uses a pure
 black background with white text. Subdued gray edges, subtle borders, and neutral
 surfaces support a muted seven-color discrete spectrum: red, orange, yellow,
@@ -251,11 +256,11 @@ green, cyan, blue, and violet. Light mode uses earthy tones; dark mode uses soft
 lighter variants in the same hue order.
 Icicle labels use black or white according to contrast. The gallery and README
 repository diagrams use the same default style.
-An open renderer updates when that preference changes, without adding any controls.
+Renderers configured with `system` update when that preference changes.
 Each import merges with the active mode's defaults ([light](themes/default.json),
 [dark](themes/dark.json)), including nested `tree` and `graph` properties. Custom properties
 take precedence and remain applied when the system mode changes. Importing `{}`
-removes custom overrides and restores automatic colors. Each import replaces the
+removes custom overrides and restores the configured mode's default colors. Each import replaces the
 previous override rather than accumulating overrides. Palettes replace the default
 array. All renderers accept the same
 [Theme Schema](schemas/theme.schema.json); only Tree Diagram uses `tree.linkColor`
@@ -327,8 +332,9 @@ parameters do not configure the renderer.
 | --- | --- |
 | `direction` | Tree and DAG: `down` (default) advances depth/rank downward; `right` advances it rightward. General graph views transpose the layout axes. |
 | `sizing` | Icicle: `weight` (default) or `leaves`. Other views accept but ignore it. |
+| `colorScheme` | `system` (default) follows system changes; `light` or `dark` selects fixed theme defaults. Custom theme properties still take precedence. |
 | `dataUrl` | Published HTML defaults to a compatible structure-named script listed above. A `.js` URL loads a data script from local files or HTTP(S); other URLs load JSON over HTTP(S). Use `null` to disable automatic loading. There is no embedded fallback dataset. |
-| `themeUrl` | `null` (default), or a relative/absolute HTTP(S) theme JSON URL. Without overrides, colors follow the system. |
+| `themeUrl` | `null` (default), or a relative/absolute HTTP(S) theme JSON URL. Without overrides, colors use the configured color scheme. |
 
 Keep logical data and theme contents in their own files; `dataUrl` and
 `themeUrl` are references, not embedded objects. For offline automatic loading,
@@ -458,7 +464,9 @@ Set `STRUCTVIZ_SCREENSHOT_DIR` to an existing directory to save screenshots.
 Gallery checks cover one preview per renderer, mouse and keyboard transposition
 in both directions offline, restored geometry, unchanged component/data identity,
 no source reloads, preserved pasted data and imported themes, responsive columns,
-and links to standalone renderers.
+and links to standalone renderers. Theme checks cover initial system selection,
+ignored system changes before and after manual toggles, mouse and keyboard
+switching, retained data/themes/direction, and fresh system selection on reload.
 Embedding checks cover iframe sizing, offline components, values assigned before
 registration, independent instances, parent style/input isolation, live property
 updates, hidden elements, removal/reinsertion, and cancelled requests.
@@ -480,6 +488,7 @@ src/renderers/         Pure Tree, Icicle, Graph, and DAG layouts
 src/embed.js           Embedded custom elements using the shared renderer
 src/shell.html         Minimal diagram page
 src/index.html         Gallery template for generated dist/index.html
+src/gallery.js         Gallery transposition and manual theme controls
 schemas/               Portable JSON Schema contracts
 themes/                Default and example theme
 examples/              Shared logical data

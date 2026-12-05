@@ -24,8 +24,8 @@ export function createRenderer(kind, {
   const title = RENDERER_TITLES[kind];
   const graphKind = !['icicle', 'tree'].includes(kind);
   const darkMode = matchMedia('(prefers-color-scheme: dark)');
-  const colorScheme = () => darkMode.matches ? 'dark' : 'light';
   let config = DEFAULT_CONFIG;
+  const colorScheme = () => config.colorScheme === 'system' ? (darkMode.matches ? 'dark' : 'light') : config.colorScheme;
   let structure = null;
   let graphPositions = null;
   let themeOverrides = {};
@@ -179,6 +179,10 @@ export function createRenderer(kind, {
     const previous = config;
     config = next;
     setError('config', null);
+    if (previous.colorScheme !== next.colorScheme) {
+      theme = mergeTheme(themeOverrides, colorScheme());
+      applyTheme(theme, themeElement);
+    }
     render();
     for (const target of ['data', 'theme']) {
       if (previous[`${target}Url`] !== next[`${target}Url`]) loadSource(target, next[`${target}Url`]);
@@ -221,6 +225,7 @@ export function createRenderer(kind, {
   observer.observe(viewer);
 
   function updateMode() {
+    if (config.colorScheme !== 'system') return;
     theme = mergeTheme(themeOverrides, colorScheme());
     applyTheme(theme, themeElement);
     render();

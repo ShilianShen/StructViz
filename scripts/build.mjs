@@ -49,8 +49,13 @@ const previews = Object.entries(renderers).map(([name, { title, example, file }]
         <h2><a href="${file}">${title}</a></h2>
         <structviz-${name} class="preview" data-source="examples/${example}.js" aria-label="${title}"></structviz-${name}>
       </article>`).join('\n');
+const gallery = await build({
+  entryPoints: ['src/gallery.js'], bundle: true, write: false,
+  format: 'iife', target: 'es2022', minify: true,
+});
 outputs.set('index.html', (await readFile('src/index.html', 'utf8'))
-  .replace('/*__STYLES__*/', () => styles).replace('<!--__RENDERERS__-->', () => previews) + licenseComment);
+  .replace('/*__STYLES__*/', () => styles).replace('<!--__RENDERERS__-->', () => previews)
+  .replace('/*__SCRIPT__*/', () => gallery.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')) + licenseComment);
 
 // Compile everything before replacing the generated distribution and stale files.
 await rm('dist', { recursive: true, force: true });

@@ -241,6 +241,10 @@ test('HTML renderer config supplies validated settings and independent defaults'
   config.direction = 'down';
   assert.equal(parseConfig('{"direction":"right"}').direction, 'right');
   assert.equal(DEFAULT_CONFIG.direction, 'down');
+  assert.equal(config.colorScheme, 'system');
+  for (const colorScheme of ['system', 'light', 'dark']) {
+    assert.equal(parseConfig(JSON.stringify({ colorScheme })).colorScheme, colorScheme);
+  }
 });
 
 test('HTML renderer config rejects malformed JSON, unknown keys, and invalid settings', () => {
@@ -251,6 +255,9 @@ test('HTML renderer config rejects malformed JSON, unknown keys, and invalid set
   }
   assert.throws(() => parseConfig('{"direction":"left"}'), /direction must/);
   assert.throws(() => parseConfig('{"sizing":"area"}'), /sizing must/);
+  for (const colorScheme of ['auto', '', null, true, 1, {}]) {
+    assert.throws(() => parseConfig(JSON.stringify({ colorScheme })), /colorScheme must/);
+  }
   for (const key of ['dataUrl', 'themeUrl']) {
     for (const value of ['', ' ', 12, {}, []]) {
       assert.throws(() => parseConfig(JSON.stringify({ [key]: value })), /must be null or a nonempty/);

@@ -38,6 +38,7 @@
     }
     .controls {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 12px;
       margin-bottom: 24px;
@@ -82,28 +83,13 @@
     <div class="controls">
       <button id="transpose" type="button" aria-pressed="false" aria-label="Transpose all previews">Transpose</button>
       <span id="direction" aria-live="polite">Direction: Down</span>
+      <button id="dark-mode" type="button" aria-pressed="false">Dark mode</button>
     </div>
     <section class="gallery" aria-label="Visualization gallery">
       <!--__RENDERERS__-->
     </section>
   </main>
   <script src="./structviz.js"></script>
-  <script>
-    const previews = document.querySelectorAll('.gallery .preview');
-    for (const preview of previews) {
-      preview.config = { dataUrl: preview.dataset.source };
-    }
-    const transpose = document.getElementById('transpose');
-    transpose.addEventListener('click', () => {
-      const right = transpose.getAttribute('aria-pressed') !== 'true';
-      const direction = right ? 'right' : 'down';
-      const label = right ? 'Right' : 'Down';
-      for (const preview of previews) {
-        preview.config = { ...preview.config, direction };
-      }
-      transpose.setAttribute('aria-pressed', String(right));
-      document.getElementById('direction').textContent = `Direction: ${label}`;
-    });
-  </script>
+  <script>/*__SCRIPT__*/</script>
 </body>
 </html>

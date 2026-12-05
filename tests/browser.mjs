@@ -746,8 +746,26 @@ try {
     page.on('request', recordGalleryRequest);
     await page.goto(pathToFileURL(path.join(isolated, 'index.html')).href);
     const transpose = page.getByRole('button', { name: 'Transpose all previews' });
-    assert.equal(await page.locator('button').count(), 1);
+    const themeToggle = page.getByRole('button', { name: 'Dark mode', exact: true });
+    const oppositeScheme = scheme === 'light' ? 'dark' : 'light';
+    assert.equal(await page.locator('button').count(), 2);
     assert.equal(await transpose.getAttribute('aria-pressed'), 'false');
+    async function assertGalleryScheme(expected) {
+      assert.equal(await themeToggle.getAttribute('aria-pressed'), String(expected === 'dark'));
+      assert.equal(await page.evaluate(() => document.documentElement.style.colorScheme), expected);
+      assert.equal(await page.locator('body').evaluate(element => getComputedStyle(element).backgroundColor),
+        expected === 'light' ? 'rgb(255, 255, 255)' : 'rgb(0, 0, 0)');
+      for (const kind of kinds) {
+        const preview = page.locator(`#${kind} .preview`);
+        await preview.locator('[data-shape]').first().waitFor();
+        assert.equal(await preview.evaluate(element => element.config.colorScheme), expected);
+        assert.equal(await preview.locator('svg > rect').first().getAttribute('fill'), expected === 'light' ? '#ffffff' : '#000000');
+        const customColor = await preview.evaluate(element => element.theme.palette?.[0]);
+        assert.equal(await preview.locator('[data-shape]').first().getAttribute('fill'),
+          customColor ?? (expected === 'light' ? '#b85c5c' : '#ce8787'));
+      }
+    }
+    await assertGalleryScheme(scheme);
     async function galleryGeometry(direction) {
       assert.equal(await page.locator('.gallery .preview').count(), kinds.length, 'Each renderer must have only one preview');
       assert.equal(await page.locator('.gallery iframe').count(), 0, 'Previews must reuse components directly');
@@ -785,6 +803,22 @@ try {
     assert.equal(await page.evaluate(() => window.galleryState.every(({ preview, data }, index) =>
       document.querySelectorAll('.gallery .preview')[index] === preview && preview.data === data)), true,
       'Transposing must preserve each component and its data object');
+    await page.emulateMedia({ colorScheme: oppositeScheme });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await assertGalleryScheme(scheme);
+    await themeToggle.click();
+    await assertGalleryScheme(oppositeScheme);
+    if (process.env.STRUCTVIZ_SCREENSHOT_DIR) {
+      await themeToggle.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-gallery-theme-toggle-${scheme}.png`) });
+    }
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await assertGalleryScheme(oppositeScheme);
+    await themeToggle.press('Space');
+    await assertGalleryScheme(scheme);
+    assert.deepEqual(await galleryGeometry('down'), down, 'Theme toggles must preserve geometry and direction');
+    assert.deepEqual(galleryRequests, loadedRequests, 'Theme toggles must not reload sources');
     const first = await page.locator('#icicle').boundingBox();
     const second = await page.locator('#tree').boundingBox();
     if (scheme === 'light') assert.ok(second.x > first.x && Math.abs(second.y - first.y) < 1, 'Desktop cards must use two columns');
@@ -818,8 +852,18 @@ try {
       assert.equal(await preview.evaluate(element => element.config.sizing), 'leaves');
       assert.equal(await preview.locator('[data-node="gallery-import"] [data-shape]').getAttribute('fill'), '#abc');
     }
+    await themeToggle.click();
+    await assertGalleryScheme(oppositeScheme);
+    assert.deepEqual(await preview.evaluate(element => element.data), imported, 'Theme toggles must retain pasted data');
+    assert.deepEqual(await preview.evaluate(element => element.theme), { palette: ['#abc'] }, 'Theme toggles must retain imported themes');
+    assert.equal(await preview.evaluate(element => element.config.sizing), 'leaves');
+    assert.equal(await preview.evaluate(element => element.config.direction), 'down');
+    assert.equal(await page.evaluate(() => window.galleryState.every(({ preview }, index) =>
+      document.querySelectorAll('.gallery .preview')[index] === preview)), true, 'Theme toggles must preserve component identity');
     assert.deepEqual(galleryRequests, loadedRequests, 'Imported data must not trigger source reloads on transpose');
     page.off('request', recordGalleryRequest);
+    await page.reload();
+    await assertGalleryScheme(scheme);
   }
   await page.emulateMedia({ colorScheme: 'light' });
   await page.setViewportSize({ width: 1440, height: 900 });

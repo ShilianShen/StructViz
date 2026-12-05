@@ -127,10 +127,11 @@ that cannot be placed clear of node shapes and existing labels.
 - Graph views share `graph.edgeColor` and `graph.edgeWidth`, merged independently
   with the active color scheme. DAG supports downward and rightward ranks through
   the existing direction setting; general graph views transpose layout axes.
-- Renderers follow the system color scheme. Open renderers react
-  to preference changes. Custom theme properties override the current mode's
-  defaults and persist across mode changes; importing an empty theme restores
-  automatic colors. No theme switching controls are added.
+- Renderer configuration accepts `colorScheme`: `system` (default), `light`, or
+  `dark`. System mode reacts to preference changes; explicit modes stay fixed.
+  Custom theme properties override the selected mode's defaults and persist
+  across mode changes; importing an empty theme restores that mode's defaults.
+  The gallery controls its own mode and its preview configurations together.
 - README repository icicles use light and dark SVGs selected by a `picture`
   element. Both images share the same tree and geometry; only colors differ.
 - Area calculation mode and direction are renderer settings in an editable JSON
@@ -177,8 +178,14 @@ direction is visible. Heading links open the canonical standalone renderers with
 their own saved configurations.
 Use two preview columns on wide screens and one on narrow screens. Derive preview
 links and components from the build targets to keep the gallery complete. Support
-offline use and system light/dark themes. Standalone renderer pages retain their
-minimal interface.
+offline use. The gallery reads the system color scheme once during initialization
+and uses explicit `light` or `dark` preview configurations. A Dark mode toggle
+changes the page and all previews in place; subsequent system changes are ignored
+from initialization onward. Reloading reads the system preference again; manual
+selection is not persisted. Keep imported theme overrides, data, and other settings
+when toggling. Bundle `src/gallery.js` into the gallery HTML and use the existing
+theme JSON files for page colors. Standalone renderer pages retain their minimal
+interface and default system-following behavior.
 The generated gallery is ignored by Git under the existing `dist/` rule and
 recreated on each build; its source template remains tracked.
 
@@ -194,7 +201,7 @@ text.
 Renderer pages are suitable for embedding by default. Errors remain visible.
 Address-bar parameters are not read. Users edit the JSON `structviz-config` block
 in their HTML copy, save it, and reload without a build. The block contains
-`direction`, `sizing`, `dataUrl`, and `themeUrl`; it is preserved as readable text
+`direction`, `sizing`, `colorScheme`, `dataUrl`, and `themeUrl`; it is preserved as readable text
 outside the bundled runtime. Unknown keys and invalid values are rejected. Data
 and theme contents remain separate files; optional URL settings only refer
 to them. No data is bundled into renderer HTML or structviz.js. Generated HTML defaults
