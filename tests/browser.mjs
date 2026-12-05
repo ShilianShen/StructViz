@@ -182,13 +182,17 @@ try {
   }
 
   async function assertPlainLabels(scope) {
-    const styles = await scope.locator('svg text').evaluateAll(nodes => nodes.map(node => ({
-      fill: node.getAttribute('fill'), stroke: getComputedStyle(node).stroke,
-      filter: getComputedStyle(node).filter,
-    })));
+    const styles = await scope.evaluate(element => {
+      // Query and read styles together: a resize can replace SVG nodes between protocol calls.
+      const root = element?.shadowRoot ?? element ?? document;
+      return [...root.querySelectorAll('svg text')].map(node => {
+        const style = getComputedStyle(node);
+        return { fill: node.getAttribute('fill'), stroke: style.stroke, filter: style.filter };
+      });
+    });
     assert.ok(styles.length > 0);
     assert.ok(styles.every(style => ['#000000', '#ffffff'].includes(style.fill) && style.stroke === 'none' && style.filter === 'none'),
-      'All diagram labels must be plain black/white text without outlines or filters');
+      `All diagram labels must be plain black/white text without outlines or filters: ${JSON.stringify(styles)}`);
     assert.equal(await scope.locator('[data-element] rect').count(), 0, 'Venn labels must not have background rectangles');
   }
 

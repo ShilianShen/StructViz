@@ -382,6 +382,8 @@ directly, with the gallery as the root index page.
 - Core tests cover contracts, layouts, and shared modules. Browser tests cover
   offline automatic script loading, invalid and missing scripts, concurrent instances,
   parent global restoration, stale requests, and key interactions.
+  Computed-style checks query labels and read their styles in one browser evaluation
+  from the document or component host, so resize redraws cannot detach the sampled SVG nodes.
 
 ## Future Boundaries
 
