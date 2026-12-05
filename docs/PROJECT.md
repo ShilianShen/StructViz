@@ -154,9 +154,11 @@ that cannot be placed clear of node shapes and existing labels.
 - Default styling uses a pure white background with black text in light mode,
   and a pure black background with white text in dark mode. Keep edges, borders,
   secondary surfaces, and error panels neutral. Use subdued gray edges and subtle
-  borders so structure supports the colored nodes. Nodes use a muted seven-color
-  spectrum in red, orange, yellow, green, cyan, blue, and violet order: earthy tones
-  in light mode and soft, lighter tones in dark mode. All diagram labels share
+  borders so structure supports the colored nodes. Nodes use seven muted
+  spectrum colors in red, blue, yellow, violet, green, orange, and cyan order.
+  Interleave warm and cool hues to distinguish neighboring branches and nodes;
+  keep saturation restrained, with soft, lighter variants in dark mode in the
+  same order. All diagram labels share
   transparent text with no background boxes, outlines, or halos. Choose the higher
   contrast of pure black and white from the label's surface: Icicle cell fill,
   Tree/Graph/DAG canvas (including edge labels), or the composited Venn circles

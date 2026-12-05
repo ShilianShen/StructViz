@@ -4,7 +4,7 @@
   "muted": "#a3a3a3",
   "surface": "#121212",
   "border": "#303030",
-  "palette": ["#ce8787", "#cda071", "#c8b86f", "#83ac92", "#77afb3", "#86a6cb", "#ad98c6"],
+  "palette": ["#ce8787", "#86a6cb", "#c8b86f", "#ad98c6", "#83ac92", "#cda071", "#77afb3"],
   "tree": { "linkColor": "#737373" },
   "graph": { "edgeColor": "#737373" }
 }

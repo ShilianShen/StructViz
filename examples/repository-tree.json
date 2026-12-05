@@ -386,6 +386,13 @@
       }
     },
     {
+      "id": "tests/colors.test.js",
+      "label": "colors.test.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
       "id": "tests/core.test.js",
       "label": "core.test.js",
       "attributes": {
@@ -721,6 +728,10 @@
     {
       "source": "tests",
       "target": "tests/browser.mjs"
+    },
+    {
+      "source": "tests",
+      "target": "tests/colors.test.js"
     },
     {
       "source": "tests",

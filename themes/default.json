@@ -6,7 +6,7 @@
   "border": "#e5e5e5",
   "fontFamily": "system-ui",
   "fontSize": 13,
-  "palette": ["#b85c5c", "#b57a3c", "#b59a40", "#58856a", "#43888c", "#527da8", "#8770a5"],
+  "palette": ["#b85c5c", "#527da8", "#b59a40", "#8770a5", "#58856a", "#b57a3c", "#43888c"],
   "borderRadius": 4,
   "gap": 3,
   "tree": { "linkColor": "#a3a3a3", "linkWidth": 1.5 },

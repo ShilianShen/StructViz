@@ -309,9 +309,10 @@ mode. The gallery reads the system preference once per load and uses a fixed mod
 until its Dark mode button is pressed.
 Light mode uses a pure white background with black text; dark mode uses a pure
 black background with white text. Subdued gray edges, subtle borders, and neutral
-surfaces support a muted seven-color discrete spectrum: red, orange, yellow,
-green, cyan, blue, and violet. Light mode uses earthy tones; dark mode uses soft,
-lighter variants in the same hue order.
+surfaces support seven muted, discrete spectrum colors: red, blue, yellow,
+violet, green, orange, and cyan. Warm and cool hues are interleaved to distinguish
+neighboring branches and nodes while keeping saturation restrained. Dark mode
+uses soft, lighter variants in the same order.
 All diagram labels use plain text with no background box, outline, or halo. A shared
 rule chooses pure black or white for the higher contrast: against the cell fill in
 Icicle, the canvas in Tree/Graph/DAG (including edge labels), and the composited

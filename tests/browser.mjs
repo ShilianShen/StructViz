@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { runInNewContext } from 'node:vm';
+import { mergeTheme } from '../src/core/theme.js';
+import { textColor } from '../src/core/svg.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const kinds = ['icicle', 'tree', 'digraph', 'graph', 'dag'];
@@ -190,14 +192,22 @@ try {
     assert.equal(await scope.locator('[data-element] rect').count(), 0, 'Venn labels must not have background rectangles');
   }
 
+  async function assertIcicleContrast(scope) {
+    const labels = await scope.locator('[data-node]').evaluateAll(nodes => nodes.flatMap(node => {
+      const fill = node.querySelector('[data-shape]').getAttribute('fill');
+      return [...node.querySelectorAll('text')].map(label => ({ fill, text: label.getAttribute('fill') }));
+    }));
+    assert.ok(labels.length > 0);
+    for (const label of labels) assert.equal(label.text, textColor(label.fill), 'Icicle labels must contrast with their actual cell fill');
+  }
+
   for (const direction of ['down', 'right']) {
     await page.goto(await rendererURL('icicle', { direction, dataUrl: 'examples/rooted-tree.js' }));
     await page.locator('[data-node="structviz"] text').waitFor();
     for (const scheme of ['light', 'dark', 'light']) {
       await page.emulateMedia({ colorScheme: scheme });
       await assertBackground(scheme === 'light' ? '#ffffff' : '#000000');
-      assert.deepEqual(await page.locator('[data-node] text').evaluateAll(nodes => [...new Set(nodes.map(node => node.getAttribute('fill')))]),
-        ['#000000'], `Icicle labels must contrast with the default ${scheme} cells in ${direction} mode`);
+      await assertIcicleContrast(page);
       await assertPlainLabels(page);
     }
     await drop({ foreground: '#123456', palette: ['#000000', '#ffffff'] }, true);
@@ -207,7 +217,7 @@ try {
       ['#000000', '#ffffff'], 'Icicle must choose black and white from cell contrast, independently of foreground');
     assert.equal(await page.locator('[data-node="structviz"] text').getAttribute('fill'), '#ffffff');
     await drop({}, true);
-    assert.equal(await page.locator('[data-node="structviz"] text').getAttribute('fill'), '#000000');
+    assert.equal(await page.locator('[data-node="structviz"] text').getAttribute('fill'), textColor(mergeTheme({}, 'dark').palette[0]));
   }
   await page.emulateMedia({ colorScheme: 'light' });
 
@@ -421,7 +431,7 @@ try {
     await assertBackground('#ffffff');
     await page.emulateMedia({ colorScheme: 'dark' });
     await assertBackground('#000000');
-    assert.equal(await page.locator('[data-node="structviz"] [data-shape]').getAttribute('fill'), '#ce8787');
+    assert.equal(await page.locator('[data-node="structviz"] [data-shape]').getAttribute('fill'), mergeTheme({}, 'dark').palette[0]);
     assert.equal(await page.evaluate(() => document.documentElement.style.colorScheme), 'dark');
     await drop({ palette: ['#abc'], tree: { linkWidth: 3 } }, true);
     await page.emulateMedia({ colorScheme: 'light' });
@@ -1001,10 +1011,11 @@ try {
         assert.equal(await preview.locator('svg > rect').first().getAttribute('fill'), expected === 'light' ? '#ffffff' : '#000000');
         const customColor = await preview.evaluate(element => element.theme.palette?.[0]);
         assert.equal(await preview.locator('[data-shape]').first().getAttribute('fill'),
-          customColor ?? (expected === 'light' ? '#b85c5c' : '#ce8787'));
+          customColor ?? mergeTheme({}, expected).palette[0]);
         await assertPlainLabels(preview);
-        assert.deepEqual(await preview.locator('[data-node] text').evaluateAll(nodes => [...new Set(nodes.map(node => node.getAttribute('fill')))]),
-          [kind === 'icicle' || expected === 'light' ? '#000000' : '#ffffff'], 'Gallery labels must track their rendered backgrounds');
+        if (kind === 'icicle') await assertIcicleContrast(preview);
+        else assert.deepEqual(await preview.locator('[data-node] text').evaluateAll(nodes => [...new Set(nodes.map(node => node.getAttribute('fill')))]),
+          [expected === 'light' ? '#000000' : '#ffffff'], 'Gallery labels must track their rendered backgrounds');
       }
       await assertPlainLabels(page.locator('#venn .preview'));
     }
