@@ -350,7 +350,7 @@ dist/                  纳入 Git、可直接使用的 HTML 与数据
 
 ## GitHub Pages
 
-用户下载源码 ZIP 即可取得可直接使用的 `index.html` 和 `dist/` 文件，无须从 GitHub Release 或 Actions 构建产物下载。**Verify** 工作流会测试改动，并检查根目录展示页和发布目录与重新构建的结果是否一致。先在仓库 Pages 设置中将来源选为 **GitHub Actions**，**Deploy static content to Pages** 工作流会在推送到 `main` 或手动运行时直接发布仓库中的静态文件，无须安装依赖或重新构建。访问站点根目录的 `./index.html` 查看全部视图，或打开 `./dist/rooted-tree-icicle.html`、`./dist/dag-layered.html` 等独立 Renderer。资源路径均为相对路径，支持托管在仓库子路径下。如配置自己的 JSON 来源地址，需要另行托管对应文件。各个渲染器从已发布站点下载后，也可以独立打开使用。
+用户下载源码 ZIP 即可取得可直接使用的 `index.html` 和 `dist/` 文件，无须从 GitHub Release 或 Actions 构建产物下载。**Verify** 工作流会测试改动，并检查根目录展示页和发布目录与重新构建的结果是否一致。在 **Settings → Pages → Build and deployment** 中选择 **Deploy from a branch**，分支选 **main**，目录选 **/(root)**。GitHub Pages 直接发布仓库根目录中已提交的文件，无须自定义 Actions 部署工作流；Verify 仅负责测试和生成文件一致性检查，不部署网站。访问站点根目录的 `./index.html` 查看全部视图，或打开 `./dist/rooted-tree-icicle.html`、`./dist/dag-layered.html` 等独立 Renderer。资源路径均为相对路径，支持托管在仓库子路径下。如配置自己的 JSON 来源地址，需要另行托管对应文件。各个渲染器从已发布站点下载后，也可以独立打开使用。
 
 ## 许可证
 

@@ -619,10 +619,10 @@ different view of the same structure.
 Users download the ready-to-use `dist/` files with the repository source ZIP;
 no GitHub Release or Actions artifact download is required. The Verify workflow
 tests changes and checks that the tracked distribution matches a fresh build.
-Select **GitHub Actions** as the repository's Pages source. The **Deploy static
-content to Pages** workflow publishes the repository as static files on pushes to
-`main` or when run manually. It deploys the checked-in files without installing
-dependencies or rebuilding; Verify handles tests and generated-file checks separately.
+In **Settings → Pages → Build and deployment**, select **Deploy from a branch**,
+then choose **main** and **/(root)**. GitHub Pages publishes the checked-in files
+from the repository root; no custom Actions deployment workflow is needed.
+Verify handles tests and generated-file checks separately and does not deploy the site.
 Open `./index.html` at the site root to browse all views, or a renderer directly,
 such as `./dist/rooted-tree-icicle.html` or `./dist/dag-layered.html`. All asset paths
 are relative, including when the site is hosted under a repository subpath.

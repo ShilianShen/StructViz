@@ -41,9 +41,10 @@ Distribute ready-to-use files through the repository source download rather than
 GitHub Releases or downloadable Actions build artifacts. Regenerate `dist/` when
 its inputs change and include the output with the source changes. CI runs tests,
 rebuilds, and rejects differences in the tracked root `index.html` and distribution.
-Use one static GitHub Pages workflow to publish the repository on pushes to `main`
-or manual dispatch, without installing dependencies or rebuilding during deployment.
-Keep verification in the separate CI workflow.
+Publish GitHub Pages from the `main` branch and `/(root)` using **Deploy from a branch**,
+with the checked-in root `index.html` as the entry and `dist/` as its asset directory.
+Do not maintain a custom Actions deployment workflow. Keep tests and generated-file
+checks in the separate Verify CI workflow, which does not deploy the site.
 Build tools, Ajv, and browser testing tools are development dependencies;
 browser code is bundled into the HTML files.
 The English [README](../README.md) documents run and verification commands.
