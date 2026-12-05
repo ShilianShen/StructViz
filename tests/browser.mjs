@@ -179,6 +179,49 @@ try {
     return geometry;
   }
 
+  async function assertPlainLabels(scope) {
+    const styles = await scope.locator('svg text').evaluateAll(nodes => nodes.map(node => ({
+      fill: node.getAttribute('fill'), stroke: getComputedStyle(node).stroke,
+      filter: getComputedStyle(node).filter,
+    })));
+    assert.ok(styles.length > 0);
+    assert.ok(styles.every(style => ['#000000', '#ffffff'].includes(style.fill) && style.stroke === 'none' && style.filter === 'none'),
+      'All diagram labels must be plain black/white text without outlines or filters');
+    assert.equal(await scope.locator('[data-element] rect').count(), 0, 'Venn labels must not have background rectangles');
+  }
+
+  for (const direction of ['down', 'right']) {
+    await page.goto(await rendererURL('icicle', { direction, dataUrl: 'examples/rooted-tree.js' }));
+    await page.locator('[data-node="structviz"] text').waitFor();
+    for (const scheme of ['light', 'dark', 'light']) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await assertBackground(scheme === 'light' ? '#ffffff' : '#000000');
+      assert.deepEqual(await page.locator('[data-node] text').evaluateAll(nodes => [...new Set(nodes.map(node => node.getAttribute('fill')))]),
+        ['#000000'], `Icicle labels must contrast with the default ${scheme} cells in ${direction} mode`);
+      await assertPlainLabels(page);
+    }
+    await drop({ foreground: '#123456', palette: ['#000000', '#ffffff'] }, true);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await assertBackground('#000000');
+    assert.deepEqual(await page.locator('[data-node] text').evaluateAll(nodes => [...new Set(nodes.map(node => node.getAttribute('fill')))].sort()),
+      ['#000000', '#ffffff'], 'Icicle must choose black and white from cell contrast, independently of foreground');
+    assert.equal(await page.locator('[data-node="structviz"] text').getAttribute('fill'), '#ffffff');
+    await drop({}, true);
+    assert.equal(await page.locator('[data-node="structviz"] text').getAttribute('fill'), '#000000');
+  }
+  await page.emulateMedia({ colorScheme: 'light' });
+
+  for (const kind of ['tree', ...graphKinds]) {
+    await page.goto(await rendererURL(kind, { dataUrl: `examples/${exampleNames[kind]}.js` }));
+    await page.locator('[data-node] text').first().waitFor();
+    for (const [background, color] of [['#ffffff', '#000000'], ['#000000', '#ffffff']]) {
+      await drop({ background, foreground: '#ff00ff', muted: '#ff00ff' }, true);
+      await assertPlainLabels(page);
+      assert.deepEqual(await page.locator('svg text').evaluateAll(nodes => [...new Set(nodes.map(node => node.getAttribute('fill')))]), [color],
+        `${kind} node and edge labels must use contrast against the canvas`);
+    }
+  }
+
   // Venn uses its own data contract while sharing input, theme, and lifecycle code.
   await context.setOffline(true);
   await page.goto(pathToFileURL(path.join(isolated, rendererFiles.venn)).href);
@@ -188,6 +231,7 @@ try {
   assert.equal(await page.locator('[data-element]').count(), 8);
   assert.equal(await page.locator('[data-element="g"]').getAttribute('data-membership'), '7');
   assert.equal(await page.locator('[data-element="h"]').getAttribute('data-membership'), '0');
+  await assertPlainLabels(page);
   await assertViewportLayout();
   const fourSets = { ...familySample, sets: [...familySample.sets, { id: 'D', members: [] }] };
   await paste(fourSets);
@@ -212,6 +256,13 @@ try {
       if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-venn-${scheme}-${width}.png`) });
     }
   }
+  await drop({ background: '#5a5a5a', foreground: '#ff00ff', palette: ['#fff'] }, true);
+  assert.equal(await page.locator('[data-element="a"] text').getAttribute('fill'), '#ffffff');
+  assert.equal(await page.locator('[data-element="d"] text').getAttribute('fill'), '#000000');
+  assert.equal(await page.locator('[data-element="g"] text').getAttribute('fill'), '#000000');
+  assert.equal(await page.locator('[data-element="h"] text').getAttribute('fill'), '#ffffff');
+  await assertPlainLabels(page);
+  await drop({}, true);
   for (let count = 0; count <= 3; count++) {
     await paste({ elements: [], sets: familySample.sets.slice(0, count).map(set => ({ ...set, members: [] })) });
     assert.equal(await page.locator('#error').isVisible(), false);
@@ -951,7 +1002,11 @@ try {
         const customColor = await preview.evaluate(element => element.theme.palette?.[0]);
         assert.equal(await preview.locator('[data-shape]').first().getAttribute('fill'),
           customColor ?? (expected === 'light' ? '#b85c5c' : '#ce8787'));
+        await assertPlainLabels(preview);
+        assert.deepEqual(await preview.locator('[data-node] text').evaluateAll(nodes => [...new Set(nodes.map(node => node.getAttribute('fill')))]),
+          [kind === 'icicle' || expected === 'light' ? '#000000' : '#ffffff'], 'Gallery labels must track their rendered backgrounds');
       }
+      await assertPlainLabels(page.locator('#venn .preview'));
     }
     await assertGalleryScheme(scheme);
     if (scheme === 'light') {

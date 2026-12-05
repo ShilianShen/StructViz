@@ -11,14 +11,26 @@ export function svgElement(tag, attributes = {}, text) {
   return element;
 }
 
-export function textColor(hex) {
+function colorChannels(hex) {
   const color = hex.length === 4 ? hex.slice(1).split('').map(value => value + value).join('') : hex.slice(1);
-  const rgb = [0, 2, 4].map(index => {
-    const channel = parseInt(color.slice(index, index + 2), 16) / 255;
+  return [0, 2, 4].map(index => parseInt(color.slice(index, index + 2), 16) / 255);
+}
+
+export function textColor(background, overlays = []) {
+  let channels = colorChannels(background);
+  for (const { color, opacity } of overlays) {
+    const foreground = colorChannels(color);
+    channels = channels.map((channel, index) => foreground[index] * opacity + channel * (1 - opacity));
+  }
+  const rgb = channels.map(channel => {
     return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
   });
   const luminance = rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
-  return luminance > 0.179 ? '#000000' : '#ffffff';
+  return (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05) ? '#000000' : '#ffffff';
+}
+
+export function svgLabel(text, attributes, background, overlays = []) {
+  return svgElement('text', { ...attributes, fill: textColor(background, overlays) }, text);
 }
 
 export function addNode(parent, node, geometry, theme, {
@@ -36,11 +48,10 @@ export function addNode(parent, node, geometry, theme, {
     const y = shape === 'circle' ? geometry.cy + 31 : vertical ? geometry.y + 10 : geometry.y + geometry.height / 2;
     const available = shape === 'circle' ? labelWidth : (vertical ? geometry.height : geometry.width) - 20;
     const label = fitLabel(node.label, available, measure);
-    if (label) group.append(svgElement('text', {
+    if (label) group.append(svgLabel(label, {
       ...(vertical ? { transform: `translate(${x} ${y}) rotate(90)` } : { x, y }),
-      fill: shape === 'circle' ? theme.foreground : textColor(fill),
       'text-anchor': shape === 'circle' ? 'middle' : 'start', 'dominant-baseline': 'middle',
-    }, label));
+    }, shape === 'circle' ? theme.background : fill));
   }
   parent.append(group);
   return group;
@@ -115,10 +126,9 @@ export function addGraph(parent, graph, positions, theme, {
       if (!text || text === '…') continue;
       const width = measure(text) + 6;
       occupied.push({ x: point.x - width / 2, y: point.y - height, width, height });
-      labels.push(svgElement('text', {
-        x: point.x, y: point.y, 'text-anchor': 'middle', fill: theme.muted,
-        stroke: theme.background, 'stroke-width': 4, 'paint-order': 'stroke', 'stroke-linejoin': 'round',
-      }, text));
+      labels.push(svgLabel(text, {
+        x: point.x, y: point.y, 'text-anchor': 'middle',
+      }, theme.background));
     }
   }
   parent.append(...labels);
@@ -129,10 +139,9 @@ export function addGraph(parent, graph, positions, theme, {
     group.append(svgElement('circle', { cx: x, cy: y, r: 10, fill: theme.palette[node.index % theme.palette.length], stroke: theme.background, 'stroke-width': 1.5, 'data-shape': '' }));
     const label = nodeLabels.get(position);
     if (label) {
-      group.append(svgElement('text', {
-        x, y: y + 29, fill: theme.foreground, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
-        stroke: theme.background, 'stroke-width': 4, 'paint-order': 'stroke', 'stroke-linejoin': 'round',
-      }, label));
+      group.append(svgLabel(label, {
+        x, y: y + 29, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
+      }, theme.background));
     }
     parent.append(group);
   }

@@ -1,535 +1,583 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1198" height="427" role="img" font-family="system-ui" font-size="13" viewBox="0 0 1198 427" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" width="1199" height="427" role="img" font-family="system-ui" font-size="13" viewBox="0 0 1199 427" aria-labelledby="title description">
 <title id="title">StructViz repository icicle</title>
-<desc id="description">53 Git-tracked files. Widths count files; leaf labels run from top to bottom.</desc>
-<rect fill="#000000" width="1198" height="427"/>
+<desc id="description">59 Git-tracked files. Widths count files; leaf labels run from top to bottom.</desc>
+<rect fill="#000000" width="1199" height="427"/>
 <g transform="translate(22.5 22.5)">
-<g data-node="." aria-label="StructViz, 53 leaves, weight 53">
+<g data-node="." aria-label="StructViz, 59 leaves, weight 59">
 <title>StructViz
 ID: .
-Leaves: 53
-Weight: 53</title>
+Leaves: 59
+Weight: 59</title>
 <rect x="1.5" y="1.5" width="1149" height="61" rx="4" fill="#ce8787" stroke="#000000" stroke-width="1" data-shape=""/>
-<text x="11.5" y="32" fill="#000000" text-anchor="start" dominant-baseline="middle">StructViz</text>
+<text x="11.5" y="32" text-anchor="start" dominant-baseline="middle" fill="#000000">StructViz</text>
 </g>
 <g data-node=".github" aria-label=".github, 2 leaves, weight 2">
 <title>.github
 ID: .github
 Leaves: 2
 Weight: 2</title>
-<rect x="1.5" y="65.5" width="40.471698113207545" height="61" rx="4" fill="#ce8787" stroke="#000000" stroke-width="1" data-shape=""/>
-<text x="11.5" y="96" fill="#000000" text-anchor="start" dominant-baseline="middle">.…</text>
+<rect x="1.5" y="65.5" width="36.05084745762712" height="61" rx="4" fill="#ce8787" stroke="#000000" stroke-width="1" data-shape=""/>
+<text x="11.5" y="96" text-anchor="start" dominant-baseline="middle" fill="#000000">.…</text>
 </g>
 <g data-node=".github/workflows" aria-label="workflows, 2 leaves, weight 2">
 <title>workflows
 ID: .github/workflows
 Leaves: 2
 Weight: 2</title>
-<rect x="1.5" y="129.5" width="40.471698113207545" height="61" rx="4" fill="#ce8787" stroke="#000000" stroke-width="1" data-shape=""/>
-<text x="11.5" y="160" fill="#000000" text-anchor="start" dominant-baseline="middle">w…</text>
+<rect x="1.5" y="129.5" width="36.05084745762712" height="61" rx="4" fill="#ce8787" stroke="#000000" stroke-width="1" data-shape=""/>
+<text x="11.5" y="160" text-anchor="start" dominant-baseline="middle" fill="#000000">…</text>
 </g>
 <g data-node=".github/workflows/ci.yml" aria-label="ci.yml, 1 leaves, weight 1">
 <title>ci.yml
 ID: .github/workflows/ci.yml
 Leaves: 1
 Weight: 1</title>
-<rect x="1.5" y="193.5" width="18.735849056603772" height="187" rx="4" fill="#ce8787" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(10.867924528301886 203.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">ci.yml</text>
+<rect x="1.5" y="193.5" width="16.52542372881356" height="187" rx="4" fill="#ce8787" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(9.76271186440678 203.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">ci.yml</text>
 </g>
 <g data-node=".github/workflows/pages.yml" aria-label="pages.yml, 1 leaves, weight 1">
 <title>pages.yml
 ID: .github/workflows/pages.yml
 Leaves: 1
 Weight: 1</title>
-<rect x="23.235849056603772" y="193.5" width="18.735849056603772" height="187" rx="4" fill="#ce8787" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(32.60377358490566 203.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">pages.yml</text>
+<rect x="21.02542372881356" y="193.5" width="16.52542372881356" height="187" rx="4" fill="#ce8787" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(29.28813559322034 203.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">pages.yml</text>
 </g>
 <g data-node="docs" aria-label="docs, 3 leaves, weight 3">
 <title>docs
 ID: docs
 Leaves: 3
 Weight: 3</title>
-<rect x="44.971698113207545" y="65.5" width="62.20754716981132" height="61" rx="4" fill="#cda071" stroke="#000000" stroke-width="1" data-shape=""/>
-<text x="54.971698113207545" y="96" fill="#000000" text-anchor="start" dominant-baseline="middle">docs</text>
+<rect x="40.55084745762712" y="65.5" width="55.57627118644068" height="61" rx="4" fill="#cda071" stroke="#000000" stroke-width="1" data-shape=""/>
+<text x="50.55084745762712" y="96" text-anchor="start" dominant-baseline="middle" fill="#000000">docs</text>
 </g>
 <g data-node="docs/assets" aria-label="assets, 2 leaves, weight 2">
 <title>assets
 ID: docs/assets
 Leaves: 2
 Weight: 2</title>
-<rect x="44.971698113207545" y="129.5" width="40.471698113207545" height="61" rx="4" fill="#cda071" stroke="#000000" stroke-width="1" data-shape=""/>
-<text x="54.971698113207545" y="160" fill="#000000" text-anchor="start" dominant-baseline="middle">a…</text>
+<rect x="40.55084745762712" y="129.5" width="36.050847457627114" height="61" rx="4" fill="#cda071" stroke="#000000" stroke-width="1" data-shape=""/>
+<text x="50.55084745762712" y="160" text-anchor="start" dominant-baseline="middle" fill="#000000">…</text>
 </g>
 <g data-node="docs/assets/repository-icicle-dark.svg" aria-label="repository-icicle-dark.svg, 1 leaves, weight 1">
 <title>repository-icicle-dark.svg
 ID: docs/assets/repository-icicle-dark.svg
 Leaves: 1
 Weight: 1</title>
-<rect x="44.971698113207545" y="193.5" width="18.735849056603772" height="187" rx="4" fill="#cda071" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(54.33962264150943 203.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">repository-icicle-dark.svg</text>
+<rect x="40.55084745762712" y="193.5" width="16.525423728813557" height="187" rx="4" fill="#cda071" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(48.813559322033896 203.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">repository-icicle-dark.svg</text>
 </g>
 <g data-node="docs/assets/repository-icicle.svg" aria-label="repository-icicle.svg, 1 leaves, weight 1">
 <title>repository-icicle.svg
 ID: docs/assets/repository-icicle.svg
 Leaves: 1
 Weight: 1</title>
-<rect x="66.70754716981132" y="193.5" width="18.73584905660377" height="187" rx="4" fill="#cda071" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(76.0754716981132 203.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">repository-icicle.svg</text>
+<rect x="60.07627118644068" y="193.5" width="16.52542372881355" height="187" rx="4" fill="#cda071" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(68.33898305084745 203.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">repository-icicle.svg</text>
 </g>
 <g data-node="docs/PROJECT.md" aria-label="PROJECT.md, 1 leaves, weight 1">
 <title>PROJECT.md
 ID: docs/PROJECT.md
 Leaves: 1
 Weight: 1</title>
-<rect x="88.44339622641509" y="129.5" width="18.735849056603783" height="251" rx="4" fill="#cda071" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(97.81132075471697 139.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">PROJECT.md</text>
+<rect x="79.60169491525423" y="129.5" width="16.525423728813564" height="251" rx="4" fill="#cda071" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(87.86440677966101 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">PROJECT.md</text>
 </g>
-<g data-node="examples" aria-label="examples, 7 leaves, weight 7">
+<g data-node="examples" aria-label="examples, 8 leaves, weight 8">
 <title>examples
 ID: examples
-Leaves: 7
-Weight: 7</title>
-<rect x="110.17924528301887" y="65.5" width="149.1509433962264" height="61" rx="4" fill="#c8b86f" stroke="#000000" stroke-width="1" data-shape=""/>
-<text x="120.17924528301887" y="96" fill="#000000" text-anchor="start" dominant-baseline="middle">examples</text>
+Leaves: 8
+Weight: 8</title>
+<rect x="99.12711864406779" y="65.5" width="153.20338983050848" height="61" rx="4" fill="#c8b86f" stroke="#000000" stroke-width="1" data-shape=""/>
+<text x="109.12711864406779" y="96" text-anchor="start" dominant-baseline="middle" fill="#000000">examples</text>
 </g>
 <g data-node="examples/dag.json" aria-label="dag.json, 1 leaves, weight 1">
 <title>dag.json
 ID: examples/dag.json
 Leaves: 1
 Weight: 1</title>
-<rect x="110.17924528301887" y="129.5" width="18.735849056603772" height="251" rx="4" fill="#c8b86f" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(119.54716981132076 139.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">dag.json</text>
+<rect x="99.12711864406779" y="129.5" width="16.52542372881356" height="251" rx="4" fill="#c8b86f" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(107.38983050847457 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">dag.json</text>
 </g>
 <g data-node="examples/digraph.json" aria-label="digraph.json, 1 leaves, weight 1">
 <title>digraph.json
 ID: examples/digraph.json
 Leaves: 1
 Weight: 1</title>
-<rect x="131.91509433962264" y="129.5" width="18.735849056603772" height="251" rx="4" fill="#c8b86f" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(141.28301886792454 139.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">digraph.json</text>
+<rect x="118.65254237288136" y="129.5" width="16.52542372881356" height="251" rx="4" fill="#c8b86f" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(126.91525423728814 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">digraph.json</text>
 </g>
 <g data-node="examples/embedded.html" aria-label="embedded.html, 1 leaves, weight 1">
 <title>embedded.html
 ID: examples/embedded.html
 Leaves: 1
 Weight: 1</title>
-<rect x="153.6509433962264" y="129.5" width="18.735849056603772" height="251" rx="4" fill="#c8b86f" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(163.0188679245283 139.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">embedded.html</text>
+<rect x="138.17796610169492" y="129.5" width="16.52542372881356" height="251" rx="4" fill="#c8b86f" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(146.4406779661017 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">embedded.html</text>
 </g>
 <g data-node="examples/graph.json" aria-label="graph.json, 1 leaves, weight 1">
 <title>graph.json
 ID: examples/graph.json
 Leaves: 1
 Weight: 1</title>
-<rect x="175.38679245283018" y="129.5" width="18.735849056603772" height="251" rx="4" fill="#c8b86f" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(184.75471698113208 139.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">graph.json</text>
+<rect x="157.70338983050848" y="129.5" width="16.52542372881356" height="251" rx="4" fill="#c8b86f" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(165.96610169491527 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">graph.json</text>
 </g>
 <g data-node="examples/minimal-tree.json" aria-label="minimal-tree.json, 1 leaves, weight 1">
 <title>minimal-tree.json
 ID: examples/minimal-tree.json
 Leaves: 1
 Weight: 1</title>
-<rect x="197.12264150943395" y="129.5" width="18.735849056603772" height="251" rx="4" fill="#c8b86f" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(206.49056603773585 139.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">minimal-tree.json</text>
+<rect x="177.22881355932205" y="129.5" width="16.52542372881356" height="251" rx="4" fill="#c8b86f" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(185.49152542372883 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">minimal-tree.json</text>
 </g>
 <g data-node="examples/repository-tree.json" aria-label="repository-tree.json, 1 leaves, weight 1">
 <title>repository-tree.json
 ID: examples/repository-tree.json
 Leaves: 1
 Weight: 1</title>
-<rect x="218.85849056603772" y="129.5" width="18.735849056603772" height="251" rx="4" fill="#c8b86f" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(228.22641509433961 139.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">repository-tree.json</text>
+<rect x="196.7542372881356" y="129.5" width="16.52542372881356" height="251" rx="4" fill="#c8b86f" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(205.0169491525424 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">repository-tree.json</text>
+</g>
+<g data-node="examples/set-family.json" aria-label="set-family.json, 1 leaves, weight 1">
+<title>set-family.json
+ID: examples/set-family.json
+Leaves: 1
+Weight: 1</title>
+<rect x="216.27966101694918" y="129.5" width="16.52542372881356" height="251" rx="4" fill="#c8b86f" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(224.54237288135596 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">set-family.json</text>
 </g>
 <g data-node="examples/tree.json" aria-label="tree.json, 1 leaves, weight 1">
 <title>tree.json
 ID: examples/tree.json
 Leaves: 1
 Weight: 1</title>
-<rect x="240.59433962264148" y="129.5" width="18.735849056603797" height="251" rx="4" fill="#c8b86f" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(249.96226415094338 139.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">tree.json</text>
+<rect x="235.80508474576274" y="129.5" width="16.525423728813536" height="251" rx="4" fill="#c8b86f" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(244.06779661016952 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">tree.json</text>
 </g>
-<g data-node="schemas" aria-label="schemas, 3 leaves, weight 3">
+<g data-node="schemas" aria-label="schemas, 4 leaves, weight 4">
 <title>schemas
 ID: schemas
-Leaves: 3
-Weight: 3</title>
-<rect x="262.3301886792453" y="65.5" width="62.20754716981132" height="61" rx="4" fill="#83ac92" stroke="#000000" stroke-width="1" data-shape=""/>
-<text x="272.3301886792453" y="96" fill="#000000" text-anchor="start" dominant-baseline="middle">sche…</text>
+Leaves: 4
+Weight: 4</title>
+<rect x="255.33050847457628" y="65.5" width="75.10169491525424" height="61" rx="4" fill="#83ac92" stroke="#000000" stroke-width="1" data-shape=""/>
+<text x="265.3305084745763" y="96" text-anchor="start" dominant-baseline="middle" fill="#000000">schemas</text>
 </g>
 <g data-node="schemas/graph.schema.json" aria-label="graph.schema.json, 1 leaves, weight 1">
 <title>graph.schema.json
 ID: schemas/graph.schema.json
 Leaves: 1
 Weight: 1</title>
-<rect x="262.3301886792453" y="129.5" width="18.735849056603772" height="251" rx="4" fill="#83ac92" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(271.6981132075472 139.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">graph.schema.json</text>
+<rect x="255.33050847457628" y="129.5" width="16.52542372881356" height="251" rx="4" fill="#83ac92" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(263.59322033898303 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">graph.schema.json</text>
+</g>
+<g data-node="schemas/set-family.schema.json" aria-label="set-family.schema.json, 1 leaves, weight 1">
+<title>set-family.schema.json
+ID: schemas/set-family.schema.json
+Leaves: 1
+Weight: 1</title>
+<rect x="274.85593220338984" y="129.5" width="16.52542372881356" height="251" rx="4" fill="#83ac92" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(283.1186440677966 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">set-family.schema.json</text>
 </g>
 <g data-node="schemas/theme.schema.json" aria-label="theme.schema.json, 1 leaves, weight 1">
 <title>theme.schema.json
 ID: schemas/theme.schema.json
 Leaves: 1
 Weight: 1</title>
-<rect x="284.0660377358491" y="129.5" width="18.735849056603772" height="251" rx="4" fill="#83ac92" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(293.433962264151 139.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">theme.schema.json</text>
+<rect x="294.3813559322034" y="129.5" width="16.52542372881356" height="251" rx="4" fill="#83ac92" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(302.64406779661016 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">theme.schema.json</text>
 </g>
 <g data-node="schemas/tree.schema.json" aria-label="tree.schema.json, 1 leaves, weight 1">
 <title>tree.schema.json
 ID: schemas/tree.schema.json
 Leaves: 1
 Weight: 1</title>
-<rect x="305.8018867924529" y="129.5" width="18.73584905660374" height="251" rx="4" fill="#83ac92" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(315.1698113207548 139.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">tree.schema.json</text>
+<rect x="313.90677966101697" y="129.5" width="16.525423728813564" height="251" rx="4" fill="#83ac92" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(322.1694915254237 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">tree.schema.json</text>
 </g>
 <g data-node="scripts" aria-label="scripts, 2 leaves, weight 2">
 <title>scripts
 ID: scripts
 Leaves: 2
 Weight: 2</title>
-<rect x="327.5377358490566" y="65.5" width="40.471698113207545" height="61" rx="4" fill="#77afb3" stroke="#000000" stroke-width="1" data-shape=""/>
-<text x="337.5377358490566" y="96" fill="#000000" text-anchor="start" dominant-baseline="middle">s…</text>
+<rect x="333.43220338983053" y="65.5" width="36.05084745762712" height="61" rx="4" fill="#77afb3" stroke="#000000" stroke-width="1" data-shape=""/>
+<text x="343.43220338983053" y="96" text-anchor="start" dominant-baseline="middle" fill="#000000">…</text>
 </g>
 <g data-node="scripts/build.mjs" aria-label="build.mjs, 1 leaves, weight 1">
 <title>build.mjs
 ID: scripts/build.mjs
 Leaves: 1
 Weight: 1</title>
-<rect x="327.5377358490566" y="129.5" width="18.735849056603772" height="251" rx="4" fill="#77afb3" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(336.9056603773585 139.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">build.mjs</text>
+<rect x="333.43220338983053" y="129.5" width="16.52542372881356" height="251" rx="4" fill="#77afb3" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(341.6949152542373 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">build.mjs</text>
 </g>
 <g data-node="scripts/repository-icicle.mjs" aria-label="repository-icicle.mjs, 1 leaves, weight 1">
 <title>repository-icicle.mjs
 ID: scripts/repository-icicle.mjs
 Leaves: 1
 Weight: 1</title>
-<rect x="349.2735849056604" y="129.5" width="18.73584905660374" height="251" rx="4" fill="#77afb3" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(358.64150943396226 139.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">repository-icicle.mjs</text>
+<rect x="352.9576271186441" y="129.5" width="16.525423728813564" height="251" rx="4" fill="#77afb3" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(361.22033898305085 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">repository-icicle.mjs</text>
 </g>
-<g data-node="src" aria-label="src, 20 leaves, weight 20">
+<g data-node="src" aria-label="src, 23 leaves, weight 23">
 <title>src
 ID: src
-Leaves: 20
-Weight: 20</title>
-<rect x="371.00943396226415" y="65.5" width="431.7169811320755" height="61" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
-<text x="381.00943396226415" y="96" fill="#000000" text-anchor="start" dominant-baseline="middle">src</text>
+Leaves: 23
+Weight: 23</title>
+<rect x="372.48305084745766" y="65.5" width="446.08474576271186" height="61" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text x="382.48305084745766" y="96" text-anchor="start" dominant-baseline="middle" fill="#000000">src</text>
 </g>
-<g data-node="src/core" aria-label="core, 11 leaves, weight 11">
+<g data-node="src/core" aria-label="core, 13 leaves, weight 13">
 <title>core
 ID: src/core
-Leaves: 11
-Weight: 11</title>
-<rect x="371.00943396226415" y="129.5" width="236.09433962264154" height="61" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
-<text x="381.00943396226415" y="160" fill="#000000" text-anchor="start" dominant-baseline="middle">core</text>
+Leaves: 13
+Weight: 13</title>
+<rect x="372.48305084745766" y="129.5" width="250.83050847457625" height="61" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text x="382.48305084745766" y="160" text-anchor="start" dominant-baseline="middle" fill="#000000">core</text>
 </g>
 <g data-node="src/core/app.js" aria-label="app.js, 1 leaves, weight 1">
 <title>app.js
 ID: src/core/app.js
 Leaves: 1
 Weight: 1</title>
-<rect x="371.00943396226415" y="193.5" width="18.735849056603776" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(380.37735849056605 203.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">app.js</text>
+<rect x="372.48305084745766" y="193.5" width="16.525423728813557" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(380.7457627118644 203.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">app.js</text>
 </g>
 <g data-node="src/core/config.js" aria-label="config.js, 1 leaves, weight 1">
 <title>config.js
 ID: src/core/config.js
 Leaves: 1
 Weight: 1</title>
-<rect x="392.74528301886795" y="193.5" width="18.735849056603776" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(402.11320754716985 203.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">config.js</text>
+<rect x="392.0084745762712" y="193.5" width="16.525423728813557" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(400.271186440678 203.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">config.js</text>
 </g>
 <g data-node="src/core/direction.js" aria-label="direction.js, 1 leaves, weight 1">
 <title>direction.js
 ID: src/core/direction.js
 Leaves: 1
 Weight: 1</title>
-<rect x="414.48113207547175" y="193.5" width="18.735849056603776" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(423.84905660377365 203.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">direction.js</text>
+<rect x="411.5338983050848" y="193.5" width="16.525423728813557" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(419.79661016949154 203.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">direction.js</text>
 </g>
 <g data-node="src/core/graph.js" aria-label="graph.js, 1 leaves, weight 1">
 <title>graph.js
 ID: src/core/graph.js
 Leaves: 1
 Weight: 1</title>
-<rect x="436.21698113207555" y="193.5" width="18.735849056603776" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(445.58490566037744 203.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">graph.js</text>
+<rect x="431.05932203389835" y="193.5" width="16.525423728813557" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(439.3220338983051 203.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">graph.js</text>
 </g>
 <g data-node="src/core/labels.js" aria-label="labels.js, 1 leaves, weight 1">
 <title>labels.js
 ID: src/core/labels.js
 Leaves: 1
 Weight: 1</title>
-<rect x="457.95283018867934" y="193.5" width="18.735849056603776" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(467.32075471698124 203.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">labels.js</text>
+<rect x="450.5847457627119" y="193.5" width="16.525423728813557" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(458.8474576271187 203.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">labels.js</text>
 </g>
 <g data-node="src/core/load.js" aria-label="load.js, 1 leaves, weight 1">
 <title>load.js
 ID: src/core/load.js
 Leaves: 1
 Weight: 1</title>
-<rect x="479.68867924528314" y="193.5" width="18.735849056603776" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(489.05660377358504 203.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">load.js</text>
+<rect x="470.1101694915255" y="193.5" width="16.525423728813557" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(478.37288135593224 203.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">load.js</text>
 </g>
 <g data-node="src/core/script-data.js" aria-label="script-data.js, 1 leaves, weight 1">
 <title>script-data.js
 ID: src/core/script-data.js
 Leaves: 1
 Weight: 1</title>
-<rect x="501.42452830188694" y="193.5" width="18.735849056603776" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(510.79245283018884 203.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">script-data.js</text>
+<rect x="489.63559322033905" y="193.5" width="16.525423728813557" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(497.8983050847458 203.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">script-data.js</text>
+</g>
+<g data-node="src/core/set-family.js" aria-label="set-family.js, 1 leaves, weight 1">
+<title>set-family.js
+ID: src/core/set-family.js
+Leaves: 1
+Weight: 1</title>
+<rect x="509.1610169491526" y="193.5" width="16.525423728813557" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(517.4237288135594 203.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">set-family.js</text>
 </g>
 <g data-node="src/core/svg.js" aria-label="svg.js, 1 leaves, weight 1">
 <title>svg.js
 ID: src/core/svg.js
 Leaves: 1
 Weight: 1</title>
-<rect x="523.1603773584907" y="193.5" width="18.735849056603776" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(532.5283018867925 203.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">svg.js</text>
+<rect x="528.6864406779662" y="193.5" width="16.525423728813557" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(536.949152542373 203.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">svg.js</text>
 </g>
 <g data-node="src/core/theme.js" aria-label="theme.js, 1 leaves, weight 1">
 <title>theme.js
 ID: src/core/theme.js
 Leaves: 1
 Weight: 1</title>
-<rect x="544.8962264150945" y="193.5" width="18.735849056603776" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(554.2641509433963 203.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">theme.js</text>
+<rect x="548.2118644067797" y="193.5" width="16.525423728813557" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(556.4745762711865 203.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">theme.js</text>
 </g>
 <g data-node="src/core/tree.js" aria-label="tree.js, 1 leaves, weight 1">
 <title>tree.js
 ID: src/core/tree.js
 Leaves: 1
 Weight: 1</title>
-<rect x="566.6320754716983" y="193.5" width="18.735849056603776" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(576.0000000000001 203.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">tree.js</text>
+<rect x="567.7372881355932" y="193.5" width="16.525423728813557" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(576 203.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">tree.js</text>
 </g>
 <g data-node="src/core/validation.js" aria-label="validation.js, 1 leaves, weight 1">
 <title>validation.js
 ID: src/core/validation.js
 Leaves: 1
 Weight: 1</title>
-<rect x="588.3679245283021" y="193.5" width="18.73584905660357" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(597.7358490566039 203.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">validation.js</text>
+<rect x="587.2627118644067" y="193.5" width="16.525423728813557" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(595.5254237288135 203.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">validation.js</text>
 </g>
-<g data-node="src/renderers" aria-label="renderers, 4 leaves, weight 4">
+<g data-node="src/core/venn-svg.js" aria-label="venn-svg.js, 1 leaves, weight 1">
+<title>venn-svg.js
+ID: src/core/venn-svg.js
+Leaves: 1
+Weight: 1</title>
+<rect x="606.7881355932202" y="193.5" width="16.525423728813735" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(615.050847457627 203.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">venn-svg.js</text>
+</g>
+<g data-node="src/renderers" aria-label="renderers, 5 leaves, weight 5">
 <title>renderers
 ID: src/renderers
-Leaves: 4
-Weight: 4</title>
-<rect x="610.1037735849056" y="129.5" width="83.9433962264151" height="61" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
-<text x="620.1037735849056" y="160" fill="#000000" text-anchor="start" dominant-baseline="middle">renderers</text>
+Leaves: 5
+Weight: 5</title>
+<rect x="626.3135593220339" y="129.5" width="94.62711864406779" height="61" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text x="636.3135593220339" y="160" text-anchor="start" dominant-baseline="middle" fill="#000000">renderers</text>
 </g>
 <g data-node="src/renderers/dag.js" aria-label="dag.js, 1 leaves, weight 1">
 <title>dag.js
 ID: src/renderers/dag.js
 Leaves: 1
 Weight: 1</title>
-<rect x="610.1037735849056" y="193.5" width="18.735849056603776" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(619.4716981132075 203.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">dag.js</text>
+<rect x="626.3135593220339" y="193.5" width="16.52542372881356" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(634.5762711864407 203.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">dag.js</text>
 </g>
 <g data-node="src/renderers/graph.js" aria-label="graph.js, 1 leaves, weight 1">
 <title>graph.js
 ID: src/renderers/graph.js
 Leaves: 1
 Weight: 1</title>
-<rect x="631.8396226415094" y="193.5" width="18.735849056603776" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(641.2075471698113 203.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">graph.js</text>
+<rect x="645.8389830508474" y="193.5" width="16.52542372881356" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(654.1016949152543 203.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">graph.js</text>
 </g>
 <g data-node="src/renderers/icicle.js" aria-label="icicle.js, 1 leaves, weight 1">
 <title>icicle.js
 ID: src/renderers/icicle.js
 Leaves: 1
 Weight: 1</title>
-<rect x="653.5754716981132" y="193.5" width="18.735849056603776" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(662.9433962264151 203.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">icicle.js</text>
+<rect x="665.364406779661" y="193.5" width="16.52542372881356" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(673.6271186440678 203.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">icicle.js</text>
 </g>
 <g data-node="src/renderers/tree.js" aria-label="tree.js, 1 leaves, weight 1">
 <title>tree.js
 ID: src/renderers/tree.js
 Leaves: 1
 Weight: 1</title>
-<rect x="675.311320754717" y="193.5" width="18.735849056603683" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(684.6792452830189 203.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">tree.js</text>
+<rect x="684.8898305084745" y="193.5" width="16.52542372881356" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(693.1525423728813 203.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">tree.js</text>
+</g>
+<g data-node="src/renderers/venn.js" aria-label="venn.js, 1 leaves, weight 1">
+<title>venn.js
+ID: src/renderers/venn.js
+Leaves: 1
+Weight: 1</title>
+<rect x="704.415254237288" y="193.5" width="16.525423728813735" height="187" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(712.6779661016949 203.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">venn.js</text>
 </g>
 <g data-node="src/embed.js" aria-label="embed.js, 1 leaves, weight 1">
 <title>embed.js
 ID: src/embed.js
 Leaves: 1
 Weight: 1</title>
-<rect x="697.0471698113207" y="129.5" width="18.735849056603776" height="251" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(706.4150943396226 139.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">embed.js</text>
+<rect x="723.9406779661017" y="129.5" width="16.525423728813557" height="251" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(732.2033898305085 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">embed.js</text>
 </g>
 <g data-node="src/gallery.js" aria-label="gallery.js, 1 leaves, weight 1">
 <title>gallery.js
 ID: src/gallery.js
 Leaves: 1
 Weight: 1</title>
-<rect x="718.7830188679245" y="129.5" width="18.735849056603776" height="251" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(728.1509433962264 139.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">gallery.js</text>
+<rect x="743.4661016949152" y="129.5" width="16.525423728813557" height="251" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(751.728813559322 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">gallery.js</text>
 </g>
 <g data-node="src/index.html" aria-label="index.html, 1 leaves, weight 1">
 <title>index.html
 ID: src/index.html
 Leaves: 1
 Weight: 1</title>
-<rect x="740.5188679245283" y="129.5" width="18.735849056603776" height="251" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(749.8867924528302 139.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">index.html</text>
+<rect x="762.9915254237287" y="129.5" width="16.525423728813557" height="251" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(771.2542372881355 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">index.html</text>
 </g>
 <g data-node="src/shell.html" aria-label="shell.html, 1 leaves, weight 1">
 <title>shell.html
 ID: src/shell.html
 Leaves: 1
 Weight: 1</title>
-<rect x="762.2547169811321" y="129.5" width="18.735849056603776" height="251" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(771.622641509434 139.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">shell.html</text>
+<rect x="782.5169491525422" y="129.5" width="16.525423728813557" height="251" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(790.779661016949 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">shell.html</text>
 </g>
 <g data-node="src/styles.css" aria-label="styles.css, 1 leaves, weight 1">
 <title>styles.css
 ID: src/styles.css
 Leaves: 1
 Weight: 1</title>
-<rect x="783.9905660377359" y="129.5" width="18.735849056603797" height="251" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(793.3584905660377 139.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">styles.css</text>
+<rect x="802.0423728813557" y="129.5" width="16.52542372881385" height="251" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(810.3050847457627 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">styles.css</text>
 </g>
-<g data-node="tests" aria-label="tests, 5 leaves, weight 5">
+<g data-node="tests" aria-label="tests, 6 leaves, weight 6">
 <title>tests
 ID: tests
-Leaves: 5
-Weight: 5</title>
-<rect x="805.7264150943397" y="65.5" width="105.67924528301887" height="61" rx="4" fill="#ad98c6" stroke="#000000" stroke-width="1" data-shape=""/>
-<text x="815.7264150943397" y="96" fill="#000000" text-anchor="start" dominant-baseline="middle">tests</text>
+Leaves: 6
+Weight: 6</title>
+<rect x="821.5677966101696" y="65.5" width="114.15254237288136" height="61" rx="4" fill="#ad98c6" stroke="#000000" stroke-width="1" data-shape=""/>
+<text x="831.5677966101696" y="96" text-anchor="start" dominant-baseline="middle" fill="#000000">tests</text>
 </g>
 <g data-node="tests/browser.mjs" aria-label="browser.mjs, 1 leaves, weight 1">
 <title>browser.mjs
 ID: tests/browser.mjs
 Leaves: 1
 Weight: 1</title>
-<rect x="805.7264150943397" y="129.5" width="18.735849056603776" height="251" rx="4" fill="#ad98c6" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(815.0943396226415 139.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">browser.mjs</text>
+<rect x="821.5677966101696" y="129.5" width="16.525423728813557" height="251" rx="4" fill="#ad98c6" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(829.8305084745764 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">browser.mjs</text>
 </g>
 <g data-node="tests/core.test.js" aria-label="core.test.js, 1 leaves, weight 1">
 <title>core.test.js
 ID: tests/core.test.js
 Leaves: 1
 Weight: 1</title>
-<rect x="827.4622641509435" y="129.5" width="18.735849056603776" height="251" rx="4" fill="#ad98c6" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(836.8301886792453 139.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">core.test.js</text>
+<rect x="841.0932203389831" y="129.5" width="16.525423728813557" height="251" rx="4" fill="#ad98c6" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(849.3559322033899 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">core.test.js</text>
 </g>
 <g data-node="tests/graph.test.js" aria-label="graph.test.js, 1 leaves, weight 1">
 <title>graph.test.js
 ID: tests/graph.test.js
 Leaves: 1
 Weight: 1</title>
-<rect x="849.1981132075473" y="129.5" width="18.735849056603776" height="251" rx="4" fill="#ad98c6" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(858.5660377358491 139.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">graph.test.js</text>
+<rect x="860.6186440677966" y="129.5" width="16.525423728813557" height="251" rx="4" fill="#ad98c6" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(868.8813559322034 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">graph.test.js</text>
 </g>
 <g data-node="tests/labels.test.js" aria-label="labels.test.js, 1 leaves, weight 1">
 <title>labels.test.js
 ID: tests/labels.test.js
 Leaves: 1
 Weight: 1</title>
-<rect x="870.9339622641511" y="129.5" width="18.735849056603776" height="251" rx="4" fill="#ad98c6" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(880.3018867924529 139.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">labels.test.js</text>
+<rect x="880.1440677966101" y="129.5" width="16.525423728813557" height="251" rx="4" fill="#ad98c6" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(888.4067796610169 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">labels.test.js</text>
 </g>
 <g data-node="tests/script-data.test.js" aria-label="script-data.test.js, 1 leaves, weight 1">
 <title>script-data.test.js
 ID: tests/script-data.test.js
 Leaves: 1
 Weight: 1</title>
-<rect x="892.6698113207549" y="129.5" width="18.735849056603683" height="251" rx="4" fill="#ad98c6" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(902.0377358490567 139.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">script-data.test.js</text>
+<rect x="899.6694915254236" y="129.5" width="16.525423728813557" height="251" rx="4" fill="#ad98c6" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(907.9322033898304 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">script-data.test.js</text>
+</g>
+<g data-node="tests/set-family.test.js" aria-label="set-family.test.js, 1 leaves, weight 1">
+<title>set-family.test.js
+ID: tests/set-family.test.js
+Leaves: 1
+Weight: 1</title>
+<rect x="919.1949152542371" y="129.5" width="16.52542372881385" height="251" rx="4" fill="#ad98c6" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(927.457627118644 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">set-family.test.js</text>
 </g>
 <g data-node="themes" aria-label="themes, 2 leaves, weight 2">
 <title>themes
 ID: themes
 Leaves: 2
 Weight: 2</title>
-<rect x="914.4056603773586" y="65.5" width="40.471698113207545" height="61" rx="4" fill="#ce8787" stroke="#000000" stroke-width="1" data-shape=""/>
-<text x="924.4056603773586" y="96" fill="#000000" text-anchor="start" dominant-baseline="middle">t…</text>
+<rect x="938.720338983051" y="65.5" width="36.05084745762712" height="61" rx="4" fill="#ce8787" stroke="#000000" stroke-width="1" data-shape=""/>
+<text x="948.720338983051" y="96" text-anchor="start" dominant-baseline="middle" fill="#000000">t…</text>
 </g>
 <g data-node="themes/dark.json" aria-label="dark.json, 1 leaves, weight 1">
 <title>dark.json
 ID: themes/dark.json
 Leaves: 1
 Weight: 1</title>
-<rect x="914.4056603773586" y="129.5" width="18.735849056603772" height="251" rx="4" fill="#ce8787" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(923.7735849056604 139.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">dark.json</text>
+<rect x="938.720338983051" y="129.5" width="16.52542372881356" height="251" rx="4" fill="#ce8787" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(946.9830508474578 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">dark.json</text>
 </g>
 <g data-node="themes/default.json" aria-label="default.json, 1 leaves, weight 1">
 <title>default.json
 ID: themes/default.json
 Leaves: 1
 Weight: 1</title>
-<rect x="936.1415094339624" y="129.5" width="18.735849056603797" height="251" rx="4" fill="#ce8787" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(945.5094339622642 139.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">default.json</text>
+<rect x="958.2457627118645" y="129.5" width="16.52542372881362" height="251" rx="4" fill="#ce8787" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(966.5084745762713 139.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">default.json</text>
 </g>
 <g data-node=".editorconfig" aria-label=".editorconfig, 1 leaves, weight 1">
 <title>.editorconfig
 ID: .editorconfig
 Leaves: 1
 Weight: 1</title>
-<rect x="957.8773584905662" y="65.5" width="18.735849056603772" height="315" rx="4" fill="#cda071" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(967.245283018868 75.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">.editorconfig</text>
+<rect x="977.7711864406781" y="65.5" width="16.52542372881356" height="315" rx="4" fill="#cda071" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(986.0338983050849 75.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">.editorconfig</text>
 </g>
 <g data-node=".gitattributes" aria-label=".gitattributes, 1 leaves, weight 1">
 <title>.gitattributes
 ID: .gitattributes
 Leaves: 1
 Weight: 1</title>
-<rect x="979.61320754717" y="65.5" width="18.735849056603772" height="315" rx="4" fill="#c8b86f" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(988.9811320754718 75.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">.gitattributes</text>
+<rect x="997.2966101694916" y="65.5" width="16.52542372881356" height="315" rx="4" fill="#c8b86f" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(1005.5593220338984 75.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">.gitattributes</text>
 </g>
 <g data-node=".gitignore" aria-label=".gitignore, 1 leaves, weight 1">
 <title>.gitignore
 ID: .gitignore
 Leaves: 1
 Weight: 1</title>
-<rect x="1001.3490566037738" y="65.5" width="18.735849056603772" height="315" rx="4" fill="#83ac92" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(1010.7169811320756 75.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">.gitignore</text>
+<rect x="1016.8220338983051" y="65.5" width="16.52542372881356" height="315" rx="4" fill="#83ac92" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(1025.084745762712 75.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">.gitignore</text>
 </g>
 <g data-node="AGENTS.md" aria-label="AGENTS.md, 1 leaves, weight 1">
 <title>AGENTS.md
 ID: AGENTS.md
 Leaves: 1
 Weight: 1</title>
-<rect x="1023.0849056603776" y="65.5" width="18.735849056603772" height="315" rx="4" fill="#77afb3" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(1032.4528301886794 75.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">AGENTS.md</text>
+<rect x="1036.3474576271187" y="65.5" width="16.52542372881356" height="315" rx="4" fill="#77afb3" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(1044.6101694915255 75.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">AGENTS.md</text>
 </g>
 <g data-node="LICENSE" aria-label="LICENSE, 1 leaves, weight 1">
 <title>LICENSE
 ID: LICENSE
 Leaves: 1
 Weight: 1</title>
-<rect x="1044.8207547169814" y="65.5" width="18.735849056603772" height="315" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(1054.1886792452833 75.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">LICENSE</text>
+<rect x="1055.8728813559323" y="65.5" width="16.52542372881356" height="315" rx="4" fill="#86a6cb" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(1064.1355932203392 75.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">LICENSE</text>
 </g>
 <g data-node="README.md" aria-label="README.md, 1 leaves, weight 1">
 <title>README.md
 ID: README.md
 Leaves: 1
 Weight: 1</title>
-<rect x="1066.556603773585" y="65.5" width="18.735849056603772" height="315" rx="4" fill="#ad98c6" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(1075.924528301887 75.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">README.md</text>
+<rect x="1075.398305084746" y="65.5" width="16.52542372881356" height="315" rx="4" fill="#ad98c6" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(1083.6610169491528 75.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">README.md</text>
 </g>
 <g data-node="README.zh-CN.md" aria-label="README.zh-CN.md, 1 leaves, weight 1">
 <title>README.zh-CN.md
 ID: README.zh-CN.md
 Leaves: 1
 Weight: 1</title>
-<rect x="1088.2924528301887" y="65.5" width="18.735849056603772" height="315" rx="4" fill="#ce8787" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(1097.6603773584907 75.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">README.zh-CN.md</text>
+<rect x="1094.9237288135596" y="65.5" width="16.52542372881356" height="315" rx="4" fill="#ce8787" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(1103.1864406779664 75.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">README.zh-CN.md</text>
 </g>
 <g data-node="package-lock.json" aria-label="package-lock.json, 1 leaves, weight 1">
 <title>package-lock.json
 ID: package-lock.json
 Leaves: 1
 Weight: 1</title>
-<rect x="1110.0283018867924" y="65.5" width="18.735849056603772" height="315" rx="4" fill="#cda071" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(1119.3962264150944 75.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">package-lock.json</text>
+<rect x="1114.4491525423732" y="65.5" width="16.52542372881356" height="315" rx="4" fill="#cda071" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(1122.71186440678 75.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">package-lock.json</text>
 </g>
 <g data-node="package.json" aria-label="package.json, 1 leaves, weight 1">
 <title>package.json
 ID: package.json
 Leaves: 1
 Weight: 1</title>
-<rect x="1131.764150943396" y="65.5" width="18.73584905660391" height="315" rx="4" fill="#c8b86f" stroke="#000000" stroke-width="1" data-shape=""/>
-<text transform="translate(1141.132075471698 75.5) rotate(90)" fill="#000000" text-anchor="start" dominant-baseline="middle">package.json</text>
+<rect x="1133.9745762711868" y="65.5" width="16.525423728813166" height="315" rx="4" fill="#c8b86f" stroke="#000000" stroke-width="1" data-shape=""/>
+<text transform="translate(1142.2372881355934 75.5) rotate(90)" text-anchor="start" dominant-baseline="middle" fill="#000000">package.json</text>
 </g>
 </g>
 </svg>

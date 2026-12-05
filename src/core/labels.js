@@ -9,11 +9,6 @@ export function createTextMeasurer(theme) {
     return metrics.get(text);
   };
   const measure = text => getMetrics(text).width;
-  measure.bounds = text => {
-    const metrics = getMetrics(text);
-    return { left: metrics.actualBoundingBoxLeft, right: metrics.actualBoundingBoxRight,
-      ascent: metrics.actualBoundingBoxAscent, descent: metrics.actualBoundingBoxDescent };
-  };
   measure.height = text => {
     const metrics = getMetrics(text);
     return metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;

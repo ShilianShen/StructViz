@@ -120,6 +120,13 @@
       }
     },
     {
+      "id": "examples/set-family.json",
+      "label": "set-family.json",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
       "id": "examples/tree.json",
       "label": "tree.json",
       "attributes": {
@@ -136,6 +143,13 @@
     {
       "id": "schemas/graph.schema.json",
       "label": "graph.schema.json",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "schemas/set-family.schema.json",
+      "label": "set-family.schema.json",
       "attributes": {
         "kind": "file"
       }
@@ -239,6 +253,13 @@
       }
     },
     {
+      "id": "src/core/set-family.js",
+      "label": "set-family.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
       "id": "src/core/svg.js",
       "label": "svg.js",
       "attributes": {
@@ -262,6 +283,13 @@
     {
       "id": "src/core/validation.js",
       "label": "validation.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "src/core/venn-svg.js",
+      "label": "venn-svg.js",
       "attributes": {
         "kind": "file"
       }
@@ -297,6 +325,13 @@
     {
       "id": "src/renderers/tree.js",
       "label": "tree.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "src/renderers/venn.js",
+      "label": "venn.js",
       "attributes": {
         "kind": "file"
       }
@@ -374,6 +409,13 @@
     {
       "id": "tests/script-data.test.js",
       "label": "script-data.test.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "tests/set-family.test.js",
+      "label": "set-family.test.js",
       "attributes": {
         "kind": "file"
       }
@@ -530,6 +572,10 @@
     },
     {
       "source": "examples",
+      "target": "examples/set-family.json"
+    },
+    {
+      "source": "examples",
       "target": "examples/tree.json"
     },
     {
@@ -539,6 +585,10 @@
     {
       "source": "schemas",
       "target": "schemas/graph.schema.json"
+    },
+    {
+      "source": "schemas",
+      "target": "schemas/set-family.schema.json"
     },
     {
       "source": "schemas",
@@ -598,6 +648,10 @@
     },
     {
       "source": "src/core",
+      "target": "src/core/set-family.js"
+    },
+    {
+      "source": "src/core",
       "target": "src/core/svg.js"
     },
     {
@@ -611,6 +665,10 @@
     {
       "source": "src/core",
       "target": "src/core/validation.js"
+    },
+    {
+      "source": "src/core",
+      "target": "src/core/venn-svg.js"
     },
     {
       "source": "src",
@@ -631,6 +689,10 @@
     {
       "source": "src/renderers",
       "target": "src/renderers/tree.js"
+    },
+    {
+      "source": "src/renderers",
+      "target": "src/renderers/venn.js"
     },
     {
       "source": "src",
@@ -675,6 +737,10 @@
     {
       "source": "tests",
       "target": "tests/script-data.test.js"
+    },
+    {
+      "source": "tests",
+      "target": "tests/set-family.test.js"
     },
     {
       "source": ".",

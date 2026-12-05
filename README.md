@@ -240,7 +240,7 @@ unrelated to cardinality**, rather than a fitted Euler diagram. Dense regions
 expand the drawing and use native scrolling; labels fit measured space and retain
 full text in tooltips. Transposition moves circles and membership regions while
 keeping labels horizontal. `sizing` has no effect on Venn.
-Element label backgrounds fit the displayed text with 2 px padding on each side.
+Element labels use the same transparent, contrast-based text as the other views.
 
 The Set Family normalizer supports up to 1,000 elements, 64 sets, and 5,000 total
 memberships, independently of the Venn limit; these are implementation limits,
@@ -312,7 +312,12 @@ black background with white text. Subdued gray edges, subtle borders, and neutra
 surfaces support a muted seven-color discrete spectrum: red, orange, yellow,
 green, cyan, blue, and violet. Light mode uses earthy tones; dark mode uses soft,
 lighter variants in the same hue order.
-Icicle labels use black or white according to contrast. The gallery and README
+All diagram labels use plain text with no background box, outline, or halo. A shared
+rule chooses pure black or white for the higher contrast: against the cell fill in
+Icicle, the canvas in Tree/Graph/DAG (including edge labels), and the composited
+circle fills in each Venn membership region. Label color is derived from that
+surface rather than `foreground` or `muted`, including for custom themes; it may
+remain the same when both color schemes provide a similar surface. The gallery and README
 repository diagrams use the same default style.
 Renderers configured with `system` update when that preference changes.
 Each import merges with the active mode's defaults ([light](themes/default.json),
@@ -330,8 +335,9 @@ Shared properties are `background`, `foreground`, `muted`, `surface`, `border`,
 `fontFamily`, `fontSize`, `palette`, `borderRadius`, and `gap`. Colors use `#RGB` or
 `#RRGGBB`. Font families use local generic fonts: `system-ui`, `monospace`, `serif`,
 or `sans-serif`. `gap` is the visual separation between Icicle rectangles;
-`borderRadius` rounds their corners. Node text color is calculated for contrast
-against the palette. External fonts, CSS strings, and unknown keys are rejected.
+`borderRadius` rounds their corners. `foreground` and `muted` remain interface
+colors; diagram labels automatically choose black or white for surface contrast.
+External fonts, CSS strings, and unknown keys are rejected.
 
 Standalone layout settings live inside each HTML file; embedded components use
 their `config` property. Both keep settings separate from data and theme.
@@ -559,6 +565,9 @@ Set Family tests cover identities, references, empty/equal subsets, limits, and
 exact Venn membership for complete label bounds in both directions. Browser checks
 cover offline Venn startup, paste/drop, theme overrides, light/dark mobile layouts,
 1,000 elements, invalid update preservation, transposition, and component reconnection.
+Label style checks cover every renderer, light/dark and custom backgrounds,
+black/white Icicle cells, transparent Venn labels, and opacity-aware intersection
+contrast. Diagram labels have no background rectangles, outlines, or filters.
 
 Development dependencies are deliberately small: [Ajv](https://ajv.js.org/) validates
 the shared schemas, [esbuild](https://esbuild.github.io/) bundles each renderer,

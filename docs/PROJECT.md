@@ -136,8 +136,8 @@ that cannot be placed clear of node shapes and existing labels.
   palette; labels use measured fitting and native tooltips with full identity and
   membership. Show set labels and cardinalities on hover; omit visible universe
   statistics and set legends.
-  Size each element's background to its displayed glyph bounds with 2 px padding
-  on each side, independently of the layout cell reserved for that element.
+  Draw element labels directly over their membership regions without background
+  boxes; choose black or white using circle opacity and paint order.
 - Integrate through the existing loader, theme, error, and component lifecycle code.
   Build `set-family-venn.html`, `examples/set-family.js` from the canonical JSON,
   and `<structviz-venn>` inside `structviz.js`; include one gallery preview. Keep
@@ -156,8 +156,15 @@ that cannot be placed clear of node shapes and existing labels.
   secondary surfaces, and error panels neutral. Use subdued gray edges and subtle
   borders so structure supports the colored nodes. Nodes use a muted seven-color
   spectrum in red, orange, yellow, green, cyan, blue, and violet order: earthy tones
-  in light mode and soft, lighter tones in dark mode. Choose pure black or white
-  text on colored Icicle rectangles for contrast. Apply the style to standalone renderers, components, the gallery,
+  in light mode and soft, lighter tones in dark mode. All diagram labels share
+  transparent text with no background boxes, outlines, or halos. Choose the higher
+  contrast of pure black and white from the label's surface: Icicle cell fill,
+  Tree/Graph/DAG canvas (including edge labels), or the composited Venn circles
+  over the canvas in set paint order. Blend sRGB channels with circle fill opacity
+  before calculating relative luminance and comparing contrast ratios. Label
+  colors are derived independently of `foreground` and `muted`; those properties
+  remain interface colors. Theme and mode changes recompute label contrast.
+  Apply the style to standalone renderers, components, the gallery,
   and generated README repository diagrams.
 - `tree.linkColor` and `tree.linkWidth` are renderer-specific visual properties.
 - Graph views share `graph.edgeColor` and `graph.edgeWidth`, merged independently
