@@ -136,6 +136,8 @@ that cannot be placed clear of node shapes and existing labels.
   palette; labels use measured fitting and native tooltips with full identity and
   membership. Show set labels and cardinalities on hover; omit visible universe
   statistics and set legends.
+  Size each element's background to its displayed glyph bounds with 2 px padding
+  on each side, independently of the layout cell reserved for that element.
 - Integrate through the existing loader, theme, error, and component lifecycle code.
   Build `set-family-venn.html`, `examples/set-family.js` from the canonical JSON,
   and `<structviz-venn>` inside `structviz.js`; include one gallery preview. Keep

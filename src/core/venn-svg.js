@@ -24,14 +24,21 @@ export function addVenn(parent, family, theme, { width, height, direction, measu
       stroke: color, 'stroke-width': 2 }));
     parent.append(group);
   }
-  for (const { element, mask, x, y, width: boxWidth, height: boxHeight } of layout.positions) {
+  for (const { element, mask, x, y, width: boxWidth } of layout.positions) {
     const membership = element.sets.length ? element.sets.map(set => `${set.label} [${set.id}]`).join(', ') : 'None (outside all sets)';
     const title = `${element.label}\nID: ${element.id}\nSets: ${membership}`;
     const group = svgElement('g', { 'data-element': element.id, 'data-membership': mask, 'aria-label': title });
     group.append(svgElement('title', {}, title));
-    group.append(svgElement('rect', { x: x - boxWidth / 2, y: y - boxHeight / 2,
-      width: boxWidth, height: boxHeight, rx: theme.borderRadius, fill: theme.background }));
-    group.append(label(fitLabel(element.label, boxWidth - 8, measure), x, y, { 'text-anchor': 'middle' }));
+    const text = fitLabel(element.label, boxWidth - 8, measure);
+    if (text) {
+      const bounds = measure.bounds(text);
+      const textHeight = bounds.ascent + bounds.descent;
+      group.append(svgElement('rect', { x: x - measure(text) / 2 - bounds.left - 2, y: y - textHeight / 2 - 2,
+        width: bounds.left + bounds.right + 4, height: textHeight + 4,
+        rx: theme.borderRadius, fill: theme.background }));
+      group.append(label(text, x, y + (bounds.ascent - bounds.descent) / 2,
+        { 'text-anchor': 'middle', 'dominant-baseline': 'alphabetic' }));
+    }
     parent.append(group);
   }
 }

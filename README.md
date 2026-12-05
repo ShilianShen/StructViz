@@ -240,6 +240,7 @@ unrelated to cardinality**, rather than a fitted Euler diagram. Dense regions
 expand the drawing and use native scrolling; labels fit measured space and retain
 full text in tooltips. Transposition moves circles and membership regions while
 keeping labels horizontal. `sizing` has no effect on Venn.
+Element label backgrounds fit the displayed text with 2 px padding on each side.
 
 The Set Family normalizer supports up to 1,000 elements, 64 sets, and 5,000 total
 memberships, independently of the Venn limit; these are implementation limits,
