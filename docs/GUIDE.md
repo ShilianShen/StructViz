@@ -649,7 +649,8 @@ dist/
 The build generates standalone Ajv validators from the canonical JSON Schemas,
 so browser artifacts do not include or run the schema compiler. Node tools use
 the same schemas directly. JavaScript, runtime dependencies, CSS, default themes,
-and license notices are embedded in the runtime artifacts. After compilation succeeds, it replaces `dist/`
+and third-party license notices are embedded in the runtime artifacts. The project's
+MIT notice remains only in root `LICENSE`. After compilation succeeds, it replaces `dist/`
 and removes stale output. Keep your own data and theme files outside that generated
 directory. Root `examples/` contains nine canonical JS datasets:
 `rooted-tree.js` (shared by Tree and Icicle), `dag.js`, `digraph.js`, `graph.js`,

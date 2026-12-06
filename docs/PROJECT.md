@@ -37,7 +37,7 @@ full frontend framework.
 | Embedded default themes; separate data | Standalone HTML defaults to an external JS data wrapper, including when opened locally; components start empty. Offline themes do not depend on companion files. |
 | Tracked dist/ for direct source downloads | Include ready-to-use HTML and structviz.js in dist/, with canonical JS datasets in root examples/; users download and extract the source ZIP without installing build tools. |
 | One copy of each default dataset | Maintain structure-named JS data scripts in root examples/; renderers use ../examples/ and the root gallery uses examples/. Do not generate duplicate JSON or dist/examples/ files. |
-| MIT | Explicitly selected by the user; retain project and dependency notices inside every HTML file. |
+| MIT | Keep the project license only in root LICENSE; embed third-party dependency notices in generated HTML files and the component script. |
 
 Keep source code separate from generated `dist/` files, but track both in Git.
 Distribute ready-to-use files through the repository source download rather than
@@ -503,8 +503,9 @@ Keep the JSON payloads intact when moving them; do not add duplicate JS wrappers
 Do not copy data examples into the generated distribution. When distributing `dist/`
 with automatic example loading, include root `examples/` beside it or adjust `dataUrl`.
 Compile all artifacts before
-replacing the output directory, remove stale output, and embed project/dependency
-license notices in all generated HTML files and the component script. Other
+replacing the output directory, remove stale output, and embed third-party dependency
+license notices in all generated HTML files and the component script. Keep the
+project's MIT notice only in root `LICENSE`, without embedding it in generated files. Other
 examples, schemas, themes, and
 standalone license files are not copied into `dist/`. GitHub Pages hosts the repository
 directly, with `./index.html` as the gallery entry and artifacts under `./dist/`.

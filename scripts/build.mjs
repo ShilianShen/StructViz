@@ -9,11 +9,10 @@ const outputs = new Map();
 const plugins = [precompiledSchemasPlugin()];
 const styles = (await transform(await readFile('src/styles.css', 'utf8'), { loader: 'css', minify: true })).code;
 const shell = await readFile('src/shell.html', 'utf8');
-const notices = [
-  await readFile('LICENSE', 'utf8'),
-  ...await Promise.all(['ajv/LICENSE', 'fast-deep-equal/LICENSE', 'fast-uri/LICENSE', 'json-schema-traverse/LICENSE', 'require-from-string/license'].map(async file =>
-    `\n--- ${file} ---\n${await readFile(`node_modules/${file}`, 'utf8')}`)),
-].join('\n');
+const notices = (await Promise.all(
+  ['ajv/LICENSE', 'fast-deep-equal/LICENSE', 'fast-uri/LICENSE', 'json-schema-traverse/LICENSE', 'require-from-string/license'].map(async file =>
+    `\n--- ${file} ---\n${await readFile(`node_modules/${file}`, 'utf8')}`),
+)).join('\n');
 const licenseComment = `\n<!--\n${notices.replace(/--/g, '- -')}\n-->\n`;
 const renderers = {
   icicle: { title: 'Icicle plot', example: 'rooted-tree', file: 'rooted-tree-icicle.html' },

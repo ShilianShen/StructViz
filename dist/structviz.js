@@ -84,28 +84,6 @@ body {
       `,this._viewer=document.createElement("main"),this._viewer.id="viewport",this._viewer.setAttribute("aria-label","Visualization"),this._errorBox=document.createElement("p"),this._errorBox.id="error",this._errorBox.setAttribute("role","alert"),this._errorBox.hidden=!0,p.append(m,this._viewer,this._errorBox),this._values={data:null,theme:{},config:ve},this._renderer=null,this._initialized=!1}connectedCallback(){if(!this.isConnected||this._renderer)return;for(let h of["config","data","theme"])if(Object.hasOwn(this,h)){let e=this[h];delete this[h],this[h]=e}let p={};this._connection=p;let m=this._initialized;this._initialized=!0,this._renderer=_t(s,{viewer:this._viewer,errorBox:this._errorBox,themeElement:this,...this._values,loadInitialData:!m,onError:(h,e)=>queueMicrotask(()=>{!this.isConnected||this._connection!==p||this.dispatchEvent(new CustomEvent("structviz-error",{detail:{source:e,message:h.message},bubbles:!0,composed:!0}))})})}disconnectedCallback(){this._connection=null,this._renderer&&(this._values={data:this.data,theme:this.theme,config:this.config},this._renderer.destroy(),this._renderer=null)}get data(){return this._renderer?this._renderer.data:this._values.data}set data(p){if(this._initialized)throw new TypeError("Data is fixed after initialization. Create a new component to use different data.");this._values.data=p}get theme(){return this._renderer?this._renderer.theme:this._values.theme}set theme(p){(!this._renderer||this._renderer.setTheme(p))&&(this._values.theme=p)}get config(){return this._renderer?this._renderer.config:this._values.config}set config(p){if(this._initialized&&!this._renderer&&(p?.dataUrl??null)!==this._values.config.dataUrl)throw new TypeError("dataUrl is fixed after initialization. Create a new component to load different data.");(!this._renderer||this._renderer.setConfig(p))&&(this._values.config=p)}get error(){return this._renderer?.error??null}})}})();
 
 /*
-MIT License
-
-Copyright (c) 2026 StructViz contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
 
 --- ajv/LICENSE ---
 The MIT License (MIT)
