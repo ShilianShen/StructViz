@@ -248,13 +248,19 @@ headers, toolbars, sidebars, forms, node selection, branch focus, zoom controls,
 or export buttons. A separate index page displays all renderers with in-place controls.
 Interactive application interfaces are deferred until requested.
 
-Support data through JSON file drop, direct JSON text paste, and source URLs
-specified in the HTML configuration block. A `.js` pathname selects a classic
+Support data through JS data script file drop, direct JSON text paste,
+and source URLs specified in the HTML configuration block. A `.js` pathname selects a classic
 data script, supported over file:// and HTTP(S). Other data URLs load JSON over
 HTTP(S). Theme URLs remain JSON over HTTP(S).
-Hold Shift while dropping a file to load it as a theme. Do not infer the target
-from filenames. File pickers and import dialogs are deferred along with the rest
-of the application controls. Export support is deferred; no unused export module
+Dropped `.js` files execute as classic scripts through the same capture, cancellation,
+and validation logic as `dataUrl`. Use temporary Blob URLs and release them on
+success, failure, or cancellation. Limit each dropped file to 10 MiB and retain
+the existing JSON payload limits. Data file drops accept only `.js` files
+(case-insensitive); reject JSON and other file types while preserving the last
+valid visualization. JSON paste and HTTP(S) JSON data URLs remain supported.
+Hold Shift while dropping a file to load it as a JSON theme without executing
+scripts. Do not infer the data/theme target from filenames. File pickers and import
+dialogs are deferred along with the rest of the application controls. Export support is deferred; no unused export module
 is kept. Pure layouts live in the flat `src/renderers/` directory, and the build
 generates the small boot entries. The gallery template in `src/index.html` generates
 only root `index.html`, using existing Web Components from `structviz.js`.

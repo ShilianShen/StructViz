@@ -1,4 +1,5 @@
 import { parseJSON, readURL } from './load.js';
+import { LIMITS } from './validation.js';
 
 const documents = new WeakMap();
 
@@ -65,13 +66,31 @@ export async function readDataURL(value, base = location.href, { signal, documen
   if (!['file:', 'http:', 'https:'].includes(url.protocol) || url.username || url.password) {
     throw new Error('Data script URLs must use file:// or HTTP(S), without credentials.');
   }
+  return readDataScript(url, value, { signal, document: owner });
+}
+
+export async function readDataFile(file, { signal, document: owner = globalThis.document } = {}) {
+  if (!file) throw new Error('Choose a JS data file first.');
+  if (!/\.js$/i.test(file.name)) throw new Error('Only .js data files can be dropped. Hold Shift to load a JSON theme.');
+  if (file.size > LIMITS.bytes) throw new Error('File exceeds the 10 MiB file limit.');
+  if (signal?.aborted) throw new Error('Data script loading was cancelled.');
+  const { URL, Blob } = owner.defaultView;
+  const source = URL.createObjectURL(new Blob([file], { type: 'text/javascript' }));
+  try {
+    return await readDataScript(new URL(source), file.name, { signal, document: owner });
+  } finally {
+    URL.revokeObjectURL(source);
+  }
+}
+
+async function readDataScript(url, name, { signal, document: owner }) {
   if (signal?.aborted) throw new Error('Data script loading was cancelled.');
   return new Promise((resolve, reject) => {
     const script = owner.createElement('script');
     script.src = url.href;
     script.async = true;
     script.referrerPolicy = 'no-referrer';
-    if (url.protocol !== 'file:') script.crossOrigin = 'anonymous';
+    if (['http:', 'https:'].includes(url.protocol)) script.crossOrigin = 'anonymous';
     const capture = captureData(owner, script);
     let finished = false;
     function finish(error, data) {
@@ -94,7 +113,7 @@ export async function readDataURL(value, base = location.href, { signal, documen
       finish(new Error(`Data script failed: ${event.message}`));
     }
     const timer = setTimeout(() => finish(new Error('Data script loading timed out after 15 seconds.')), 15000);
-    script.onerror = () => finish(new Error(`Could not load data script: ${value}. Check the path, or drop a JSON data file.`));
+    script.onerror = () => finish(new Error(`Could not load data script: ${name}. Check the path, or drop a JS data file.`));
     script.onload = () => {
       try {
         if (!capture.entry.assigned) throw new Error('Data script must assign window.STRUCTVIZ_DATA.');

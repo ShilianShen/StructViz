@@ -44,11 +44,11 @@
 
 可选范围按无需转换即可支持该结构的视图限定；导入数据仍须通过渲染器校验和资源限额检查。**Transpose（转置）** 将当前图形在 `down` 和 `right` 之间切换，保留已导入的数据、主题及其他设置。**Dark mode（深色模式）** 统一切换页面和当前图形的深浅色。方向与深浅色设置会沿用到新选择的视图。标题为普通文字，查看与切换均在当前页面完成。桌面端左侧为渲染区域，右侧为 300px 宽的操作栏，集中放置数据类型、可视化选择、转置及深浅色切换。渲染区域利用可用视口高度，较大图形在内部滚动。屏幕宽度不超过 800px 时，操作栏排列在图形上方。两种布局均支持本地离线打开。每次打开时只读取一次系统主题，之后不跟随系统变化；刷新后重新随机选择数据类型和可视化，并重新读取系统主题。
 
-直接使用解压后 `dist/` 目录中的各个 Renderer HTML。双击 HTML 即可自动加载按数据结构命名的外部脚本：Tree 和 Icicle 共用 `../examples/rooted-tree.js`，DAG 使用 `../examples/dag.js`，无须服务器。复制 `dist/` 时，也要将根目录 `examples/` 放在它旁边，或将 `dataUrl` 改为自己的数据脚本。默认主题已内嵌，数据仍独立存放。也可以单独复制 HTML 到任意目录，将 `dataUrl` 设为 `null`，然后拖入或粘贴 JSON。
+直接使用解压后 `dist/` 目录中的各个 Renderer HTML。双击 HTML 即可自动加载按数据结构命名的外部脚本：Tree 和 Icicle 共用 `../examples/rooted-tree.js`，DAG 使用 `../examples/dag.js`，无须服务器。复制 `dist/` 时，也要将根目录 `examples/` 放在它旁边，或将 `dataUrl` 改为自己的数据脚本。默认主题已内嵌，数据仍独立存放。也可以单独复制 HTML 到任意目录，将 `dataUrl` 设为 `null`，然后拖入 JS 数据脚本或粘贴 JSON。
 
 渲染器页面只显示图形，不包含工具栏、侧栏、表单或节点选择控件。
 
-- 将本地 JSON 数据文件直接拖入图形页面，或使用 Ctrl+V / Cmd+V 直接粘贴 JSON。
+- 将本地 `.js` 数据脚本（与 `dataUrl` 格式相同，包括 `examples/*.js`）直接拖入图形页面；也可使用 Ctrl+V / Cmd+V 直接粘贴 JSON。
 - 按住 **Shift** 拖入 JSON 文件，将其作为主题加载；拖入内容为 `{}` 的主题文件可恢复默认主题。不根据文件名判断用途。
 - 在 HTML 顶部有明确标记的配置块中修改方向、面积计算方式，以及数据和主题的来源地址，详见下文。
 - 悬停可查看节点或边的完整标签和结构信息；较大的图形可直接滚动查看。
@@ -221,7 +221,7 @@ window.STRUCTVIZ_DATA = {
 
 相比 JSON 只增加赋值和末尾分号，可以直接编辑，无须构建。请在脚本执行时同步赋值给 `window.STRUCTVIZ_DATA`；加载器会获取该值，并使用与 JSON 导入相同的 Schema 和数据限额校验。多个嵌入组件可以各自加载不同脚本，不会混用数据；父页面已有的 `STRUCTVIZ_DATA` 值会在加载结束后恢复。
 
-这类文件作为普通脚本执行，不是 JavaScript 模块，也不是沙箱数据，只应加载可信脚本。JSON 数据大小限额在执行后检查，不限制脚本下载量和执行过程。文件缺失、未赋值、脚本出错或数据无效均会显示错误。纯 JSON 拖拽、粘贴及 HTTP(S) JSON URL 仍然支持；拖入 JS 文件不会执行。主题仍采用独立 JSON，不使用数据包装。
+这类文件作为普通脚本执行，不是 JavaScript 模块，也不是沙箱数据，只应加载可信脚本。JSON 数据大小限额在执行后检查，不限制脚本下载量和执行过程。文件缺失、未赋值、脚本出错或数据无效均会显示错误。仍支持粘贴 JSON 及 HTTP(S) JSON URL。数据文件拖拽仅接受 `.js`，JSON 及其他文件类型会被拒绝。拖入的 `.js` 文件使用与 `dataUrl` 相同的加载器执行，临时 Blob URL 在加载结束后释放。每次只能拖入一个文件，文件大小上限为 10 MiB，读取的数据也须通过原有 JSON 大小和结构校验。按住 Shift 拖入仍只加载 JSON 主题，不执行脚本。主题仍采用独立 JSON，不使用数据包装。
 
 ## 配置 HTML
 
@@ -248,7 +248,7 @@ window.STRUCTVIZ_DATA = {
 | `dataUrl` | 发布 HTML 默认引用上表所列的兼容数据结构脚本。`.js` URL 从本地或 HTTP(S) 加载数据脚本；其他 URL 通过 HTTP(S) 加载 JSON。设为 `null` 可关闭自动加载，没有内嵌数据回退。 |
 | `themeUrl` | `null`（默认），或相对/绝对 HTTP(S) 主题 JSON URL。没有自定义覆盖时使用配置的配色模式。 |
 
-数据和主题仍保存在各自的文件里；`dataUrl` 和 `themeUrl` 只是引用，不用于内嵌对象。离线自动加载采用 JS 数据文件；手动加载时，将两者设为 `null`，拖入或粘贴 JSON 数据，按住 Shift 拖入主题。这些手动导入只对当前页面会话有效，刷新后需要重新导入；保存到 HTML 的配置则会保留。
+数据和主题仍保存在各自的文件里；`dataUrl` 和 `themeUrl` 只是引用，不用于内嵌对象。离线自动加载采用 JS 数据文件；手动加载时，将两者设为 `null`，拖入 JS 数据脚本或粘贴 JSON，按住 Shift 拖入 JSON 主题。这些手动导入只对当前页面会话有效，刷新后需要重新导入；保存到 HTML 的配置则会保留。
 
 上面的配置示例同时适用于 `rooted-tree-tree.html` 和 `rooted-tree-icicle.html`；示例按数据结构命名，兼容的 Renderer 可以共用一份文件。嵌入组件的 `dataUrl` 默认仍为 `null`。
 
@@ -263,7 +263,7 @@ window.STRUCTVIZ_DATA = {
 }
 ```
 
-相对 URL 以 HTML 的 URL 为基准解析。浏览器**不允许任意访问本地文件系统**，`file://` 页面无法自动读取旁边的 `tree.json`，请使用外部 JS 包装或拖拽、粘贴。HTTP(S) 请求仍受 CORS 限制，从本地 HTML 发起请求也一样。可以使用 GitHub Pages 或其他静态 HTTP 服务同时托管 HTML 与 JSON，无须后端。渲染器默认即可用于 iframe 嵌入，错误提示始终可见。
+相对 URL 以 HTML 的 URL 为基准解析。浏览器**不允许任意访问本地文件系统**，`file://` 页面无法自动读取旁边的 `tree.json`，请使用外部 JS 包装、拖入 JS 数据脚本或粘贴 JSON。HTTP(S) 请求仍受 CORS 限制，从本地 HTML 发起请求也一样。可以使用 GitHub Pages 或其他静态 HTTP 服务同时托管 HTML 与 JSON，无须后端。渲染器默认即可用于 iframe 嵌入，错误提示始终可见。
 
 Tree 和 Icicle 共用 `../examples/rooted-tree.js`；DAG、Digraph、Graph 分别使用 `../examples/dag.js`、`../examples/digraph.js`、`../examples/graph.js`。若改用上面的 HTTP(S) JSON 配置，需要另行托管对应的 JSON 和主题文件，构建不会将它们复制到发布目录。
 
@@ -318,7 +318,7 @@ npm run test:browser               # 构建并执行浏览器集成测试
 PLAYWRIGHT_CHANNEL=chrome npm run test:browser
 ```
 
-浏览器测试覆盖所有渲染器作为独立离线 `file://` 页面打开，检查页面中没有应用控件，并验证拖拽、粘贴、Shift 拖入主题、不安全文本、校验失败、配置的 HTTP URL 加载、过期请求处理、5,000 节点树渲染和移动端尺寸；同时验证深浅模式实时切换、自定义覆盖保留、两份 README 的图片选择，以及两种布局方向和滚动边界。兼容性测试验证同一份 Tree JS 可用于五个视图、边属性正确保留，并拒绝旧协议。图视图还验证箭头、双向边、自环、DAG 环错误、空图、外部示例、图主题和深层 DAG。数据脚本测试还覆盖离线自动加载、文件缺失、无效或非 JSON 数据、语法和运行错误、并行实例、父页面全局变量恢复及过期导入。配置测试会直接修改独立 HTML 文件，并确认地址栏参数不生效。测试仅为 HTTP 场景启动临时本机回环服务器。将 `STRUCTVIZ_SCREENSHOT_DIR` 设置为已存在的目录，可保存截图。
+浏览器测试覆盖所有渲染器作为独立离线 `file://` 页面打开，检查页面中没有应用控件，并验证 JS 数据拖拽、拒绝拖入 JSON 数据文件、粘贴、Shift 拖入 JSON 主题、不安全文本、校验失败、配置的 HTTP URL 加载、过期请求处理、5,000 节点树渲染和移动端尺寸；同时验证深浅模式实时切换、自定义覆盖保留、两份 README 的图片选择，以及两种布局方向和滚动边界。兼容性测试验证同一份 Tree JS 可用于五个视图、边属性正确保留，并拒绝旧协议。图视图还验证箭头、双向边、自环、DAG 环错误、空图、外部示例、图主题和深层 DAG。数据脚本测试还覆盖离线自动加载、文件缺失、无效或非 JSON 数据、语法和运行错误、拖入脚本的错误及资源清理、并行实例的 JS 拖入、父页面全局变量恢复及过期导入。配置测试会直接修改独立 HTML 文件，并确认地址栏参数不生效。测试仅为 HTTP 场景启动临时本机回环服务器。将 `STRUCTVIZ_SCREENSHOT_DIR` 设置为已存在的目录，可保存截图。
 
 Icicle 检查覆盖文字自适应的紧凑末层、深度方向窗口变化时尺寸稳定，以及长标签完整显示。深层树配色检查覆盖 Tree 和 Icicle，验证超过七层后仍逐节点轮换颜色、重排顶点数组后配色不变，以及自定义单色和双色调色板。
 
@@ -356,7 +356,7 @@ dist/                  纳入 Git 的 HTML 与组件脚本，引用根目录 exa
 
 ## GitHub Pages
 
-用户下载源码 ZIP 即可取得可直接使用的 `index.html`、`dist/` 和 `examples/` 文件，无须从 GitHub Release 或 Actions 构建产物下载。**Verify** 工作流会测试改动，并检查根目录展示页和发布目录与重新构建的结果是否一致。在 **Settings → Pages → Build and deployment** 中选择 **Deploy from a branch**，分支选 **main**，目录选 **/(root)**。GitHub Pages 直接发布仓库根目录中已提交的文件，无须自定义 Actions 部署工作流；Verify 仅负责测试和生成文件一致性检查，不部署网站。访问站点根目录的 `./index.html` 选择数据类型和可视化，或打开 `./dist/rooted-tree-icicle.html`、`./dist/dag-layered.html` 等独立 Renderer。资源路径均为相对路径，支持托管在仓库子路径下。如配置自己的 JSON 来源地址，需要另行托管对应文件。渲染器下载后若要离线自动加载数据，需将引用的 JS 数据文件保留在配置指定的相对路径；单独复制 HTML 时，可将 `dataUrl` 设为 `null`，然后拖入或粘贴 JSON。
+用户下载源码 ZIP 即可取得可直接使用的 `index.html`、`dist/` 和 `examples/` 文件，无须从 GitHub Release 或 Actions 构建产物下载。**Verify** 工作流会测试改动，并检查根目录展示页和发布目录与重新构建的结果是否一致。在 **Settings → Pages → Build and deployment** 中选择 **Deploy from a branch**，分支选 **main**，目录选 **/(root)**。GitHub Pages 直接发布仓库根目录中已提交的文件，无须自定义 Actions 部署工作流；Verify 仅负责测试和生成文件一致性检查，不部署网站。访问站点根目录的 `./index.html` 选择数据类型和可视化，或打开 `./dist/rooted-tree-icicle.html`、`./dist/dag-layered.html` 等独立 Renderer。资源路径均为相对路径，支持托管在仓库子路径下。如配置自己的 JSON 来源地址，需要另行托管对应文件。渲染器下载后若要离线自动加载数据，需将引用的 JS 数据文件保留在配置指定的相对路径；单独复制 HTML 时，可将 `dataUrl` 设为 `null`，然后拖入 JS 数据脚本或粘贴 JSON。
 
 ## 许可证
 

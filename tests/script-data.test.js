@@ -1,6 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readDataURL } from '../src/core/script-data.js';
+import { readDataFile, readDataURL } from '../src/core/script-data.js';
+import { LIMITS } from '../src/core/validation.js';
+
+test('dropped data accepts only JS files and rejects oversized or cancelled scripts before execution', async () => {
+  await assert.rejects(readDataFile(new File(['{"vertices":[],"edges":[]}'], 'data.json')), /Only .js data files/);
+  await assert.rejects(readDataFile(), /Choose/);
+  await assert.rejects(readDataFile(new File(['window.STRUCTVIZ_DATA = {};'], 'data.txt')), /Only .js data files/);
+  await assert.rejects(readDataFile({ name: 'data.js', size: LIMITS.bytes + 1 }), /10 MiB/);
+  const controller = new AbortController();
+  controller.abort();
+  await assert.rejects(readDataFile(new File(['window.STRUCTVIZ_DATA = {};'], 'data.JS'), { signal: controller.signal }), /cancelled/);
+});
 
 test('plain JSON data URLs retain fetch validation and credential handling', async t => {
   let request;

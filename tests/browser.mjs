@@ -124,16 +124,17 @@ try {
     }, typeof value === 'string' ? value : JSON.stringify(value));
   }
 
-  async function drop(value, theme = false) {
-    await page.evaluate(({ json, theme }) => new Promise(resolve => {
-      // File.text() is asynchronous; wait for the resulting drawing or error.
+  async function drop(value, theme = false, name = theme ? 'theme.json' : 'input.js') {
+    await page.evaluate(({ json, theme, name }) => new Promise(resolve => {
+      // File loading is asynchronous; wait for the resulting drawing or error.
       const observer = new MutationObserver(() => { observer.disconnect(); resolve(); });
       observer.observe(document.getElementById('viewport'), { childList: true });
       observer.observe(document.getElementById('error'), { childList: true, attributes: true });
       const transfer = new DataTransfer();
-      transfer.items.add(new File([json], 'input.json', { type: 'application/json' }));
+      transfer.items.add(new File([json], name, { type: /\.js$/i.test(name) ? 'text/javascript' : 'application/json' }));
       document.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer, shiftKey: theme }));
-    }), { json: JSON.stringify(value), theme });
+    }), { json: typeof value === 'string' ? value : !theme && /\.js$/i.test(name) ?
+      `window.STRUCTVIZ_DATA = ${JSON.stringify(value)};` : JSON.stringify(value), theme, name });
   }
 
   async function openWithSample(url) {
@@ -761,6 +762,60 @@ try {
     'second-data.js': 'window.STRUCTVIZ_DATA = {vertices:[{id:"second-script"},{id:"second-child"}],edges:[{"source": "second-script", "target": "second-child"}]};',
   };
   for (const [name, source] of Object.entries(scriptFixtures)) await writeFile(path.join(isolated, name), source);
+  for (const kind of allKinds) {
+    await page.goto(await rendererURL(kind, { dataUrl: null }));
+    const source = await readFile(path.join(root, 'examples', `${exampleNames[kind]}.js`), 'utf8');
+    await drop(source, false, `${exampleNames[kind]}.js`);
+    const expected = kind === 'venn' ? '[data-element]' : '[data-node]';
+    assert.ok(await page.locator(expected).count() > 0, `${kind} must render a dropped canonical JS example offline`);
+    assert.equal(await page.locator('#error').isVisible(), false);
+    assert.equal(await page.evaluate(() => 'STRUCTVIZ_DATA' in window), false, 'Dropped scripts must release their captured global');
+    const drawing = await page.locator('#viewport').innerHTML();
+    const data = kind === 'venn' ? familySample : graphSamples[kind] ?? sample;
+    await drop(data, false, 'data.json');
+    assert.match(await page.locator('#error').textContent(), /Only .js data files/);
+    assert.equal(await page.locator('#viewport').innerHTML(), drawing, 'Rejected JSON drops must preserve the last valid drawing');
+    await drop(source, false, `${exampleNames[kind]}.js`);
+    assert.equal(await page.locator('#error').isVisible(), false, 'A valid JS drop must clear the rejection');
+  }
+  await page.goto(await rendererURL('tree', { dataUrl: null }));
+  await page.evaluate(() => {
+    window.STRUCTVIZ_DATA = { owner: 'parent' };
+    window.activeDataBlobs = new Set();
+    const create = URL.createObjectURL.bind(URL);
+    const revoke = URL.revokeObjectURL.bind(URL);
+    URL.createObjectURL = blob => { const url = create(blob); activeDataBlobs.add(url); return url; };
+    URL.revokeObjectURL = url => { activeDataBlobs.delete(url); revoke(url); };
+  });
+  await drop(scriptFixtures['first-data.js'], false, 'data.JS');
+  await page.locator('[data-node="first-script"]').waitFor();
+  await drop(scriptFixtures['second-data.js'], false, 'data.txt');
+  assert.match(await page.locator('#error').textContent(), /Only .js data files/);
+  await drop(JSON.stringify(minimal), false, 'data.js');
+  assert.match(await page.locator('#error').textContent(), /Data script failed|must assign window.STRUCTVIZ_DATA/);
+  assert.equal(await page.locator('[data-node="first-script"]').count(), 1, 'Raw JSON renamed to JS must not be accepted as a data script');
+  for (const [name, message] of [
+    ['no-data.js', /must assign window.STRUCTVIZ_DATA/],
+    ['invalid-data.js', /Duplicate/],
+    ['non-json.js', /JSON-compatible/],
+    ['syntax-error.js', /Data script failed/],
+    ['runtime-error.js', /Data script failed/],
+  ]) {
+    await drop(scriptFixtures[name], false, name);
+    assert.match(await page.locator('#error').textContent(), message);
+    assert.equal(await page.locator('[data-node="first-script"]').count(), 1, 'Invalid dropped scripts must preserve the last valid drawing');
+    assert.deepEqual(await page.evaluate(() => window.STRUCTVIZ_DATA), { owner: 'parent' });
+    assert.equal(await page.evaluate(() => activeDataBlobs.size), 0, 'Dropped script Blob URLs must be released');
+    assert.equal(await page.locator('script[src^="blob:"]').count(), 0);
+  }
+  await drop(scriptFixtures['second-data.js'], true, 'theme.js');
+  assert.match(await page.locator('#error').textContent(), /not valid JSON/);
+  assert.equal(await page.locator('[data-node="first-script"]').count(), 1, 'Shift-drop must continue to accept only JSON themes');
+  await drop({}, true);
+  await drop({ palette: ['#abc'] }, true);
+  assert.equal(await page.locator('[data-node="first-script"] [data-shape]').getAttribute('fill'), '#abc');
+  await drop(minimal);
+  assert.equal(await page.locator('#error').isVisible(), false);
   for (const [name, message] of [
     ['missing.js', /Could not load data script/],
     ['no-data.js', /must assign window.STRUCTVIZ_DATA/],
@@ -778,12 +833,16 @@ try {
     assert.equal(await page.locator('#error').isVisible(), false);
   }
   await page.goto(await rendererURL('tree', { dataUrl: null }));
-  assert.equal(await page.locator('svg').count(), 0, 'A standalone copy can still start empty and import JSON');
+  assert.equal(await page.locator('svg').count(), 0, 'A standalone copy can still start empty and import JS');
   assert.equal(await page.locator('#error').isVisible(), false);
   await drop(minimal);
   await page.locator('[data-node="root"]').waitFor();
 
   await context.setOffline(false);
+  await page.goto(await rendererURL('tree', { dataUrl: null }, 'http'));
+  await drop(scriptFixtures['first-data.js'], false, 'data.js');
+  await page.locator('[data-node="first-script"]').waitFor();
+  assert.equal(await page.locator('#error').isVisible(), false, 'JS drop must also work on hosted pages');
   for (const kind of kinds) {
     await page.goto(`${base}/${rendererFiles[kind]}`);
     await page.waitForSelector(`[data-node="${graphSamples[kind]?.vertices[0].id ?? 'structviz'}"]`);
@@ -821,7 +880,7 @@ try {
   await drop(minimal);
   await page.locator('[data-node="root"]').waitFor();
   await page.waitForTimeout(650);
-  assert.equal(await page.locator('[data-node="late-script"]').count(), 0, 'Stale data scripts must not replace a newer JSON import');
+  assert.equal(await page.locator('[data-node="late-script"]').count(), 0, 'Stale data scripts must not replace a newer JS import');
   assert.equal(await page.locator('#error').isVisible(), false);
 
   for (const kind of ['icicle', 'tree']) {
@@ -985,7 +1044,7 @@ try {
   assert.equal(await page.locator('#second').locator('[data-node]').count(), 6);
   await page.evaluate(() => {
     const dataTransfer = new DataTransfer();
-    dataTransfer.items.add(new File(['{"vertices":[{"id":"component-drop"}],"edges":[]}'], 'data.json'));
+    dataTransfer.items.add(new File(['window.STRUCTVIZ_DATA = {"vertices":[{"id":"component-drop"}],"edges":[]};'], 'data.js'));
     second.dispatchEvent(new DragEvent('drop', {dataTransfer,bubbles:true,cancelable:true}));
   });
   await page.locator('#second').locator('[data-node="component-drop"]').waitFor();
@@ -1024,11 +1083,21 @@ try {
   assert.equal(await page.locator('#first').locator('[data-node]').count(), 1);
   assert.equal(await page.locator('#second').locator('[data-node]').count(), 2);
   assert.deepEqual(await page.evaluate(() => window.STRUCTVIZ_DATA), { owner: 'parent' }, 'Data loads must restore the parent global');
+  await page.evaluate(() => {
+    for (const [element, id] of [[first, 'first-drop-script'], [second, 'second-drop-script']]) {
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(new File([`window.STRUCTVIZ_DATA = ${JSON.stringify({ vertices: [{ id }], edges: [] })};`], 'data.js'));
+      element.dispatchEvent(new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true }));
+    }
+  });
+  await page.locator('#first').locator('[data-node="first-drop-script"]').waitFor();
+  await page.locator('#second').locator('[data-node="second-drop-script"]').waitFor();
+  assert.deepEqual(await page.evaluate(() => window.STRUCTVIZ_DATA), { owner: 'parent' }, 'Concurrent JS drops must restore the parent global');
   await page.evaluate(() => { first.config = { dataUrl: 'no-data.js' }; });
   await page.locator('#first').locator('#error:not([hidden])').waitFor();
   assert.match(await page.locator('#first').locator('#error').textContent(), /must assign/);
-  assert.equal(await page.locator('#first').locator('[data-node="first-script"]').count(), 1);
-  assert.equal(await page.locator('#second').locator('[data-node="second-script"]').count(), 1);
+  assert.equal(await page.locator('#first').locator('[data-node="first-drop-script"]').count(), 1);
+  assert.equal(await page.locator('#second').locator('[data-node="second-drop-script"]').count(), 1);
   await page.evaluate(() => {
     first.config = { dataUrl: null };
     second.config = { dataUrl: null };

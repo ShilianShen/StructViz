@@ -1,5 +1,5 @@
 import { parseJSON, readFile, readURL } from './load.js';
-import { readDataURL } from './script-data.js';
+import { readDataFile, readDataURL } from './script-data.js';
 import { DEFAULT_CONFIG, parseConfig, validateConfig } from './config.js';
 import { prepareTree } from './tree.js';
 import { prepareGraph } from './graph.js';
@@ -232,10 +232,12 @@ export function createRenderer(kind, {
     event.stopPropagation();
     const files = [...event.dataTransfer.files];
     if (files.length !== 1) {
-      setError('input', new Error('Drop one JSON file at a time. Hold Shift to load a theme.'));
+      setError('input', new Error('Drop one JS data file at a time. Hold Shift to load a JSON theme.'));
       return;
     }
-    void load(event.shiftKey ? 'theme' : 'data', () => readFile(files[0]));
+    const target = event.shiftKey ? 'theme' : 'data';
+    void load(target, signal => target === 'theme' ? readFile(files[0]) :
+      readDataFile(files[0], { signal, document: themeElement.ownerDocument }));
   }
   function paste(event) {
     const text = event.clipboardData?.getData('text/plain');

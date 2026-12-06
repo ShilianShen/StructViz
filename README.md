@@ -76,13 +76,14 @@ such as `../examples/rooted-tree.js` for both Tree and Icicle or `../examples/da
 needed. When copying `dist/`, also copy root `examples/` beside it, or edit
 `dataUrl` to point to your own data script. Default themes are embedded and work
 offline; data is not embedded. You may copy an HTML alone, set `dataUrl` to `null`,
-and drop or paste JSON instead.
+and drop a JS data script or paste JSON instead.
 
 The renderer page shows only the visualization, with no toolbar, sidebar, forms,
 or node selection controls.
 
-- Drop a local JSON data file onto the diagram, or paste JSON directly into the
-  page using Ctrl+V / Cmd+V.
+- Drop a local `.js` data script (the same format as `dataUrl`, including
+  `examples/*.js`) onto the diagram. Paste JSON directly into
+  the page using Ctrl+V / Cmd+V.
 - Hold **Shift** while dropping a JSON file to load it as a theme. Drop `{}` as a
   theme to restore the default. Filenames do not determine file meaning.
 - Edit the clearly marked configuration block near the top of the HTML to set
@@ -390,8 +391,13 @@ These are executable classic scripts, not JavaScript modules or sandboxed data.
 Do not load untrusted scripts. The JSON payload limit is checked after execution;
 it does not limit the script download or execution. Missing files, missing
 assignments, script errors, and invalid payloads produce visible errors. Plain
-JSON drop/paste and HTTP(S) JSON URLs remain supported; dropped JS is not executed.
-Themes remain JSON and are independent of this data wrapper.
+JSON paste and HTTP(S) JSON URLs remain supported. Data file drops accept only
+`.js` files; JSON and other file types are rejected. Dropped `.js` files execute
+through the same loader as `dataUrl`, using a temporary Blob URL that is released
+after loading. Each dropped file is limited to 10 MiB; the captured JSON payload
+is also checked against the existing limits. Drop one file at a time. Shift-drop
+continues to load JSON themes and never executes a script. Themes remain JSON
+and are independent of this data wrapper.
 
 ## Configure the HTML
 
@@ -427,8 +433,8 @@ parameters do not configure the renderer.
 
 Keep logical data and theme contents in their own files; `dataUrl` and
 `themeUrl` are references, not embedded objects. For offline automatic loading,
-use a JS data file. For manual loading, set both URLs to `null`, drop or paste JSON
-data, and Shift-drop a theme. Those imports
+use a JS data file. For manual loading, set both URLs to `null`, drop a JS data
+script or paste JSON, and Shift-drop a JSON theme. Those imports
 last for the current page session and must be repeated after a reload. The settings
 you save in the HTML persist.
 
@@ -448,7 +454,7 @@ theme separately; they are not copied into `dist/`.
 
 Relative URLs resolve against the HTML URL. Browsers do **not** allow arbitrary
 local filesystem access: a `file://` page cannot automatically read a neighboring
-`tree.json`. Use an external JS wrapper or drop/paste instead. HTTP(S) requests follow CORS, including
+`tree.json`. Use an external JS wrapper, drop a JS data script, or paste JSON instead. HTTP(S) requests follow CORS, including
 requests made from a local HTML page. GitHub Pages or another static HTTP host can
 serve the HTML and JSON together; no backend is needed. Every renderer is already
 suitable for iframe embedding and keeps errors visible.
@@ -553,8 +559,9 @@ PLAYWRIGHT_CHANNEL=chrome npm run test:browser
 ```
 
 Browser tests exercise all renderers opened alone as offline `file://` pages,
-verify that no application controls remain, and cover drop, paste, Shift-drop
-themes, unsafe text, validation failures, configured HTTP URL loading,
+verify that no application controls remain, and cover JS data drop, JSON data-file rejection, paste, Shift-drop
+JSON themes, dropped-script errors and cleanup, concurrent component imports,
+unsafe text, validation failures, configured HTTP URL loading,
 stale-request handling, 5,000-node SVG rendering, and mobile sizing.
 They also verify live light/dark changes, persistent custom overrides, and both
 README image sources, plus both layout directions and their scroll boundaries.
@@ -645,8 +652,8 @@ such as `./dist/rooted-tree-icicle.html` or `./dist/dag-layered.html`. All asset
 are relative, including when the site is hosted under a repository subpath.
 Host your own JSON alongside them if you configure source URLs. To open a downloaded
 renderer offline with automatic data loading, keep its referenced JS data file at
-the configured relative path. An HTML file alone supports manual JSON drop/paste
-after setting `dataUrl` to `null`.
+the configured relative path. An HTML file alone supports manual JS data drop and
+JSON paste after setting `dataUrl` to `null`.
 
 ## License
 
