@@ -239,6 +239,26 @@ try {
     for (const label of labels) assert.equal(label.text, textColor(label.fill), 'Icicle labels must contrast with their actual cell fill');
   }
 
+  async function assertSetLabelContrast(scheme) {
+    const { sets, labels } = await page.locator('svg').evaluate(svg => ({
+      sets: [...svg.querySelectorAll('[data-set]')].map(group => {
+        const shape = group.querySelector('circle, [data-contour]');
+        return shape ? { color: shape.getAttribute('fill'), opacity: Number(shape.getAttribute('fill-opacity')) } : null;
+      }),
+      labels: [...svg.querySelectorAll('[data-element]')].flatMap(group => {
+        const text = group.querySelector('text');
+        return text ? [{ mask: Number(group.dataset.membership), fill: text.getAttribute('fill') }] : [];
+      }),
+    }));
+    assert.ok(labels.length > 0);
+    const background = scheme === 'dark' ? '#000000' : '#ffffff';
+    for (const label of labels) {
+      const overlays = sets.filter((set, index) => set && (label.mask & (1 << index)));
+      assert.equal(label.fill, textColor(background, overlays),
+        `Set labels must composite their painted regions over the ${scheme} mode background`);
+    }
+  }
+
   const deepTreeIds = Array.from({ length: 16 }, (_, index) => `level-${index}`);
   const deepTree = chainData(deepTreeIds);
   async function treeFills() {
@@ -433,6 +453,7 @@ try {
   for (const scheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: scheme });
     await assertBackground('transparent', scheme);
+    await assertSetLabelContrast(scheme);
     for (const width of [1200, 390]) {
       await page.setViewportSize({ width, height: 844 });
       await page.waitForTimeout(150);
@@ -562,6 +583,7 @@ try {
   for (const scheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: scheme });
     await assertBackground('transparent', scheme);
+    await assertSetLabelContrast(scheme);
     for (const width of [1200, 390]) {
       await page.setViewportSize({ width, height: 844 });
       await page.waitForTimeout(150);
