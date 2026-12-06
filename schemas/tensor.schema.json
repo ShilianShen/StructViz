@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://structviz.dev/schemas/tensor.schema.json",
+  "title": "StructViz Tensor Data v1",
+  "description": "Dense numeric n-dimensional array. Values use row-major order (last axis varies fastest). An empty shape denotes a scalar with one value. Runtime validation checks the shape product and axis label counts.",
+  "type": "object",
+  "required": ["shape", "values"],
+  "additionalProperties": false,
+  "properties": {
+    "shape": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+    "values": { "type": "array", "items": { "type": "number" } },
+    "label": { "type": "string", "maxLength": 4096 },
+    "axes": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "properties": {
+          "label": { "type": "string", "maxLength": 4096 },
+          "labels": { "type": "array", "items": { "type": "string", "maxLength": 4096 } }
+        }
+      }
+    },
+    "attributes": { "type": "object" }
+  }
+}

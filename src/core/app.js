@@ -5,6 +5,8 @@ import { prepareTree } from './tree.js';
 import { prepareGraph } from './graph.js';
 import { prepareSetFamily } from './set-family.js';
 import { addVenn } from './venn-svg.js';
+import { prepareTensor } from './tensor.js';
+import { addHeatmap } from './heatmap-svg.js';
 import { mergeTheme, applyTheme } from './theme.js';
 import { svgElement, addNode, addGraph } from './svg.js';
 import { createTextMeasurer, circleLabelWidths } from './labels.js';
@@ -18,6 +20,7 @@ export const RENDERER_TITLES = Object.freeze({
   icicle: 'Icicle plot', tree: 'Tree diagram',
   'digraph': 'Directed graph', 'graph': 'Undirected graph', dag: 'DAG',
   venn: 'Venn diagram',
+  heatmap: 'Heatmap',
 });
 
 export function createRenderer(kind, {
@@ -64,7 +67,8 @@ export function createRenderer(kind, {
     const leafGap = Math.min(144, 59800 / Math.max(1, leafSpan));
     const svg = svgElement('svg', {
       width: viewer.clientWidth, height: viewer.clientHeight,
-      role: 'img', 'aria-label': kind === 'venn' ? `${title}: ${structure.elements.length} elements, ${structure.sets.length} sets` :
+      role: 'img', 'aria-label': kind === 'heatmap' ? `${title}: ${structure.data.label ?? 'Matrix'}, shape [${structure.data.shape.join(', ')}]` :
+        kind === 'venn' ? `${title}: ${structure.elements.length} elements, ${structure.sets.length} sets` :
         root ? `${title}: ${root.label}` : `${title}: ${structure.nodes.length} nodes, ${structure.edges.length} edges`,
       'font-family': theme.fontFamily, 'font-size': theme.fontSize,
     });
@@ -73,7 +77,9 @@ export function createRenderer(kind, {
     const layer = svgElement('g');
     svg.append(layer);
 
-    if (kind === 'venn') {
+    if (kind === 'heatmap') {
+      addHeatmap(layer, structure, theme, { direction: config.direction, measure });
+    } else if (kind === 'venn') {
       addVenn(layer, structure, theme, { width: labelWidth, height: viewer.clientHeight - padding * 2,
         direction: config.direction, measure });
     } else if (graphKind) {
@@ -158,7 +164,7 @@ export function createRenderer(kind, {
       if (target === 'data') {
         // Own a fixed snapshot so caller mutations cannot change later redraws.
         const snapshot = structuredClone(value);
-        const next = kind === 'venn' ? prepareSetFamily(snapshot) :
+        const next = kind === 'heatmap' ? prepareTensor(snapshot, 'matrix') : kind === 'venn' ? prepareSetFamily(snapshot) :
           graphKind ? prepareGraph(snapshot, kind) : prepareTree(snapshot);
         const pending = [snapshot];
         while (pending.length) {

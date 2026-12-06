@@ -27,6 +27,11 @@
 | 无向图 | [graph-force-directed.html](dist/graph-force-directed.html) | [无向图](examples/graph.js) |
 | 分层 DAG | [dag-layered.html](dist/dag-layered.html) | [DAG](examples/dag.js) |
 | 韦恩图（0–3 个集合） | [set-family-venn.html](dist/set-family-venn.html) | [集合族](examples/set-family.js) |
+| 热力图（0–2 维） | [matrix-heatmap.html](dist/matrix-heatmap.html) | [矩阵](examples/matrix.js)、[序列](examples/sequence.js) |
+
+Tensor 统一使用 `shape` 和扁平数值数组 `values`。Matrix 是 0–2 维 Tensor，
+Sequence 是一维 Matrix。热力图以离散颜色和数值图例展示标量、序列及二维矩阵。
+更高维 Tensor 可进行数据校验，可视化待后续支持。
 
 独立 HTML 会自动加载示例数据。复制时请将 `dist/` 与 `examples/` 一起保留，
 或修改 HTML 配置中的 `dataUrl`。
@@ -35,7 +40,7 @@
 ## 文档
 
 - [使用指南（英文）](docs/GUIDE.md)：数据格式、嵌入方式、主题、配置和限制。
-- [JSON Schema](schemas/)：图、树、集合族和主题的数据约定。
+- [JSON Schema](schemas/)：图、树、集合族、Tensor/Matrix/Sequence 和主题的数据约定。
 - [项目计划（英文）](docs/PROJECT.md)：范围与技术决策。
 - [GitHub Pages 设置（英文）](docs/GUIDE.md#github-pages)。
 

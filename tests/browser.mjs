@@ -12,28 +12,31 @@ import { textColor } from '../src/core/svg.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const kinds = ['icicle', 'tree', 'digraph', 'graph', 'dag'];
-const allKinds = [...kinds, 'venn'];
+const allKinds = [...kinds, 'venn', 'heatmap'];
 const graphKinds = ['digraph', 'graph', 'dag'];
 const rendererFiles = {
   icicle: 'rooted-tree-icicle.html', tree: 'rooted-tree-tree.html',
   digraph: 'digraph-force-directed.html', graph: 'graph-force-directed.html', dag: 'dag-layered.html',
-  venn: 'set-family-venn.html',
+  venn: 'set-family-venn.html', heatmap: 'matrix-heatmap.html',
 };
-const exampleNames = { icicle: 'rooted-tree', tree: 'rooted-tree', digraph: 'digraph', graph: 'graph', dag: 'dag', venn: 'set-family' };
-const exampleFiles = [...new Set(Object.values(exampleNames))];
+const exampleNames = { icicle: 'rooted-tree', tree: 'rooted-tree', digraph: 'digraph', graph: 'graph', dag: 'dag', venn: 'set-family', heatmap: 'matrix' };
+const exampleFiles = [...new Set([...Object.values(exampleNames), 'tensor', 'sequence'])];
 const star = (id, vertices) => ({
   vertices: [{ id }, ...vertices], edges: vertices.map(vertex => ({ source: id, target: vertex.id })) });
 const chainData = ids => ({ vertices: ids.map(id => ({ id })),
   edges: ids.slice(1).map((id, index) => ({ source: ids[index], target: id })) });
 assert.deepEqual((await readdir(path.join(root, 'dist'))).sort(),
   ['structviz.js', ...Object.values(rendererFiles)].sort(),
-  'The distribution must contain only six standalone renderers and one component script');
+  'The distribution must contain only seven standalone renderers and one component script');
 assert.deepEqual((await readdir(path.join(root, 'examples'))).filter(name => name.endsWith('.js')).sort(), exampleFiles.map(name => `${name}.js`).sort(),
   'Examples must be named by structure, with one shared rooted-tree dataset');
 const graphSamples = Object.fromEntries(await Promise.all(graphKinds.map(async kind =>
   [kind, await readExample(kind)])));
 const sample = await readExample('rooted-tree');
 const familySample = await readExample('set-family');
+const matrixSample = await readExample('matrix');
+const tensorSample = await readExample('tensor');
+const sequenceSample = await readExample('sequence');
 const isolated = await mkdtemp(path.join(tmpdir(), 'structviz-browser-'));
 for (const kind of allKinds) {
   const file = path.join(root, 'dist', rendererFiles[kind]);
@@ -294,6 +297,99 @@ try {
         `${kind} node and edge labels must use contrast against the canvas`);
     }
   }
+
+  // Matrix is a Tensor specialization; heatmaps preserve coordinates across transposition.
+  async function assertHeatmapLegend() {
+    const geometry = await page.locator('svg').evaluate(svg => {
+      const cells = [...svg.querySelectorAll('[data-cell] rect')].map(cell => cell.getBoundingClientRect());
+      const legend = svg.querySelector('[data-legend]').getBoundingClientRect();
+      const bins = [...svg.querySelectorAll('[data-bin] rect')].map(bin => bin.getBoundingClientRect());
+      const values = [...svg.querySelectorAll('[data-cell]')].map(cell => Number(cell.dataset.value));
+      return { right: Math.max(...cells.map(cell => cell.right)),
+        gridCenter: (Math.min(...cells.map(cell => cell.top)) + Math.max(...cells.map(cell => cell.bottom))) / 2,
+        scaleCenter: (Math.min(...bins.map(bin => bin.top)) + Math.max(...bins.map(bin => bin.bottom))) / 2,
+        legendLeft: legend.left,
+        min: Math.min(...values), max: Math.max(...values),
+        ticks: [...svg.querySelectorAll('[data-legend] > text > title')].map(title => Number(title.textContent)),
+        cellWidth: cells[0].width, bins: bins.map(bin => ({ x: bin.x, y: bin.y })) };
+    });
+    assert.ok(geometry.legendLeft >= geometry.right + 12, 'Color scale must sit beside the right edge of the grid');
+    assert.ok(Math.abs(geometry.gridCenter - geometry.scaleCenter) < 0.5,
+      'Color scale and heatmap grid must share the same vertical center');
+    assert.ok(geometry.bins.every(bin => bin.x === geometry.bins[0].x), 'Color bins form one vertical column');
+    assert.deepEqual(geometry.ticks, geometry.min === geometry.max ? [geometry.min] : [geometry.min, geometry.max],
+      'Color scale labels show only the minimum and maximum, combining equal endpoints');
+    for (let index = 1; index < geometry.bins.length; index++) {
+      assert.ok(geometry.bins[index].y < geometry.bins[index - 1].y, 'Higher-value bins must appear above lower-value bins');
+    }
+    return geometry;
+  }
+  await context.setOffline(true);
+  await page.goto(pathToFileURL(path.join(isolated, 'dist', rendererFiles.heatmap)).href);
+  await page.locator('[data-cell]').first().waitFor();
+  assert.equal(await page.locator('[data-cell]').count(), matrixSample.values.length);
+  assert.equal(await page.locator('svg text').filter({ hasText: matrixSample.label }).count(), 0,
+    'Heatmap must not display the dataset label as a title');
+  assert.ok((await page.locator('svg').getAttribute('aria-label')).includes(matrixSample.label),
+    'Dataset label remains available to assistive technology');
+  await assertMinimalPage();
+  await assertViewportLayout();
+  assert.ok((await assertHeatmapLegend()).cellWidth < 64, 'Short labels should produce compact cells');
+  const matrixGeometry = await page.locator('[data-cell="1"] rect').evaluate(rect => [rect.x.baseVal.value, rect.y.baseVal.value]);
+  await page.goto(await rendererURL('heatmap', { direction: 'right' }));
+  await initializeData(matrixSample);
+  assert.notDeepEqual(await page.locator('[data-cell="1"] rect').evaluate(rect => [rect.x.baseVal.value, rect.y.baseVal.value]), matrixGeometry);
+  assert.deepEqual(await page.locator('[data-cell]').evaluateAll(cells => cells.map(cell => Number(cell.dataset.value))), matrixSample.values);
+  assert.match(await page.locator('[data-cell="1"] title').textContent(), /Sensor: North, Day: Tue/);
+  assert.equal(await page.locator('[data-cell="1"]').getAttribute('data-coordinates'), '0,1');
+  for (const scheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: scheme });
+    for (const width of [1200, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(150);
+      await assertBackground(scheme === 'light' ? '#ffffff' : '#000000');
+      await assertViewportLayout();
+      await assertPlainLabels(page);
+      await assertHeatmapLegend();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({
+        path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-heatmap-${scheme}-${width}.png`),
+      });
+    }
+  }
+  await setTheme({ palette: ['#000', '#fff'] });
+  for (const cell of await page.locator('[data-cell]').evaluateAll(cells => cells.map(cell => ({
+    fill: cell.querySelector('rect').getAttribute('fill'), text: cell.querySelector('text').getAttribute('fill'),
+  })))) assert.equal(cell.text, textColor(cell.fill));
+  assert.deepEqual(await page.locator('[data-legend] rect').evaluateAll(rects => rects.map(rect => rect.getAttribute('fill'))), ['#000', '#fff']);
+  await setTheme({});
+  if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, 'structviz-heatmap-mobile.png') });
+  for (const data of [{ shape: [], values: [42] }, sequenceSample, { shape: [2, 2], values: [7, 7, 7, 7] },
+    { shape: [1, 3], values: [-Number.MAX_VALUE, 0, Number.MAX_VALUE] }]) {
+    await initializeData(data);
+    assert.equal(await page.locator('#error').isVisible(), false);
+    assert.equal(await page.locator('[data-cell]').count(), data.values.length);
+    assert.equal(await page.locator('svg').evaluate(svg => /NaN|Infinity/.test(svg.innerHTML)), false);
+    await assertHeatmapLegend();
+    if (data === sequenceSample) {
+      assert.equal(await page.locator('svg text').filter({ hasText: data.label }).count(), 0);
+      assert.equal(await page.locator('svg text').filter({ hasText: /^Index$/ }).count(), 1,
+        'Removing the dataset title must preserve the axis heading');
+    }
+  }
+  for (const shape of [[0], [0, 3], [3, 0]]) {
+    await initializeData({ shape, values: [] });
+    assert.equal(await page.locator('[data-empty]').textContent(), 'Empty Matrix');
+    assert.equal(await page.locator('#error').isVisible(), false);
+  }
+  for (const data of [{ shape: [1, 1, 1], values: [1] }, { shape: [2, 2], values: [1] },
+    { shape: [1], values: [1], axes: [{ labels: [] }] }]) {
+    await initializeData(data);
+    assert.equal(await page.locator('#error').isVisible(), true);
+    assert.equal(await page.locator('[data-cell]').count(), 0);
+  }
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.emulateMedia({ colorScheme: 'light' });
 
   // Venn uses its own data contract while sharing input, theme, and lifecycle code.
   await context.setOffline(true);
@@ -809,7 +905,7 @@ try {
   }
   for (const kind of allKinds) {
     await page.goto(pathToFileURL(path.join(isolated, 'dist', rendererFiles[kind])).href);
-    await page.locator(kind === 'venn' ? '[data-element]' : '[data-node]').first().waitFor();
+    await page.locator(kind === 'heatmap' ? '[data-cell]' : kind === 'venn' ? '[data-element]' : '[data-node]').first().waitFor();
     await assertIgnoresImports(page);
     assert.equal(await page.locator('#error').isVisible(), false);
     assert.equal(await page.evaluate(() => 'STRUCTVIZ_DATA' in window), false, 'Initial scripts must release their captured global');
@@ -1145,15 +1241,17 @@ try {
   const allowedViews = {
     'rooted-tree': ['icicle', 'tree', 'dag', 'digraph', 'graph'],
     dag: ['dag', 'digraph', 'graph'], digraph: ['digraph'], graph: ['graph'], 'set-family': ['venn'],
+    tensor: ['heatmap'], matrix: ['heatmap'], sequence: ['heatmap'],
   };
-  const galleryData = { 'rooted-tree': sample, ...graphSamples, 'set-family': familySample };
+  const galleryData = { 'rooted-tree': sample, ...graphSamples, 'set-family': familySample,
+    tensor: tensorSample, matrix: matrixSample, sequence: sequenceSample };
   async function assertAutomaticView() {
     const type = await page.locator('#data-type').inputValue();
     const kind = await page.locator('#visualization').inputValue();
     assert.ok(allowedViews[type]?.includes(kind), 'Defaults must select a valid data type and compatible visualization');
     assert.equal(await page.locator('select option[value=""]').count(), 0, 'Selectors must have no empty placeholders');
     const preview = page.locator(`structviz-${kind}`);
-    await preview.locator(kind === 'venn' ? '[data-element]' : '[data-node]').first().waitFor();
+    await preview.locator(kind === 'heatmap' ? '[data-cell]' : kind === 'venn' ? '[data-element]' : '[data-node]').first().waitFor();
     assert.equal(await page.locator('.preview').count(), 1);
     assert.equal(await preview.evaluate(element => element.error), null);
     assert.deepEqual(await preview.evaluate(element => element.data), galleryData[type]);
@@ -1166,7 +1264,7 @@ try {
     assert.equal((await assertAutomaticView()).type, type, 'Changing data type must immediately render an allowed view');
     await page.locator('#visualization').selectOption(kind);
     const preview = page.locator('.gallery .preview');
-    await preview.locator(kind === 'venn' ? '[data-element]' : '[data-node]').first().waitFor();
+    await preview.locator(kind === 'heatmap' ? '[data-cell]' : kind === 'venn' ? '[data-element]' : '[data-node]').first().waitFor();
     assert.equal(await preview.count(), 1, 'Only the selected visualization may be mounted');
     assert.equal(await preview.evaluate(element => element.localName), `structviz-${kind}`);
     assert.equal(await preview.evaluate(element => element.error), null);
@@ -1294,11 +1392,11 @@ try {
     const randomPage = await context.newPage();
     await randomPage.addInitScript(value => { Math.random = () => value; }, draw);
     await randomPage.goto(pathToFileURL(path.join(isolated, 'index.html')).href);
-    const type = draw === 0 ? 'rooted-tree' : 'set-family';
-    const kind = draw === 0 ? 'icicle' : 'venn';
+    const type = draw === 0 ? 'rooted-tree' : 'sequence';
+    const kind = draw === 0 ? 'icicle' : 'heatmap';
     assert.equal(await randomPage.locator('#data-type').inputValue(), type);
     assert.equal(await randomPage.locator('#visualization').inputValue(), kind);
-    await randomPage.locator(`structviz-${kind}`).locator(kind === 'venn' ? '[data-element]' : '[data-node]').first().waitFor();
+    await randomPage.locator(`structviz-${kind}`).locator(kind === 'heatmap' ? '[data-cell]' : kind === 'venn' ? '[data-element]' : '[data-node]').first().waitFor();
     await randomPage.locator('#data-type').selectOption('rooted-tree');
     const nextKind = draw === 0 ? 'icicle' : 'graph';
     assert.equal(await randomPage.locator('#visualization').inputValue(), nextKind);
@@ -1311,9 +1409,9 @@ try {
   for (const kind of allKinds) {
     await context.setOffline(false);
     await page.goto(`${base}/site/dist/${rendererFiles[kind]}`);
-    const shape = kind === 'venn' ? '[data-element]' : '[data-node]';
+    const shape = kind === 'heatmap' ? '[data-cell]' : kind === 'venn' ? '[data-element]' : '[data-node]';
     await page.locator(shape).first().waitFor();
-    assert.equal(await page.locator(shape).count(), kind === 'venn'
+    assert.equal(await page.locator(shape).count(), kind === 'heatmap' ? matrixSample.values.length : kind === 'venn'
       ? familySample.elements.length : (graphSamples[kind] ?? sample).vertices.length);
     assert.equal(await page.locator('#error').isVisible(), false,
       'Hosted renderers must load shared examples through ../examples/ under a repository subpath');
@@ -1326,7 +1424,7 @@ try {
     }
     await page.getByRole('button', { name: 'Transpose visualization' }).click();
     await page.getByRole('button', { name: 'Dark mode', exact: true }).click();
-    await page.locator('#venn h2').click();
+    await page.locator('.gallery h2').click();
     assert.equal(page.url(), url);
     assert.equal(await page.getByRole('link').count(), 0);
     assert.deepEqual(await page.locator('.preview').evaluate(element =>
@@ -1461,7 +1559,7 @@ try {
     }
   }
   assert.deepEqual(errors, [], 'No uncaught browser errors');
-  console.log('Browser checks passed: fixed initialization data, ignored drop/paste, immutable snapshots, offline and HTTP loading, concurrent scripts, six renderers, themes, transposition, layouts, labels, 5,000-node trees, mobile, embedding, reconnection, gallery, and README images.');
+  console.log('Browser checks passed: fixed initialization data, ignored drop/paste, immutable snapshots, offline and HTTP loading, concurrent scripts, seven renderers, themes, transposition, layouts, labels, 5,000-node trees, mobile, embedding, reconnection, gallery, and README images.');
 } finally {
   await browser?.close();
   server.closeAllConnections();

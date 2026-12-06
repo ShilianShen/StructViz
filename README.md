@@ -28,6 +28,12 @@ Each instance loads data only at initialization; file drop and data paste are un
 | Undirected graph | [graph-force-directed.html](dist/graph-force-directed.html) | [Graph](examples/graph.js) |
 | Layered DAG | [dag-layered.html](dist/dag-layered.html) | [DAG](examples/dag.js) |
 | Venn (0–3 sets) | [set-family-venn.html](dist/set-family-venn.html) | [Set family](examples/set-family.js) |
+| Heatmap (0–2 axes) | [matrix-heatmap.html](dist/matrix-heatmap.html) | [Matrix](examples/matrix.js), [Sequence](examples/sequence.js) |
+
+Tensor uses a shared `shape` and flat numeric `values` format. Matrix is a Tensor
+with 0–2 axes; Sequence is a one-axis Matrix. Heatmaps display scalars, sequences,
+and two-axis matrices with discrete colors and a numeric legend. Higher-dimensional
+Tensors can be validated but require a future visualization.
 
 Standalone files load their example data automatically. Keep `dist/` and
 `examples/` together when copying them, or edit `dataUrl` in the HTML settings.
@@ -37,7 +43,7 @@ To embed a visualization, use `dist/structviz.js`; see the
 ## Documentation
 
 - [Usage guide](docs/GUIDE.md): data formats, embedding, themes, configuration, and limits.
-- [JSON Schemas](schemas/): graph, tree, Set Family, and theme contracts.
+- [JSON Schemas](schemas/): graph, tree, Set Family, Tensor/Matrix/Sequence, and theme contracts.
 - [Project plan](docs/PROJECT.md): scope and technical decisions.
 - [GitHub Pages setup](docs/GUIDE.md#github-pages).
 

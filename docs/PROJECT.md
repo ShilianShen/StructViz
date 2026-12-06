@@ -19,8 +19,9 @@ Keep three responsibilities strictly separate:
 
 Long-term directions include Tree, Graph, DAG, Matrix, Set, Series, Interval,
 Automaton, and Tensor. The implemented scope includes Tree with Icicle Plot and
-Tree Diagram, directed and undirected Graph views, a layered DAG view, and
-Set Family with a Venn Diagram.
+Tree Diagram, directed and undirected Graph views, a layered DAG view,
+Set Family with a Venn Diagram, and Tensor with Matrix/Sequence specializations
+and a Heatmap for tensors with at most two axes.
 It introduces no DSL, plugin framework, backend, database, or
 full frontend framework.
 
@@ -34,7 +35,7 @@ full frontend framework.
 | Node's built-in tests and Playwright | Test pure functions and shared logic, plus offline loading and interactions in a real browser. |
 | Embedded default themes; separate data | Standalone HTML defaults to an external JS data wrapper, including when opened locally; components start empty. Offline themes do not depend on companion files. |
 | Tracked dist/ for direct source downloads | Include ready-to-use HTML and structviz.js in dist/, with canonical JS datasets in root examples/; users download and extract the source ZIP without installing build tools. |
-| One copy of each default dataset | Maintain five JS data scripts in root examples/; renderers use ../examples/ and the root gallery uses examples/. Do not generate duplicate JSON or dist/examples/ files. |
+| One copy of each default dataset | Maintain structure-named JS data scripts in root examples/; renderers use ../examples/ and the root gallery uses examples/. Do not generate duplicate JSON or dist/examples/ files. |
 | MIT | Explicitly selected by the user; retain project and dependency notices inside every HTML file. |
 
 Keep source code separate from generated `dist/` files, but track both in Git.
@@ -278,7 +279,8 @@ with `Math.random`. Omit empty placeholder options; users can change either
 selector. Rooted trees offer Icicle, Tree, Layered DAG, directed force graph, and undirected force graph;
 DAGs offer Layered DAG and both force graphs; general directed graphs offer the
 directed force graph; undirected graphs offer the undirected force graph; Set
-Family offers Venn. These choices require no data conversion; configured data still
+Family offers Venn; Tensor, Matrix, and Sequence offer Heatmap for at most two axes.
+These choices require no data conversion; configured data still
 undergoes renderer validation and resource limits. Changing the type removes the
 current component, updates the allowed list, randomly selects an allowed
 visualization, and renders it immediately.
@@ -350,10 +352,10 @@ or clipboard text are processed.
 
 ## Standalone and Embedded Delivery
 
-Keep all six renderer HTML files fully standalone with their editable config
+Keep all seven renderer HTML files fully standalone with their editable config
 blocks. Also build a single classic `structviz.js` script defining
 `structviz-icicle`, `structviz-tree`, `structviz-digraph`,
-`structviz-graph`, `structviz-dag`, and `structviz-venn` custom elements. Both forms use the same
+`structviz-graph`, `structviz-dag`, `structviz-venn`, and `structviz-heatmap` custom elements. Both forms use the same
 container-mounted rendering instance, validation, loading, themes, and layouts.
 No framework or plugin registry is introduced.
 
@@ -372,9 +374,10 @@ files remain embeddable through iframes.
 Keep `examples/embedded.html` in the source repository as a working integration
 example referencing `../dist/structviz.js`. The distribution contains
 `rooted-tree-icicle.html`, `rooted-tree-tree.html`, `digraph-force-directed.html`, `graph-force-directed.html`,
-`dag-layered.html`, `set-family-venn.html`, and `structviz.js`. Root
+`dag-layered.html`, `set-family-venn.html`, `matrix-heatmap.html`, and `structviz.js`. Root
 `examples/` contains `rooted-tree.js`,
-`dag.js`, `digraph.js`, `graph.js`, and `set-family.js`. Name examples by data structure, not renderer.
+`dag.js`, `digraph.js`, `graph.js`, `set-family.js`, `tensor.js`, `matrix.js`, and `sequence.js`.
+Name examples by data structure, not renderer.
 Name standalone HTML files `<data-type>-<visualization>.html`, using only the
 broadest structure the renderer actually accepts. Direction defaults to `down`
 and can be changed to `right` in the editable config block. The force-directed digraph
@@ -415,8 +418,8 @@ directly, with `./index.html` as the gallery entry and artifacts under `./dist/`
   elements, and rejects initialization with more than three sets. Tests
   check label bounds against every circle in both directions, plus offline
   loading, ignored drop/paste, themes, mobile scrolling, dense regions, and components.
-- Builds leave only six standalone HTML files and one component script in dist/,
-  with five canonical JS data examples maintained in root examples/,
+- Builds leave only seven standalone HTML files and one component script in dist/,
+  with eight canonical JS data examples maintained in root examples/,
   including when stale output existed before the build. No sample data is embedded.
   The source ZIP includes these ready-to-use files without a build step;
   CI checks that generated files and root `index.html` match a fresh build. GitHub Pages publishes
@@ -431,11 +434,58 @@ directly, with `./index.html` as the gallery entry and artifacts under `./dist/`
   Computed-style checks query labels and read their styles in one browser evaluation
   from the document or component host, so resize redraws cannot detach the sampled SVG nodes.
 
+## Tensor v1, Matrix, Sequence, and Heatmap
+
+- Use a single dense numeric declaration: required `shape` and flat `values`,
+  optional `label`, `axes`, and domain `attributes`. Values follow row-major
+  order, with the last axis varying fastest. Do not add a data type tag,
+  coordinates, color, or renderer settings to the data.
+- Matrix is the subset of Tensor with zero through two axes. Sequence is the
+  subset of Matrix with exactly one axis. Define composable JSON Schemas for all
+  three; use the same declaration without conversion. Here Tensor means an
+  n-dimensional numeric array, without basis-transformation semantics.
+- Shape `[]` denotes a scalar and requires one value. Shape `[n]` is a Sequence;
+  `[rows, columns]` is a two-axis Matrix. Zero-sized axes are valid and require
+  zero values. Reject nonfinite/nonnumeric values, negative or fractional axis
+  sizes, unknown fields, and mismatched shape/value counts. Optional `axes` must
+  match rank; each optional axis `labels` array must match that axis size. Axis
+  names default to `Axis 0`, etc.; coordinate labels default to zero-based indices.
+- Runtime limits are 32 axes, 20,000 entries per axis, and 20,000 values,
+  independent of schema limits. JSON loading retains the shared 10 MiB limit.
+  Accept higher-dimensional Tensor declarations for validation, but the Heatmap
+  rejects rank greater than two before accepting data; do not silently slice,
+  flatten, or aggregate them.
+- Heatmap draws a scalar as one cell, a Sequence as one horizontal row, and a
+  two-axis Matrix with axis 0 on rows and axis 1 on columns. Transpose swaps the
+  displayed axes (a Sequence becomes a column), retaining original coordinates,
+  numeric values, tooltips, and the immutable initialization snapshot. Empty
+  matrices display an explicit empty state. Do not draw the dataset label as a
+  title; retain it in data and the SVG accessibility label. Preserve axis headings
+  and coordinate labels.
+- Map the minimum-to-maximum range into equal-width discrete bins using the
+  existing theme palette. The maximum belongs to the final bin; constant data
+  uses the middle palette color. Place a compact vertical color scale to the right
+  of the grid, vertically aligned with the cell grid's center, with high values
+  at the top, only rounded minimum/maximum labels
+  (one label for constant data), and exact interval tooltips. Measure text to size
+  cells and row-label margins with bounded
+  widths rather than reserving fixed wide gutters. Include native
+  tooltips with exact cell coordinates and values. Use black/white cell labels
+  selected for actual fill contrast. Numeric normalization must handle extreme
+  finite values without overflowing. The palette, themes, offline loading,
+  embedding, and lifecycle remain shared with existing renderers.
+- Publish `dist/matrix-heatmap.html` (default `examples/matrix.js`) and
+  `<structviz-heatmap>`. The gallery offers Tensor, Matrix, and Sequence with
+  Heatmap labeled as supporting 0–2 axes. The Tensor gallery example has two axes
+  so it is directly displayable. Keep canonical `tensor.js`, `matrix.js`, and
+  `sequence.js` examples in root `examples/`.
+
 ## Future Boundaries
 
-Design contracts for Matrix and other structures, plus views such as
+Design contracts for other structures, plus views such as
 Treemap and Sunburst, when actual needs arise. Future schema changes need an
 explicit compatibility strategy; the current contracts are vertex-edge data v4
-(including the Tree specialization), Set Family v1, and Theme v1.
+(including the Tree specialization), Set Family v1, Tensor v1 (including Matrix
+and Sequence specializations), and Theme v1.
 Do not prebuild an abstract plugin system for future structures, automatically
 publish the project, or create Git commits as part of this phase.

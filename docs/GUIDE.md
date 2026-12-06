@@ -7,6 +7,7 @@ All file paths in prose and code examples are relative to the repository root.
 - [Open a renderer](#open-a-renderer)
 - [Embed in another HTML page](#embed-in-another-html-page)
 - [Vertex-edge data](#data-format-v4) and [Set Family data](#set-family-data-v1-and-venn-diagram)
+- [Tensor, Matrix, Sequence, and Heatmap](#tensor-data-v1-and-heatmap)
 - [Renderer compatibility](#renderer-compatibility)
 - [Themes](#themes)
 - [Local data scripts](#local-data-scripts)
@@ -15,9 +16,10 @@ All file paths in prose and code examples are relative to the repository root.
 - [Development](#develop) and [GitHub Pages](#github-pages)
 
 StructViz supports **Icicle Plot**, **Tree Diagram**, **Directed Graph**,
-**Undirected Graph**, **DAG**, and **Venn Diagram**. All renderers use SVG.
+**Undirected Graph**, **DAG**, **Venn Diagram**, and **Heatmap**. All renderers use SVG.
 Tree and graph views share one vertex-edge format; Venn uses Set Family data
-declaring elements and subsets. Each renderer validates its required structure. Other structures remain
+declaring elements and subsets; Heatmap uses the shared Tensor/Matrix/Sequence
+format. Each renderer validates its required structure. Other structures remain
 future work; see [project scope](PROJECT.md).
 
 | View | Standalone file | Embedded element | Example in root `examples/` |
@@ -28,6 +30,7 @@ future work; see [project scope](PROJECT.md).
 | Undirected graph | `graph-force-directed.html` | `<structviz-graph>` | `graph.js` |
 | Layered DAG | `dag-layered.html` | `<structviz-dag>` | `dag.js` |
 | Venn | `set-family-venn.html` | `<structviz-venn>` | `set-family.js` |
+| Heatmap (0–2 axes) | `matrix-heatmap.html` | `<structviz-heatmap>` | `matrix.js` |
 
 Standalone filenames follow `<data-type>-<visualization>.html`. The prefix names
 the broadest supported structure: a force-directed digraph view also accepts DAGs
@@ -269,6 +272,65 @@ memberships, independently of the Venn limit; these are implementation limits,
 not schema restrictions. Venn rejects initial families with more than three sets and leaves the instance empty. The shared 10 MiB input limit also applies.
 Vertex-edge data v4 and its existing views are unchanged.
 
+## Tensor data v1 and Heatmap
+
+**Matrix is a Tensor with 0–2 axes. Sequence is a Matrix with exactly one axis.**
+All three share one declaration; no type tag or data conversion is required.
+Tensor means a dense n-dimensional numeric array in this contract.
+
+```js
+window.STRUCTVIZ_DATA = {
+  label: 'Measurements',
+  shape: [2, 3],
+  axes: [
+    { label: 'Sensor', labels: ['A', 'B'] },
+    { label: 'Sample', labels: ['First', 'Second', 'Third'] }
+  ],
+  values: [-2, 0, 2, 4, 6, 8]
+};
+```
+
+- Required `shape` contains nonnegative integer axis sizes. Required `values`
+  is a flat array of finite numbers in row-major order: the last axis varies
+  fastest. Its length must equal the product of the shape.
+- `shape: []` with `values: [42]` is a scalar. A Sequence can use
+  `shape: [3], values: [1, 2, 3]`. A Matrix uses `[rows, columns]`.
+  Any zero-sized axis makes the required value count zero; empty matrices are valid.
+- Optional `label` names the data for accessibility; Heatmap does not draw a
+  dataset title. Optional `axes` has exactly one object per
+  axis; each may contain `label` and `labels`. Coordinate labels must match the
+  corresponding axis size. Defaults are `Axis 0`, etc., and zero-based indices.
+  Domain metadata belongs in optional `attributes`. Unknown fields are rejected.
+- Runtime accepts at most 32 axes, 20,000 entries per axis, and 20,000 values.
+  The portable schemas are [Tensor](../schemas/tensor.schema.json),
+  [Matrix](../schemas/matrix.schema.json), and [Sequence](../schemas/sequence.schema.json).
+  Runtime additionally checks shape products and label counts.
+
+Open `dist/matrix-heatmap.html`, or set `<structviz-heatmap>.data` before connection.
+The standalone default loads `../examples/matrix.js`. The gallery also includes
+[Tensor](../examples/tensor.js) and [Sequence](../examples/sequence.js) examples.
+Its Tensor example has two axes; **higher-dimensional Tensor data is valid but
+cannot be rendered by Heatmap**. No slicing or aggregation is performed.
+
+Heatmap draws scalars as a single cell, Sequences as a row, and two-axis Matrices
+with axis 0 on rows and axis 1 on columns. Transpose swaps the displayed axes;
+it turns a Sequence into a column without changing values or original coordinates.
+Empty matrices display `Empty Matrix`. Cell tooltips contain the full coordinate
+labels and exact values; visible labels are fitted to their available space.
+
+Values are mapped to equal-width discrete bins from the minimum to the maximum,
+using the theme palette in declaration order. The final bin includes the maximum.
+Constant data uses the middle palette color and one legend entry. A compact
+vertical color scale sits to the right of the grid, vertically centered on the
+cell grid, with high values at the top
+and only rounded minimum/maximum labels beside it (one label for constant data).
+Hovering a segment reveals its exact interval; cell tooltips retain exact values.
+Cell widths and row-label margins
+follow measured text widths with caps, keeping short labels and small matrices compact.
+Colors represent numeric bins, including for custom palettes. Light/dark themes,
+black/white contrast labels, initialization-only data, and offline loading follow
+the same rules as other renderers.
+
 ## Renderer compatibility
 
 | Renderer | Requirements beyond the shared declaration |
@@ -278,6 +340,7 @@ Vertex-edge data v4 and its existing views are unchanged.
 | `digraph-force-directed.html` | Interpret `source` → `target`; allow cycles, self-loops, and reciprocal edges. |
 | `graph-force-directed.html` | Connect `source` — `target`; endpoint order is ignored. Allow cycles and self-loops. |
 | `set-family-venn.html` | Requires Set Family data with at most three sets, rather than vertex-edge data. |
+| `matrix-heatmap.html` | Requires numeric Tensor data with at most two axes, including scalars and Sequences. |
 
 The same Tree data file works directly in all five renderers, within their resource
 limits. The same edges can be viewed with or without arrows. Compatibility
@@ -464,6 +527,9 @@ regenerates `dist/` and replaces edits made directly to generated HTML files.
 
 ## Rendering limits
 
+- Tensor: at most **32 axes**, **20,000 entries per axis**, and **20,000 values**;
+  Heatmap accepts **0–2 axes**. Every value is drawn as an SVG cell. Large matrices
+  scroll within the viewport; high-dimensional slicing and aggregation are unsupported.
 - JSON inputs: at most **10 MiB** each; trees have at most **20,000 nodes** and **256 edges of
   depth** from the root. These are explicit operational limits, not schema limits.
 - Graph and DAG inputs: at most **1,000 nodes** and **5,000 edges**. Force layout
@@ -508,7 +574,7 @@ npm run check
 ```
 
 `check` runs core tests and generates the root `index.html` plus the distribution
-below, containing six standalone renderers and one component script. Data examples
+below, containing seven standalone renderers and one component script. Data examples
 are maintained separately in root `examples/`:
 
 ```text
@@ -519,15 +585,17 @@ dist/
 ├── graph-force-directed.html
 ├── dag-layered.html
 ├── set-family-venn.html
+├── matrix-heatmap.html
 └── structviz.js
 ```
 
 The build embeds JavaScript, dependencies, CSS, default themes, and license
 notices in the runtime artifacts. After compilation succeeds, it replaces `dist/`
 and removes stale output. Keep your own data and theme files outside that generated
-directory. Root `examples/` contains the five canonical JS datasets:
+directory. Root `examples/` contains the eight canonical JS datasets:
 `rooted-tree.js` (shared by Tree and Icicle), `dag.js`, `digraph.js`, `graph.js`,
-and `set-family.js`. Their names describe data structures, not visualizations.
+`set-family.js`, `tensor.js`, `matrix.js`, and `sequence.js`.
+Their names describe data structures, not visualizations.
 The build leaves these sources unchanged and does not create `dist/examples/`.
 Data is not bundled into renderer HTML or `structviz.js`. Other
 examples, themes, schemas, and the project license remain in their source locations.
@@ -535,7 +603,7 @@ The gallery mounts one selected custom element from `structviz.js`, loading the
 chosen data type's example. Transpose updates its `config.direction` without
 reloading the page or data source. Standalone renderers default to `down`; their
 editable configuration also supports `right`.
-`structviz.js` supplies all six embedded custom elements with no extra assets.
+`structviz.js` supplies all seven embedded custom elements with no extra assets.
 The generated `dist/` files are tracked in Git so source downloads work immediately.
 After changing renderer sources, schemas, themes, or the gallery template, run
 `npm run build` and include the updated `index.html` and `dist/` files with the source changes.
