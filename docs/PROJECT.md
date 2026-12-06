@@ -20,7 +20,7 @@ Keep three responsibilities strictly separate:
 Long-term directions include Tree, Graph, DAG, Matrix, Set, Series, Interval,
 Automaton, and Tensor. The implemented scope includes Tree with Icicle Plot and
 Tree Diagram, directed and undirected Graph views, a layered DAG view,
-Set Family with a Venn Diagram, and Tensor with Matrix/Sequence specializations
+Set Family with Venn and Euler Diagrams, and Tensor with Matrix/Sequence specializations
 and a Heatmap for tensors with at most two axes.
 It introduces no DSL, plugin framework, backend, database, or
 full frontend framework.
@@ -121,7 +121,7 @@ and arrowheads only for directed views. Omit node labels above 150 vertices and
 edge labels above 120 edges, retaining native hover information. Omit edge labels
 that cannot be placed clear of node shapes and existing labels.
 
-## Set Family v1 and Venn Diagram
+## Set Family v1, Venn Diagram, and Euler Diagram
 
 - Declare a finite universe as `elements` and named subsets as `sets`, using
   `set-family.schema.json`. Elements have required nonempty string IDs and optional
@@ -155,6 +155,58 @@ that cannot be placed clear of node shapes and existing labels.
   Build `set-family-venn.html` and `<structviz-venn>` inside `structviz.js`,
   using the canonical root `examples/set-family.js`; offer Venn for the Set Family
   gallery selection. Keep dependencies and all existing vertex-edge contracts unchanged.
+- The shared default `examples/set-family.js` uses eight animals and three sets:
+  Mammals (A), Wild cats (B), and Birds (C). Wild cats are a strict subset of Mammals;
+  Birds are disjoint from Mammals and Wild cats; Goldfish is outside every set.
+  The occupied masks are 0, 1, 3, and 4. Prefer this laminar example for a clear
+  default of complete nested ellipses beside a separate ellipse. Venn retains the
+  empty regions when rendering the same data. Keep the complete eight-region
+  contrast fixture under `tests/fixtures/`; arbitrary intersections remain supported.
+
+### Euler Diagram
+
+- Reuse Set Family v1 without conversion or new dependencies. Support zero through
+  three sets, with the same element and membership limits and lifecycle as Venn.
+  Reject larger initial families explicitly. Provide `set-family-euler.html`,
+  `<structviz-euler>`, and the Set Family gallery option `Euler diagram`.
+- Draw Euler contours entirely from elliptic arcs, rather than smoothing polygon
+  corners independently or fitting approximate circles that alter membership.
+  A nonzero Boolean membership region has positive area if and only if it contains
+  declared elements. Areas do not encode cardinality. The universe remains implicit;
+  elements outside all sets appear outside all contours.
+- For laminar families (every pair is nested or disjoint), group equal nonempty
+  sets and pack their strict-subset forest as padded nested ellipses. Inscribe the
+  child bounds and label rectangles inside each ellipse with sufficient clearance.
+  Vertically center sibling ellipses within their shared row for balanced placement.
+  Use this
+  layout only when every distinct nonempty set has an exclusive element. Otherwise
+  use the general region layout, avoiding fictitious padding regions when a parent
+  is exactly partitioned by its children.
+- For other families, reuse Venn's circle arrangement and label packing. Split each
+  circle at its pairwise intersection angles; membership is constant on both sides
+  of each resulting open arc. Keep an arc for a set exactly when its two adjacent
+  regions differ in occupied membership of that set. Trace the directed arcs into
+  closed loops, including holes. Permit disconnected contours and coincident arcs;
+  these preserve exact relations such as
+  three pairwise intersections without a triple intersection. Do not claim a fitted
+  circular layout or require connected simple curves for arbitrary input.
+- Empty sets have no enclosed area and retain their metadata without a visible
+  contour. Equal sets share geometry. Use the shared discrete palette for distinct
+  set colors, solid 2.5 px boundaries, and 22% opacity fills. Omit set legends;
+  retain set labels, IDs, and counts in hover titles and accessible descriptions.
+  Interleave owners' colors only along coincident arcs so
+  ordinary curves stay solid and every shared set remains identifiable. Hover
+  reveals full set labels, IDs, counts, and element memberships.
+- Keep the layout pure, deterministic, and independent of themes. Pack every element
+  label once inside its exact membership region, enlarging the drawing as necessary.
+  Transpose logical cells and repack horizontal labels. Preserve existing themes,
+  black/white text contrast, native scrolling, and the ignored `sizing` setting.
+- Verify all 256 three-set region patterns in both directions with analytic ray/arc
+  intersections, sampling both sides of each arc and a canvas grid against the
+  independent Boolean circle arrangement. Require every loop to close without a
+  straight connector. Cover nesting, separation, equality, partitioned parents, empty sets,
+  dense labels, browser SVG membership, offline/HTTP loading, mobile, themes,
+  transposition, gallery selection, and component reconnection.
 
 ## Layout and Appearance Boundaries
 
@@ -279,7 +331,7 @@ with `Math.random`. Omit empty placeholder options; users can change either
 selector. Rooted trees offer Icicle, Tree, Layered DAG, directed force graph, and undirected force graph;
 DAGs offer Layered DAG and both force graphs; general directed graphs offer the
 directed force graph; undirected graphs offer the undirected force graph; Set
-Family offers Venn; Tensor, Matrix, and Sequence offer Heatmap for at most two axes.
+Family offers Venn and Euler; Tensor, Matrix, and Sequence offer Heatmap for at most two axes.
 These choices require no data conversion; configured data still
 undergoes renderer validation and resource limits. Changing the type removes the
 current component, updates the allowed list, randomly selects an allowed
@@ -352,10 +404,10 @@ or clipboard text are processed.
 
 ## Standalone and Embedded Delivery
 
-Keep all seven renderer HTML files fully standalone with their editable config
+Keep all eight renderer HTML files fully standalone with their editable config
 blocks. Also build a single classic `structviz.js` script defining
 `structviz-icicle`, `structviz-tree`, `structviz-digraph`,
-`structviz-graph`, `structviz-dag`, `structviz-venn`, and `structviz-heatmap` custom elements. Both forms use the same
+`structviz-graph`, `structviz-dag`, `structviz-venn`, `structviz-euler`, and `structviz-heatmap` custom elements. Both forms use the same
 container-mounted rendering instance, validation, loading, themes, and layouts.
 No framework or plugin registry is introduced.
 
@@ -374,7 +426,7 @@ files remain embeddable through iframes.
 Keep `docs/demos/embedded.html` in the source repository as a working integration
 example referencing `../../dist/structviz.js`. The distribution contains
 `rooted-tree-icicle.html`, `rooted-tree-tree.html`, `digraph-force-directed.html`, `graph-force-directed.html`,
-`dag-layered.html`, `set-family-venn.html`, `matrix-heatmap.html`, and `structviz.js`. Root
+`dag-layered.html`, `set-family-venn.html`, `set-family-euler.html`, `matrix-heatmap.html`, and `structviz.js`. Root
 `examples/` contains `rooted-tree.js`,
 `dag.js`, `digraph.js`, `graph.js`, `set-family.js`, `tensor.js`, `matrix.js`, and `sequence.js`.
 Name examples by data structure, not renderer.
@@ -424,7 +476,7 @@ directly, with `./index.html` as the gallery entry and artifacts under `./dist/`
   elements, and rejects initialization with more than three sets. Tests
   check label bounds against every circle in both directions, plus offline
   loading, ignored drop/paste, themes, mobile scrolling, dense regions, and components.
-- Builds leave only seven standalone HTML files and one component script in dist/,
+- Builds leave only eight standalone HTML files and one component script in dist/,
   with eight canonical JS data examples maintained in root examples/,
   including when stale output existed before the build. No sample data is embedded.
   The source ZIP includes these ready-to-use files without a build step;

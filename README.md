@@ -28,12 +28,25 @@ Each instance loads data only at initialization; file drop and data paste are un
 | Undirected graph | [graph-force-directed.html](dist/graph-force-directed.html) | [Graph](examples/graph.js) |
 | Layered DAG | [dag-layered.html](dist/dag-layered.html) | [DAG](examples/dag.js) |
 | Venn (0–3 sets) | [set-family-venn.html](dist/set-family-venn.html) | [Set family](examples/set-family.js) |
+| Euler (0–3 sets) | [set-family-euler.html](dist/set-family-euler.html) | [Set family](examples/set-family.js) |
 | Heatmap (0–2 axes) | [matrix-heatmap.html](dist/matrix-heatmap.html) | [Matrix](examples/matrix.js), [Sequence](examples/sequence.js) |
 
 Tensor uses a shared `shape` and flat numeric `values` format. Matrix is a Tensor
 with 0–2 axes; Sequence is a one-axis Matrix. Heatmaps display scalars, sequences,
 and two-axis matrices with discrete colors and a numeric legend. Higher-dimensional
 Tensors can be validated but require a future visualization.
+
+For set relationships, choose **Set family → Euler diagram**. Euler omits empty
+regions and uses nested ellipses or intersecting circular arcs for containment,
+intersection, and disjointness. Equal sets share contours; empty sets have no
+contour. Hover reveals set labels, IDs, and counts; no set legend is displayed.
+Each set has a solid palette-colored boundary and translucent fill;
+shared arcs interleave their owners' colors. Complex relationships can use
+disconnected contours or shared boundaries.
+Areas do not represent cardinality. Venn keeps all Boolean regions instead.
+The shared Set Family example has **Wild cats ⊂ Mammals** and **Mammals ∩ Birds = ∅**;
+Goldfish belongs to none of these sets. Euler shows a complete ellipse inside another,
+with a separate ellipse for Birds. Switching to Venn makes its retained empty regions visible.
 
 Standalone files load their example data automatically. Keep `dist/` and
 `examples/` together when copying them, or edit `dataUrl` in the HTML settings.
@@ -64,6 +77,8 @@ npm run test:browser              # Browser integration checks
 Use `npm test` or `npm run build` separately when needed. The build regenerates
 `index.html` and `dist/`; include these generated files with source changes.
 To use an installed Chrome, run `PLAYWRIGHT_CHANNEL=chrome npm run test:browser`.
+For focused Euler verification, `node --test tests/euler.test.js` checks all 256
+three-set region patterns, nesting, equality, empty sets, and dense layouts.
 See the [development guide](docs/GUIDE.md#develop) for details.
 
 ## Repository preview

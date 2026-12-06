@@ -16,8 +16,8 @@ All file paths in prose and code examples are relative to the repository root.
 - [Development](#develop) and [GitHub Pages](#github-pages)
 
 StructViz supports **Icicle Plot**, **Tree Diagram**, **Directed Graph**,
-**Undirected Graph**, **DAG**, **Venn Diagram**, and **Heatmap**. All renderers use SVG.
-Tree and graph views share one vertex-edge format; Venn uses Set Family data
+**Undirected Graph**, **DAG**, **Venn Diagram**, **Euler Diagram**, and **Heatmap**. All renderers use SVG.
+Tree and graph views share one vertex-edge format; Venn and Euler use Set Family data
 declaring elements and subsets; Heatmap uses the shared Tensor/Matrix/Sequence
 format. Each renderer validates its required structure. Other structures remain
 future work; see [project scope](PROJECT.md).
@@ -30,6 +30,7 @@ future work; see [project scope](PROJECT.md).
 | Undirected graph | `graph-force-directed.html` | `<structviz-graph>` | `graph.js` |
 | Layered DAG | `dag-layered.html` | `<structviz-dag>` | `dag.js` |
 | Venn | `set-family-venn.html` | `<structviz-venn>` | `set-family.js` |
+| Euler | `set-family-euler.html` | `<structviz-euler>` | `set-family.js` |
 | Heatmap (0–2 axes) | `matrix-heatmap.html` | `<structviz-heatmap>` | `matrix.js` |
 
 Standalone filenames follow `<data-type>-<visualization>.html`. The prefix names
@@ -59,7 +60,7 @@ loads that type's canonical example again.
 | DAG | Layered DAG, Directed force graph, Undirected force graph |
 | Directed graph | Directed force graph |
 | Undirected graph | Undirected force graph |
-| Set family | Venn |
+| Set family | Venn, Euler |
 
 The choices reflect views supported by each structure without conversion;
 renderer validation and resource limits still apply to configured data.
@@ -254,6 +255,10 @@ Open `dist/set-family-venn.html`, or assign this object to `<structviz-venn>.dat
 before initialization. Choose Set family and Venn in the gallery to view its
 example. The same initial source loading, themes, and component lifecycle apply.
 The standalone default source is `../examples/set-family.js`.
+Its animal example declares Mammals (A), Wild cats (B), and Birds (C):
+`B ⊂ A` and `A ∩ C = ∅`. Goldfish is outside every set. Euler shows complete nested
+ellipses beside a separate ellipse, emphasizing containment and disjointness.
+Venn retains the empty Boolean regions when viewing the same family.
 
 Venn supports **0–3 sets**. The declared elements form an implicit universe with
 equal overlapping circles, one per set, and every element appears exactly once in its exact membership
@@ -267,9 +272,29 @@ full text in tooltips. Transposition moves circles and membership regions while
 keeping labels horizontal. `sizing` has no effect on Venn.
 Element labels use the same transparent, contrast-based text as the other views.
 
+For **Euler**, open `dist/set-family-euler.html`, use `<structviz-euler>`, or
+choose **Set family → Euler diagram** in the gallery. It accepts the same data
+and supports **0–3 sets**. Euler contours omit every empty nonzero membership
+region and express inclusion, intersection, and disjointness exactly. Areas do
+not represent cardinality. Laminar families use nested and separated ellipses
+when each set has an exclusive region. Other families trace circular arcs around
+occupied Venn regions; a set can have disconnected components or share boundary
+segments with other sets. This includes a parent partitioned by its children and
+pairwise intersections without a triple intersection. This is an exact schematic
+Euler layout, rather than a fitted circular diagram.
+
+Each set uses its own palette color with a solid boundary and 22% opacity fill.
+Coincident arcs interleave their owners' colors, including for equal nonempty sets.
+Empty sets retain their metadata without drawing a contour. No set legend is
+displayed. Hover reveals set labels, IDs, counts, and element memberships.
+Labels remain horizontal in both directions, and dense regions use
+native scrolling. Themes and text contrast follow the same rules as Venn;
+`sizing` has no effect.
+
 The Set Family normalizer supports up to 1,000 elements, 64 sets, and 5,000 total
-memberships, independently of the Venn limit; these are implementation limits,
-not schema restrictions. Venn rejects initial families with more than three sets and leaves the instance empty. The shared 10 MiB input limit also applies.
+memberships, independently of the Venn/Euler limit; these are implementation limits,
+not schema restrictions. Venn and Euler reject initial families with more than three
+sets and leave the instance empty. The shared 10 MiB input limit also applies.
 Vertex-edge data v4 and its existing views are unchanged.
 
 ## Tensor data v1 and Heatmap
@@ -339,7 +364,7 @@ the same rules as other renderers.
 | `dag-layered.html` | Interpret `source` → `target` and reject directed cycles. Supports multiple roots and joins. |
 | `digraph-force-directed.html` | Interpret `source` → `target`; allow cycles, self-loops, and reciprocal edges. |
 | `graph-force-directed.html` | Connect `source` — `target`; endpoint order is ignored. Allow cycles and self-loops. |
-| `set-family-venn.html` | Requires Set Family data with at most three sets, rather than vertex-edge data. |
+| `set-family-venn.html`, `set-family-euler.html` | Require Set Family data with at most three sets, rather than vertex-edge data. |
 | `matrix-heatmap.html` | Requires numeric Tensor data with at most two axes, including scalars and Sequences. |
 
 The same Tree data file works directly in all five renderers, within their resource
@@ -574,7 +599,7 @@ npm run check
 ```
 
 `check` runs core tests and generates the root `index.html` plus the distribution
-below, containing seven standalone renderers and one component script. Data examples
+below, containing eight standalone renderers and one component script. Data examples
 are maintained separately in root `examples/`:
 
 ```text
@@ -585,6 +610,7 @@ dist/
 ├── graph-force-directed.html
 ├── dag-layered.html
 ├── set-family-venn.html
+├── set-family-euler.html
 ├── matrix-heatmap.html
 └── structviz.js
 ```
@@ -607,7 +633,7 @@ The gallery mounts one selected custom element from `structviz.js`, loading the
 chosen data type's example. Transpose updates its `config.direction` without
 reloading the page or data source. Standalone renderers default to `down`; their
 editable configuration also supports `right`.
-`structviz.js` supplies all seven embedded custom elements with no extra assets.
+`structviz.js` supplies all eight embedded custom elements with no extra assets.
 The generated `dist/` files are tracked in Git so source downloads work immediately.
 After changing renderer sources, schemas, themes, or the gallery template, run
 `npm run build` and include the updated `index.html` and `dist/` files with the source changes.
@@ -644,7 +670,7 @@ frameworks.
 
 ```text
 src/core/              Shared loading, configuration, validation, themes, and SVG
-src/renderers/         Pure Tree, Icicle, Graph, DAG, and Venn layouts
+src/renderers/         Pure Tree, Icicle, Graph, DAG, Venn, Euler, and Heatmap layouts
 src/embed.js           Embedded custom elements using the shared renderer
 src/shell.html         Minimal diagram page
 src/index.html         Gallery template for generated root index.html

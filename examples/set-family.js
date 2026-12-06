@@ -1,17 +1,17 @@
 window.STRUCTVIZ_DATA = {
   elements: [
-    { id: 'a', label: 'Apple' },
-    { id: 'b', label: 'Banana' },
-    { id: 'c', label: 'Cherry' },
-    { id: 'd', label: 'Date' },
-    { id: 'e', label: 'Elderberry' },
-    { id: 'f', label: 'Fig' },
-    { id: 'g', label: 'Grape' },
-    { id: 'h', label: 'Honeydew' },
+    { id: 'a', label: 'Tiger' },
+    { id: 'b', label: 'Lion' },
+    { id: 'c', label: 'Wolf' },
+    { id: 'd', label: 'Dog' },
+    { id: 'e', label: 'Rabbit' },
+    { id: 'f', label: 'Parrot' },
+    { id: 'g', label: 'Eagle' },
+    { id: 'h', label: 'Goldfish' },
   ],
   sets: [
-    { id: 'A', label: 'Fresh', members: ['a', 'd', 'e', 'g'] },
-    { id: 'B', label: 'Sweet', members: ['b', 'd', 'f', 'g'] },
-    { id: 'C', label: 'Seasonal', members: ['c', 'e', 'f', 'g'] },
+    { id: 'A', label: 'Mammals', members: ['a', 'b', 'c', 'd', 'e'] },
+    { id: 'B', label: 'Wild cats', members: ['a', 'b'] },
+    { id: 'C', label: 'Birds', members: ['f', 'g'] },
   ],
 };

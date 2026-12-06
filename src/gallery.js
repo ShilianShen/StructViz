@@ -4,6 +4,7 @@ import dark from '../themes/dark.json' with { type: 'json' };
 const visualizations = {
   icicle: 'Icicle plot', tree: 'Tree diagram', dag: 'Layered DAG',
   digraph: 'Directed force graph', graph: 'Undirected force graph', venn: 'Venn diagram',
+  euler: 'Euler diagram',
   heatmap: 'Heatmap (0–2 axes)',
 };
 // Offer views supported by the selected structure without converting its data.
@@ -12,7 +13,7 @@ const allowedVisualizations = {
   dag: ['dag', 'digraph', 'graph'],
   digraph: ['digraph'],
   graph: ['graph'],
-  'set-family': ['venn'],
+  'set-family': ['venn', 'euler'],
   tensor: ['heatmap'],
   matrix: ['heatmap'],
   sequence: ['heatmap'],

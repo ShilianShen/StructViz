@@ -9,17 +9,18 @@ import path from 'node:path';
 import { readExample } from './helpers/examples.js';
 import { mergeTheme } from '../src/core/theme.js';
 import { textColor } from '../src/core/svg.js';
+import allRegionsFamily from './fixtures/set-family-all-regions.json' with { type: 'json' };
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const kinds = ['icicle', 'tree', 'digraph', 'graph', 'dag'];
-const allKinds = [...kinds, 'venn', 'heatmap'];
+const allKinds = [...kinds, 'venn', 'euler', 'heatmap'];
 const graphKinds = ['digraph', 'graph', 'dag'];
 const rendererFiles = {
   icicle: 'rooted-tree-icicle.html', tree: 'rooted-tree-tree.html',
   digraph: 'digraph-force-directed.html', graph: 'graph-force-directed.html', dag: 'dag-layered.html',
-  venn: 'set-family-venn.html', heatmap: 'matrix-heatmap.html',
+  venn: 'set-family-venn.html', euler: 'set-family-euler.html', heatmap: 'matrix-heatmap.html',
 };
-const exampleNames = { icicle: 'rooted-tree', tree: 'rooted-tree', digraph: 'digraph', graph: 'graph', dag: 'dag', venn: 'set-family', heatmap: 'matrix' };
+const exampleNames = { icicle: 'rooted-tree', tree: 'rooted-tree', digraph: 'digraph', graph: 'graph', dag: 'dag', venn: 'set-family', euler: 'set-family', heatmap: 'matrix' };
 const exampleFiles = [...new Set([...Object.values(exampleNames), 'tensor', 'sequence'])];
 const star = (id, vertices) => ({
   vertices: [{ id }, ...vertices], edges: vertices.map(vertex => ({ source: id, target: vertex.id })) });
@@ -27,7 +28,7 @@ const chainData = ids => ({ vertices: ids.map(id => ({ id })),
   edges: ids.slice(1).map((id, index) => ({ source: ids[index], target: id })) });
 assert.deepEqual((await readdir(path.join(root, 'dist'))).sort(),
   ['structviz.js', ...Object.values(rendererFiles)].sort(),
-  'The distribution must contain only seven standalone renderers and one component script');
+  'The distribution must contain only eight standalone renderers and one component script');
 assert.deepEqual((await readdir(path.join(root, 'examples'))).sort(), exampleFiles.map(name => `${name}.js`).sort(),
   'Examples must contain only structure-named JS data, with one shared rooted-tree dataset');
 const graphSamples = Object.fromEntries(await Promise.all(graphKinds.map(async kind =>
@@ -398,7 +399,9 @@ try {
   await assertMinimalPage();
   assert.equal(await page.locator('[data-set]').count(), 3);
   assert.equal(await page.locator('[data-element]').count(), 8);
-  assert.equal(await page.locator('[data-element="g"]').getAttribute('data-membership'), '7');
+  assert.equal(await page.locator('[data-element="a"]').getAttribute('data-membership'), '3');
+  assert.equal(await page.locator('[data-element="d"]').getAttribute('data-membership'), '1');
+  assert.equal(await page.locator('[data-element="g"]').getAttribute('data-membership'), '4');
   assert.equal(await page.locator('[data-element="h"]').getAttribute('data-membership'), '0');
   await assertPlainLabels(page);
   await assertViewportLayout();
@@ -425,6 +428,7 @@ try {
       if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-venn-${scheme}-${width}.png`) });
     }
   }
+  await initializeData(allRegionsFamily);
   await setTheme({ background: '#5a5a5a', foreground: '#ff00ff', palette: ['#fff'] });
   assert.equal(await page.locator('[data-element="a"] text').getAttribute('fill'), '#ffffff');
   assert.equal(await page.locator('[data-element="d"] text').getAttribute('fill'), '#000000');
@@ -476,6 +480,120 @@ try {
     return false;
   }), true);
   assert.equal(await venn.locator('[data-element]').count(), 8);
+  // Euler contours must represent topology as well as element placement.
+  await page.goto(pathToFileURL(path.join(isolated, 'dist', rendererFiles.euler)).href);
+  await page.locator('[data-element="g"]').waitFor();
+  await assertMinimalPage();
+  const eulerColors = await page.locator('[data-set]').evaluateAll(groups => groups.map(group => ({
+    stroke: group.querySelector('[data-contour]').getAttribute('stroke'),
+    fill: group.querySelector('[data-contour]').getAttribute('fill'),
+    opacity: Number(group.querySelector('[data-contour]').getAttribute('fill-opacity')),
+    dash: group.querySelector('[data-contour]').getAttribute('stroke-dasharray'),
+  })));
+  assert.equal(new Set(eulerColors.map(color => color.fill)).size, 3, 'Default Euler sets must have distinct palette colors');
+  assert.ok(eulerColors.every(color => color.fill === color.stroke && color.opacity > 0.1 && !color.dash),
+    'Sets must use visible colored fills and matching solid curves');
+  assert.equal(await page.locator('[data-set-label], [data-set-swatch]').count(), 0, 'Euler must not show a set legend');
+  assert.deepEqual(await page.locator('[data-set] > title').allTextContents(),
+    familySample.sets.map(set => `${set.label}\nID: ${set.id}\nMembers: ${set.members.length}`),
+    'Set identities and cardinalities must remain available on hover');
+  async function assertEulerMembership(scope = page) {
+    const contours = await scope.locator('[data-contour]').evaluateAll(paths => paths.map(path => path.getAttribute('d')));
+    assert.ok(contours.every(path => path.includes('A ') && !/[LHQVCST]/.test(path)), 'Every Euler contour must consist of elliptic arcs');
+    const results = await scope.locator('[data-element]').evaluateAll(groups => groups.map(group => {
+      const label = group.querySelector('text');
+      const box = label.getBBox();
+      const paths = [...group.parentElement.querySelectorAll('[data-set]')].map(set => ({
+        id: set.dataset.set, path: set.querySelector('[data-contour]'),
+      }));
+      return { expected: Number(group.dataset.membership),
+        masks: [-0.5, 0, 0.5].flatMap(dx => [-0.5, 0, 0.5].map(dy => {
+          const point = new DOMPoint(box.x + box.width * (dx + 0.5), box.y + box.height * (dy + 0.5));
+          return paths.reduce((mask, { path }, index) => path?.isPointInFill(point) ? mask | (1 << index) : mask, 0);
+        })) };
+    }));
+    assert.ok(results.length > 0);
+    for (const result of results) assert.ok(result.masks.every(mask => mask === result.expected), 'Rendered Euler labels must stay inside their exact contours');
+    await assertPlainLabels(scope);
+  }
+  await assertEulerMembership();
+  await assertViewportLayout();
+  await initializeData(fourSets);
+  assert.match(await page.locator('#error').textContent(), /Euler diagram supports at most 3 sets/);
+  assert.equal(await page.locator('[data-element]').count(), 0);
+  await initializeData({ ...familySample, sets: [{ id: 'bad', members: ['missing'] }] });
+  assert.match(await page.locator('#error').textContent(), /unknown element/);
+  const eulerCases = {
+    nested: [0, 1, 3, 7], disjoint: [0, 1, 2, 4], equal: [0, 7],
+    partition: [0, 3, 5], 'pairwise-only': [0, 3, 5, 6], mixed: [0, 2, 3, 6, 7],
+  };
+  for (const direction of ['down', 'right']) {
+    await page.goto(await rendererURL('euler', { direction }));
+    for (const [name, masks] of Object.entries(eulerCases)) {
+      const data = { elements: masks.map(mask => ({ id: String(mask), label: `Element ${mask}` })),
+        sets: [0, 1, 2].map(index => ({ id: String(index), label: `Set ${index}`,
+          members: masks.filter(mask => mask & (1 << index)).map(String) })) };
+      await initializeData(data);
+      assert.equal(await page.locator('#error').isVisible(), false);
+      await assertEulerMembership();
+      if (name === 'equal') {
+        assert.deepEqual(await page.locator('[data-shared-boundary]').evaluateAll(paths => [...new Set(paths.map(path => path.dataset.owner))]),
+          ['0', '1', '2'], 'Coincident boundaries must retain all three set colors');
+      }
+      if (process.env.STRUCTVIZ_SCREENSHOT_DIR && direction === 'down') await page.screenshot({
+        path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-euler-${name}.png`), fullPage: true,
+      });
+    }
+  }
+  await initializeData(familySample);
+  for (const scheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await assertBackground(scheme === 'light' ? '#ffffff' : '#000000');
+    for (const width of [1200, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(150);
+      await assertEulerMembership();
+      await assertViewportLayout();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({
+        path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-euler-${scheme}-${width}.png`), fullPage: true,
+      });
+    }
+  }
+  for (let count = 0; count <= 3; count++) {
+    await initializeData({ elements: [], sets: familySample.sets.slice(0, count).map(set => ({ ...set, members: [] })) });
+    assert.equal(await page.locator('#error').isVisible(), false);
+    assert.equal(await page.locator('[data-set]').count(), count);
+    assert.equal(await page.locator('[data-contour]').count(), 0, 'Empty sets must not introduce enclosed regions');
+    assert.equal(await page.locator('[data-set-label], [data-set-swatch]').count(), 0);
+    assert.ok((await page.locator('[data-set] > title').allTextContents()).every(title => title.includes('Empty set (no contour)')));
+  }
+  await initializeData(denseFamily);
+  assert.equal(await page.locator('[data-element]').count(), 1000);
+  await assertEulerMembership();
+  await assertViewportLayout();
+  await initializeData({ elements: [{ id: '<img src=x onerror=alert(1)>', label: '<script>alert(1)</script>' }], sets: [] });
+  assert.equal(await page.locator('svg script, svg img').count(), 0);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.goto(pathToFileURL(path.join(isolated, 'index.html')).href);
+  await page.locator('#data-type').selectOption('set-family');
+  await page.locator('#visualization').selectOption('euler');
+  const euler = page.locator('structviz-euler');
+  await euler.locator('[data-element]').first().waitFor();
+  await assertEulerMembership(euler);
+  const downEuler = await euler.locator('[data-contour]').evaluateAll(paths => paths.map(path => path.getAttribute('d')));
+  await page.getByRole('button', { name: 'Transpose visualization' }).click();
+  assert.notDeepEqual(await euler.locator('[data-contour]').evaluateAll(paths => paths.map(path => path.getAttribute('d'))), downEuler);
+  await assertEulerMembership(euler);
+  await euler.evaluate(element => { element.theme = { palette: ['#abc'] }; });
+  assert.equal(await euler.locator('[data-contour]').first().getAttribute('stroke'), '#abc');
+  await page.getByRole('button', { name: 'Dark mode', exact: true }).click();
+  assert.equal(await euler.locator('svg > rect').getAttribute('fill'), '#000000');
+  await euler.evaluate(element => { const parent = element.parentElement; element.remove(); parent.append(element); });
+  assert.deepEqual(await euler.evaluate(element => element.data), familySample);
+  assert.equal(await euler.evaluate(element => element.error), null);
+  await assertEulerMembership(euler);
   await context.setOffline(false);
 
   await page.goto(pathToFileURL(path.join(isolated, 'index.html')).href);
@@ -905,7 +1023,7 @@ try {
   }
   for (const kind of allKinds) {
     await page.goto(pathToFileURL(path.join(isolated, 'dist', rendererFiles[kind])).href);
-    await page.locator(kind === 'heatmap' ? '[data-cell]' : kind === 'venn' ? '[data-element]' : '[data-node]').first().waitFor();
+    await page.locator(kind === 'heatmap' ? '[data-cell]' : ['venn', 'euler'].includes(kind) ? '[data-element]' : '[data-node]').first().waitFor();
     await assertIgnoresImports(page);
     assert.equal(await page.locator('#error').isVisible(), false);
     assert.equal(await page.evaluate(() => 'STRUCTVIZ_DATA' in window), false, 'Initial scripts must release their captured global');
@@ -1240,7 +1358,7 @@ try {
 
   const allowedViews = {
     'rooted-tree': ['icicle', 'tree', 'dag', 'digraph', 'graph'],
-    dag: ['dag', 'digraph', 'graph'], digraph: ['digraph'], graph: ['graph'], 'set-family': ['venn'],
+    dag: ['dag', 'digraph', 'graph'], digraph: ['digraph'], graph: ['graph'], 'set-family': ['venn', 'euler'],
     tensor: ['heatmap'], matrix: ['heatmap'], sequence: ['heatmap'],
   };
   const galleryData = { 'rooted-tree': sample, ...graphSamples, 'set-family': familySample,
@@ -1251,7 +1369,7 @@ try {
     assert.ok(allowedViews[type]?.includes(kind), 'Defaults must select a valid data type and compatible visualization');
     assert.equal(await page.locator('select option[value=""]').count(), 0, 'Selectors must have no empty placeholders');
     const preview = page.locator(`structviz-${kind}`);
-    await preview.locator(kind === 'heatmap' ? '[data-cell]' : kind === 'venn' ? '[data-element]' : '[data-node]').first().waitFor();
+    await preview.locator(kind === 'heatmap' ? '[data-cell]' : ['venn', 'euler'].includes(kind) ? '[data-element]' : '[data-node]').first().waitFor();
     assert.equal(await page.locator('.preview').count(), 1);
     assert.equal(await preview.evaluate(element => element.error), null);
     assert.deepEqual(await preview.evaluate(element => element.data), galleryData[type]);
@@ -1264,7 +1382,7 @@ try {
     assert.equal((await assertAutomaticView()).type, type, 'Changing data type must immediately render an allowed view');
     await page.locator('#visualization').selectOption(kind);
     const preview = page.locator('.gallery .preview');
-    await preview.locator(kind === 'heatmap' ? '[data-cell]' : kind === 'venn' ? '[data-element]' : '[data-node]').first().waitFor();
+    await preview.locator(kind === 'heatmap' ? '[data-cell]' : ['venn', 'euler'].includes(kind) ? '[data-element]' : '[data-node]').first().waitFor();
     assert.equal(await preview.count(), 1, 'Only the selected visualization may be mounted');
     assert.equal(await preview.evaluate(element => element.localName), `structviz-${kind}`);
     assert.equal(await preview.evaluate(element => element.error), null);
@@ -1396,7 +1514,7 @@ try {
     const kind = draw === 0 ? 'icicle' : 'heatmap';
     assert.equal(await randomPage.locator('#data-type').inputValue(), type);
     assert.equal(await randomPage.locator('#visualization').inputValue(), kind);
-    await randomPage.locator(`structviz-${kind}`).locator(kind === 'heatmap' ? '[data-cell]' : kind === 'venn' ? '[data-element]' : '[data-node]').first().waitFor();
+    await randomPage.locator(`structviz-${kind}`).locator(kind === 'heatmap' ? '[data-cell]' : ['venn', 'euler'].includes(kind) ? '[data-element]' : '[data-node]').first().waitFor();
     await randomPage.locator('#data-type').selectOption('rooted-tree');
     const nextKind = draw === 0 ? 'icicle' : 'graph';
     assert.equal(await randomPage.locator('#visualization').inputValue(), nextKind);
@@ -1409,9 +1527,9 @@ try {
   for (const kind of allKinds) {
     await context.setOffline(false);
     await page.goto(`${base}/site/dist/${rendererFiles[kind]}`);
-    const shape = kind === 'heatmap' ? '[data-cell]' : kind === 'venn' ? '[data-element]' : '[data-node]';
+    const shape = kind === 'heatmap' ? '[data-cell]' : ['venn', 'euler'].includes(kind) ? '[data-element]' : '[data-node]';
     await page.locator(shape).first().waitFor();
-    assert.equal(await page.locator(shape).count(), kind === 'heatmap' ? matrixSample.values.length : kind === 'venn'
+    assert.equal(await page.locator(shape).count(), kind === 'heatmap' ? matrixSample.values.length : ['venn', 'euler'].includes(kind)
       ? familySample.elements.length : (graphSamples[kind] ?? sample).vertices.length);
     assert.equal(await page.locator('#error').isVisible(), false,
       'Hosted renderers must load shared examples through ../examples/ under a repository subpath');
@@ -1566,7 +1684,7 @@ try {
     }
   }
   assert.deepEqual(errors, [], 'No uncaught browser errors');
-  console.log('Browser checks passed: fixed initialization data, ignored drop/paste, immutable snapshots, offline and HTTP loading, concurrent scripts, seven renderers, themes, transposition, layouts, labels, 5,000-node trees, mobile, embedding, reconnection, gallery, and README images.');
+  console.log('Browser checks passed: fixed initialization data, ignored drop/paste, immutable snapshots, offline and HTTP loading, concurrent scripts, eight renderers, themes, transposition, layouts, labels, 5,000-node trees, mobile, embedding, reconnection, gallery, and README images.');
 } finally {
   await browser?.close();
   server.closeAllConnections();

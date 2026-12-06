@@ -20,6 +20,7 @@ const renderers = {
   graph: { title: 'Undirected force graph', example: 'graph', file: 'graph-force-directed.html' },
   dag: { title: 'Layered DAG', example: 'dag', file: 'dag-layered.html' },
   venn: { title: 'Venn diagram', example: 'set-family', file: 'set-family-venn.html' },
+  euler: { title: 'Euler diagram', example: 'set-family', file: 'set-family-euler.html' },
   heatmap: { title: 'Heatmap', example: 'matrix', file: 'matrix-heatmap.html' },
 };
 for (const [name, { example, file }] of Object.entries(renderers)) {

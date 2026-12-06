@@ -5,6 +5,7 @@ import { prepareTree } from './tree.js';
 import { prepareGraph } from './graph.js';
 import { prepareSetFamily } from './set-family.js';
 import { addVenn } from './venn-svg.js';
+import { addEuler } from './euler-svg.js';
 import { prepareTensor } from './tensor.js';
 import { addHeatmap } from './heatmap-svg.js';
 import { mergeTheme, applyTheme } from './theme.js';
@@ -19,7 +20,7 @@ import { layoutDAG } from '../renderers/dag.js';
 export const RENDERER_TITLES = Object.freeze({
   icicle: 'Icicle plot', tree: 'Tree diagram',
   'digraph': 'Directed graph', 'graph': 'Undirected graph', dag: 'DAG',
-  venn: 'Venn diagram',
+  venn: 'Venn diagram', euler: 'Euler diagram',
   heatmap: 'Heatmap',
 });
 
@@ -30,6 +31,7 @@ export function createRenderer(kind, {
 }) {
   const title = RENDERER_TITLES[kind];
   const graphKind = ['digraph', 'graph', 'dag'].includes(kind);
+  const setKind = ['venn', 'euler'].includes(kind);
   const darkMode = matchMedia('(prefers-color-scheme: dark)');
   let config = DEFAULT_CONFIG;
   const colorScheme = () => config.colorScheme === 'system' ? (darkMode.matches ? 'dark' : 'light') : config.colorScheme;
@@ -68,7 +70,7 @@ export function createRenderer(kind, {
     const svg = svgElement('svg', {
       width: viewer.clientWidth, height: viewer.clientHeight,
       role: 'img', 'aria-label': kind === 'heatmap' ? `${title}: ${structure.data.label ?? 'Matrix'}, shape [${structure.data.shape.join(', ')}]` :
-        kind === 'venn' ? `${title}: ${structure.elements.length} elements, ${structure.sets.length} sets` :
+        setKind ? `${title}: ${structure.elements.length} elements, ${structure.sets.length} sets` :
         root ? `${title}: ${root.label}` : `${title}: ${structure.nodes.length} nodes, ${structure.edges.length} edges`,
       'font-family': theme.fontFamily, 'font-size': theme.fontSize,
     });
@@ -79,8 +81,9 @@ export function createRenderer(kind, {
 
     if (kind === 'heatmap') {
       addHeatmap(layer, structure, theme, { direction: config.direction, measure });
-    } else if (kind === 'venn') {
-      addVenn(layer, structure, theme, { width: labelWidth, height: viewer.clientHeight - padding * 2,
+    } else if (setKind) {
+      const addSets = kind === 'euler' ? addEuler : addVenn;
+      addSets(layer, structure, theme, { width: labelWidth, height: viewer.clientHeight - padding * 2,
         direction: config.direction, measure });
     } else if (graphKind) {
       graphPositions ??= kind === 'dag' ? layoutDAG(structure) : layoutGraph(structure);
@@ -164,7 +167,7 @@ export function createRenderer(kind, {
       if (target === 'data') {
         // Own a fixed snapshot so caller mutations cannot change later redraws.
         const snapshot = structuredClone(value);
-        const next = kind === 'heatmap' ? prepareTensor(snapshot, 'matrix') : kind === 'venn' ? prepareSetFamily(snapshot) :
+        const next = kind === 'heatmap' ? prepareTensor(snapshot, 'matrix') : setKind ? prepareSetFamily(snapshot) :
           graphKind ? prepareGraph(snapshot, kind) : prepareTree(snapshot);
         const pending = [snapshot];
         while (pending.length) {
@@ -173,8 +176,8 @@ export function createRenderer(kind, {
           Object.freeze(item);
           for (const child of Object.values(item)) pending.push(child);
         }
-        if (kind === 'venn' && next?.sets.length > 3) {
-          throw new Error('Venn diagram supports at most 3 sets. The Set Family data format allows more sets.');
+        if (setKind && next?.sets.length > 3) {
+          throw new Error(`${title} supports at most 3 sets. The Set Family data format allows more sets.`);
         }
         structure = next;
         graphPositions = null;

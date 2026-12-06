@@ -19,7 +19,9 @@ test('Set Family schema and normalization keep elements, named subsets, and meta
   assert.equal(validate(data), true);
   const family = prepareSetFamily(data);
   assert.equal(family.data, data);
-  assert.deepEqual(family.byId.get('g').sets.map(set => set.id), ['A', 'B', 'C']);
+  assert.deepEqual(family.byId.get('a').sets.map(set => set.id), ['A', 'B']);
+  assert.deepEqual(family.byId.get('d').sets.map(set => set.id), ['A']);
+  assert.deepEqual(family.byId.get('g').sets.map(set => set.id), ['C']);
   assert.deepEqual(family.byId.get('h').sets, []);
   assert.equal(family.setById.get('A').members[0], family.byId.get('a'));
   assert.deepEqual(data, original);

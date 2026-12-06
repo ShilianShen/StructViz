@@ -1,0 +1,17 @@
+{
+  "elements": [
+    { "id": "a" },
+    { "id": "b" },
+    { "id": "c" },
+    { "id": "d" },
+    { "id": "e" },
+    { "id": "f" },
+    { "id": "g" },
+    { "id": "h" }
+  ],
+  "sets": [
+    { "id": "A", "members": ["a", "d", "e", "g"] },
+    { "id": "B", "members": ["b", "d", "f", "g"] },
+    { "id": "C", "members": ["c", "e", "f", "g"] }
+  ]
+}
