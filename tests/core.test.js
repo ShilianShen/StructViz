@@ -224,8 +224,10 @@ test('themes reject layout keys, unsafe CSS, typos, and prototype keys', () => {
 });
 
 test('light and dark defaults merge partial overrides independently', () => {
-  assert.equal(mergeTheme({}, 'light').background, '#ffffff');
-  assert.equal(mergeTheme({}, 'dark').background, '#000000');
+  assert.equal(mergeTheme({}, 'light').background, 'transparent');
+  assert.equal(mergeTheme({}, 'dark').background, 'transparent');
+  assert.equal(mergeTheme({}, 'light').contrastBackground, '#ffffff');
+  assert.equal(mergeTheme({}, 'dark').contrastBackground, '#000000');
   const overrides = { palette: ['#abc'], tree: { linkWidth: 3 } };
   const light = mergeTheme(overrides, 'light');
   const dark = mergeTheme(overrides, 'dark');

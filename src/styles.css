@@ -1,5 +1,5 @@
 :root {
-  --background: #ffffff;
+  --background: transparent;
   --foreground: #000000;
   --border: #e5e5e5;
   --fontFamily: system-ui;
@@ -9,7 +9,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #000000;
+    --background: transparent;
     --foreground: #ffffff;
     --border: #303030;
     --error-background: #1a1a1a;

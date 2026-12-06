@@ -19,7 +19,7 @@ test('browser validators preserve schema results and errors without the Ajv comp
   runInNewContext(result.outputFiles[0].text, context);
   const compiled = context.compiled.validators;
   const samples = {
-    theme: [{}, { palette: ['#abc'] }, { palette: [] }, { fontSize: '13' }, { tree: { unknown: true } }],
+    theme: [{}, { background: 'transparent' }, { foreground: 'transparent' }, { palette: ['#abc'] }, { palette: [] }, { fontSize: '13' }, { tree: { unknown: true } }],
     graph: [await readExample('graph'), { vertices: [], edges: [] },
       { vertices: [{ id: 'x' }], edges: [{ source: 'x', target: 1 }] }],
     tree: [await readExample('rooted-tree'), { vertices: [], edges: [] },

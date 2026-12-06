@@ -30,7 +30,7 @@ export function addVenn(parent, family, theme, { width, height, direction, measu
     const text = fitLabel(element.label, boxWidth - 8, measure);
     if (text) {
       const overlays = element.sets.map(set => ({ color: theme.palette[set.index % theme.palette.length], opacity: setOpacity }));
-      group.append(svgLabel(text, { x, y, 'text-anchor': 'middle', 'dominant-baseline': 'middle' }, theme.background, overlays));
+      group.append(svgLabel(text, { x, y, 'text-anchor': 'middle', 'dominant-baseline': 'middle' }, theme.contrastBackground, overlays));
     }
     parent.append(group);
   }

@@ -2,7 +2,7 @@
   <title id="title">Currently supported data structures</title>
   <desc id="description">Structural specializations: Rooted tree, with edges directed from parent to child, is inside DAG, inside Digraph. Graph denotes undirected graphs and is shown separately; shared declaration compatibility does not imply a subtype relationship. Sequence has one axis and is inside Matrix, with zero to two axes, inside Tensor. Set family uses a separate declaration format. Heatmap supports only zero to two axes. Areas do not represent counts.</desc>
   <style>
-    svg { background: #fff; color: #000; font-family: system-ui, sans-serif; }
+    svg { background: transparent; color: #000; font-family: system-ui, sans-serif; }
     text { fill: currentColor; text-anchor: middle; }
     .name { font-size: 22px; font-weight: 600; }
     .detail { font-size: 15px; }
@@ -15,7 +15,7 @@
     .orange { fill: #b57a3c; stroke: #b57a3c; }
     .teal { fill: #43888c; stroke: #43888c; }
     @media (prefers-color-scheme: dark) {
-      svg { background: #000; color: #fff; }
+      svg { color: #fff; }
       .red { fill: #ce8787; stroke: #ce8787; }
       .blue { fill: #86a6cb; stroke: #86a6cb; }
       .yellow { fill: #c8b86f; stroke: #c8b86f; }

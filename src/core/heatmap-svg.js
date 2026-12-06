@@ -3,13 +3,13 @@ import { fitLabel } from './labels.js';
 import { heatmapBin, layoutHeatmap } from '../renderers/heatmap.js';
 
 export function addHeatmap(parent, tensor, theme, { direction, measure }) {
-  const text = (value, x, y, width = 180, anchor = 'start', background = theme.background) => {
+  const text = (value, x, y, width = 180, anchor = 'start', background = theme.contrastBackground) => {
     const label = fitLabel(value, width, measure);
     if (label) parent.append(svgLabel(label, { x, y, 'text-anchor': anchor, 'dominant-baseline': 'middle' }, background));
   };
   let top = 0;
   if (!tensor.data.values.length) {
-    parent.append(svgLabel('Empty Matrix', { x: 0, y: top, 'data-empty': '' }, theme.background));
+    parent.append(svgLabel('Empty Matrix', { x: 0, y: top, 'data-empty': '' }, theme.contrastBackground));
     return;
   }
   const horizontal = tensor.axes[tensor.rank === 2 ? (direction === 'right' ? 0 : 1) : 0];
@@ -73,7 +73,7 @@ export function addHeatmap(parent, tensor, theme, { direction, measure }) {
   const tick = (value, y) => {
     const label = svgLabel(fitLabel(format(value), 88, measure), {
       x: swatchWidth + 6, y, 'dominant-baseline': 'middle',
-    }, theme.background);
+    }, theme.contrastBackground);
     label.append(svgElement('title', {}, String(value)));
     legend.append(label);
   };

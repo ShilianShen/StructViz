@@ -57,6 +57,13 @@
       }
     },
     {
+      "id": "dist/matrix-heatmap.html",
+      "label": "matrix-heatmap.html",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
       "id": "dist/rooted-tree-icicle.html",
       "label": "rooted-tree-icicle.html",
       "attributes": {
@@ -66,6 +73,13 @@
     {
       "id": "dist/rooted-tree-tree.html",
       "label": "rooted-tree-tree.html",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "dist/set-family-euler.html",
+      "label": "set-family-euler.html",
       "attributes": {
         "kind": "file"
       }
@@ -113,6 +127,41 @@
       }
     },
     {
+      "id": "docs/assets/repository-tree.json",
+      "label": "repository-tree.json",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "docs/assets/supported-structures.svg",
+      "label": "supported-structures.svg",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "docs/demos",
+      "label": "demos",
+      "attributes": {
+        "kind": "directory"
+      }
+    },
+    {
+      "id": "docs/demos/embedded.html",
+      "label": "embedded.html",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "docs/GUIDE.md",
+      "label": "GUIDE.md",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
       "id": "docs/PROJECT.md",
       "label": "PROJECT.md",
       "attributes": {
@@ -141,13 +190,6 @@
       }
     },
     {
-      "id": "examples/embedded.html",
-      "label": "embedded.html",
-      "attributes": {
-        "kind": "file"
-      }
-    },
-    {
       "id": "examples/graph.js",
       "label": "graph.js",
       "attributes": {
@@ -155,15 +197,8 @@
       }
     },
     {
-      "id": "examples/minimal-tree.json",
-      "label": "minimal-tree.json",
-      "attributes": {
-        "kind": "file"
-      }
-    },
-    {
-      "id": "examples/repository-tree.json",
-      "label": "repository-tree.json",
+      "id": "examples/matrix.js",
+      "label": "matrix.js",
       "attributes": {
         "kind": "file"
       }
@@ -176,8 +211,22 @@
       }
     },
     {
+      "id": "examples/sequence.js",
+      "label": "sequence.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
       "id": "examples/set-family.js",
       "label": "set-family.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "examples/tensor.js",
+      "label": "tensor.js",
       "attributes": {
         "kind": "file"
       }
@@ -197,8 +246,29 @@
       }
     },
     {
+      "id": "schemas/matrix.schema.json",
+      "label": "matrix.schema.json",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "schemas/sequence.schema.json",
+      "label": "sequence.schema.json",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
       "id": "schemas/set-family.schema.json",
       "label": "set-family.schema.json",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "schemas/tensor.schema.json",
+      "label": "tensor.schema.json",
       "attributes": {
         "kind": "file"
       }
@@ -227,6 +297,13 @@
     {
       "id": "scripts/build.mjs",
       "label": "build.mjs",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "scripts/precompile-schemas.mjs",
+      "label": "precompile-schemas.mjs",
       "attributes": {
         "kind": "file"
       }
@@ -274,8 +351,22 @@
       }
     },
     {
+      "id": "src/core/euler-svg.js",
+      "label": "euler-svg.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
       "id": "src/core/graph.js",
       "label": "graph.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "src/core/heatmap-svg.js",
+      "label": "heatmap-svg.js",
       "attributes": {
         "kind": "file"
       }
@@ -290,6 +381,13 @@
     {
       "id": "src/core/load.js",
       "label": "load.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "src/core/schema-validators.js",
+      "label": "schema-validators.js",
       "attributes": {
         "kind": "file"
       }
@@ -311,6 +409,13 @@
     {
       "id": "src/core/svg.js",
       "label": "svg.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "src/core/tensor.js",
+      "label": "tensor.js",
       "attributes": {
         "kind": "file"
       }
@@ -358,8 +463,29 @@
       }
     },
     {
+      "id": "src/renderers/euler-curves.js",
+      "label": "euler-curves.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "src/renderers/euler.js",
+      "label": "euler.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
       "id": "src/renderers/graph.js",
       "label": "graph.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "src/renderers/heatmap.js",
+      "label": "heatmap.js",
       "attributes": {
         "kind": "file"
       }
@@ -428,6 +554,27 @@
       }
     },
     {
+      "id": "tests/fixtures",
+      "label": "fixtures",
+      "attributes": {
+        "kind": "directory"
+      }
+    },
+    {
+      "id": "tests/fixtures/minimal-tree.json",
+      "label": "minimal-tree.json",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "tests/fixtures/set-family-all-regions.json",
+      "label": "set-family-all-regions.json",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
       "id": "tests/helpers",
       "label": "helpers",
       "attributes": {
@@ -463,6 +610,13 @@
       }
     },
     {
+      "id": "tests/euler.test.js",
+      "label": "euler.test.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
       "id": "tests/graph.test.js",
       "label": "graph.test.js",
       "attributes": {
@@ -477,6 +631,13 @@
       }
     },
     {
+      "id": "tests/schema-validators.test.js",
+      "label": "schema-validators.test.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
       "id": "tests/script-data.test.js",
       "label": "script-data.test.js",
       "attributes": {
@@ -486,6 +647,13 @@
     {
       "id": "tests/set-family.test.js",
       "label": "set-family.test.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "tests/tensor.test.js",
+      "label": "tensor.test.js",
       "attributes": {
         "kind": "file"
       }
@@ -613,11 +781,19 @@
     },
     {
       "source": "dist",
+      "target": "dist/matrix-heatmap.html"
+    },
+    {
+      "source": "dist",
       "target": "dist/rooted-tree-icicle.html"
     },
     {
       "source": "dist",
       "target": "dist/rooted-tree-tree.html"
+    },
+    {
+      "source": "dist",
+      "target": "dist/set-family-euler.html"
     },
     {
       "source": "dist",
@@ -644,6 +820,26 @@
       "target": "docs/assets/repository-icicle.svg"
     },
     {
+      "source": "docs/assets",
+      "target": "docs/assets/repository-tree.json"
+    },
+    {
+      "source": "docs/assets",
+      "target": "docs/assets/supported-structures.svg"
+    },
+    {
+      "source": "docs",
+      "target": "docs/demos"
+    },
+    {
+      "source": "docs/demos",
+      "target": "docs/demos/embedded.html"
+    },
+    {
+      "source": "docs",
+      "target": "docs/GUIDE.md"
+    },
+    {
       "source": "docs",
       "target": "docs/PROJECT.md"
     },
@@ -661,19 +857,11 @@
     },
     {
       "source": "examples",
-      "target": "examples/embedded.html"
-    },
-    {
-      "source": "examples",
       "target": "examples/graph.js"
     },
     {
       "source": "examples",
-      "target": "examples/minimal-tree.json"
-    },
-    {
-      "source": "examples",
-      "target": "examples/repository-tree.json"
+      "target": "examples/matrix.js"
     },
     {
       "source": "examples",
@@ -681,7 +869,15 @@
     },
     {
       "source": "examples",
+      "target": "examples/sequence.js"
+    },
+    {
+      "source": "examples",
       "target": "examples/set-family.js"
+    },
+    {
+      "source": "examples",
+      "target": "examples/tensor.js"
     },
     {
       "source": ".",
@@ -693,7 +889,19 @@
     },
     {
       "source": "schemas",
+      "target": "schemas/matrix.schema.json"
+    },
+    {
+      "source": "schemas",
+      "target": "schemas/sequence.schema.json"
+    },
+    {
+      "source": "schemas",
       "target": "schemas/set-family.schema.json"
+    },
+    {
+      "source": "schemas",
+      "target": "schemas/tensor.schema.json"
     },
     {
       "source": "schemas",
@@ -710,6 +918,10 @@
     {
       "source": "scripts",
       "target": "scripts/build.mjs"
+    },
+    {
+      "source": "scripts",
+      "target": "scripts/precompile-schemas.mjs"
     },
     {
       "source": "scripts",
@@ -737,7 +949,15 @@
     },
     {
       "source": "src/core",
+      "target": "src/core/euler-svg.js"
+    },
+    {
+      "source": "src/core",
       "target": "src/core/graph.js"
+    },
+    {
+      "source": "src/core",
+      "target": "src/core/heatmap-svg.js"
     },
     {
       "source": "src/core",
@@ -746,6 +966,10 @@
     {
       "source": "src/core",
       "target": "src/core/load.js"
+    },
+    {
+      "source": "src/core",
+      "target": "src/core/schema-validators.js"
     },
     {
       "source": "src/core",
@@ -758,6 +982,10 @@
     {
       "source": "src/core",
       "target": "src/core/svg.js"
+    },
+    {
+      "source": "src/core",
+      "target": "src/core/tensor.js"
     },
     {
       "source": "src/core",
@@ -785,7 +1013,19 @@
     },
     {
       "source": "src/renderers",
+      "target": "src/renderers/euler-curves.js"
+    },
+    {
+      "source": "src/renderers",
+      "target": "src/renderers/euler.js"
+    },
+    {
+      "source": "src/renderers",
       "target": "src/renderers/graph.js"
+    },
+    {
+      "source": "src/renderers",
+      "target": "src/renderers/heatmap.js"
     },
     {
       "source": "src/renderers",
@@ -825,6 +1065,18 @@
     },
     {
       "source": "tests",
+      "target": "tests/fixtures"
+    },
+    {
+      "source": "tests/fixtures",
+      "target": "tests/fixtures/minimal-tree.json"
+    },
+    {
+      "source": "tests/fixtures",
+      "target": "tests/fixtures/set-family-all-regions.json"
+    },
+    {
+      "source": "tests",
       "target": "tests/helpers"
     },
     {
@@ -845,6 +1097,10 @@
     },
     {
       "source": "tests",
+      "target": "tests/euler.test.js"
+    },
+    {
+      "source": "tests",
       "target": "tests/graph.test.js"
     },
     {
@@ -853,11 +1109,19 @@
     },
     {
       "source": "tests",
+      "target": "tests/schema-validators.test.js"
+    },
+    {
+      "source": "tests",
       "target": "tests/script-data.test.js"
     },
     {
       "source": "tests",
       "target": "tests/set-family.test.js"
+    },
+    {
+      "source": "tests",
+      "target": "tests/tensor.test.js"
     },
     {
       "source": ".",

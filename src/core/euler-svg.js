@@ -37,7 +37,7 @@ export function addEuler(parent, family, theme, { width, direction, measure }) {
     })));
   }
   if (!family.elements.length && !family.sets.length) {
-    parent.append(svgLabel('Empty set family', { x: 0, y: lineHeight }, theme.background));
+    parent.append(svgLabel('Empty set family', { x: 0, y: lineHeight }, theme.contrastBackground));
   }
   for (const { element, mask, x, y, width: boxWidth } of layout.positions) {
     const membership = element.sets.length ? element.sets.map(set => `${set.label} [${set.id}]`).join(', ') : 'None (outside all sets)';
@@ -46,7 +46,7 @@ export function addEuler(parent, family, theme, { width, direction, measure }) {
     group.append(svgElement('title', {}, title));
     const text = fitLabel(element.label, boxWidth - 8, measure);
     if (text) group.append(svgLabel(text, { x, y, 'text-anchor': 'middle', 'dominant-baseline': 'middle' },
-      theme.background, element.sets.map(set => ({ color: theme.palette[set.index % theme.palette.length], opacity }))));
+      theme.contrastBackground, element.sets.map(set => ({ color: theme.palette[set.index % theme.palette.length], opacity }))));
     parent.append(group);
   }
 }

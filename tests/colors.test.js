@@ -6,6 +6,7 @@ test('labels choose the higher-contrast black or white for the actual surface', 
   for (const color of ['#fff', '#ffffff', '#ff0', '#0f0', '#f00', '#777777']) assert.equal(textColor(color), '#000000');
   for (const color of ['#000', '#000000', '#00f', '#666666']) assert.equal(textColor(color), '#ffffff');
   assert.equal(textColor('#abc'), textColor('#aabbcc'));
+  assert.equal(textColor('transparent'), '#000000');
 });
 
 test('Venn label contrast uses painted opacity and set order, including intersections', () => {
@@ -19,4 +20,5 @@ test('Venn label contrast uses painted opacity and set order, including intersec
   const black = { color: '#000', opacity: 0.5 };
   assert.equal(textColor('#000', [white, black]), '#ffffff');
   assert.equal(textColor('#000', [black, white]), '#000000');
+  assert.equal(textColor('transparent', [black, white]), textColor('#fff', [black, white]));
 });

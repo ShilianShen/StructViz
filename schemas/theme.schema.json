@@ -2,11 +2,11 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://structviz.dev/schemas/theme.schema.json",
   "title": "StructViz Theme v1",
-  "description": "A partial visual override. Colors are hex values; fonts are local system fonts. Unknown keys are rejected to catch typos.",
+  "description": "A partial visual override. Colors are hex values; background also accepts transparent. Fonts are local system fonts. Unknown keys are rejected to catch typos.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
-    "background": { "$ref": "#/definitions/color" },
+    "background": { "anyOf": [{ "$ref": "#/definitions/color" }, { "const": "transparent" }] },
     "foreground": { "$ref": "#/definitions/color" },
     "muted": { "$ref": "#/definitions/color" },
     "surface": { "$ref": "#/definitions/color" },

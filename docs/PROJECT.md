@@ -229,8 +229,8 @@ that cannot be placed clear of node shapes and existing labels.
   do not inherit a fixed top-level branch color. Repeat colors when the palette
   is exhausted; a single-color custom palette remains valid. Both views use the
   same node colors regardless of vertex array order, layout direction, or sizing.
-- Default styling uses a pure white background with black text in light mode,
-  and a pure black background with white text in dark mode. Keep edges, borders,
+- Default styling uses a transparent background with black text in light mode,
+  and a transparent background with white text in dark mode. Keep edges, borders,
   secondary surfaces, and error panels neutral. Use subdued gray edges and subtle
   borders so structure supports the colored nodes. Nodes use seven muted
   spectrum colors in red, blue, yellow, violet, green, orange, and cyan order.
@@ -245,7 +245,10 @@ that cannot be placed clear of node shapes and existing labels.
   colors are derived independently of `foreground` and `muted`; those properties
   remain interface colors. Theme and mode changes recompute label contrast.
   Apply the style to standalone renderers, components, the gallery,
-  and generated README repository diagrams.
+  the README supported-structures illustration, and generated repository diagrams.
+  Transparent backgrounds use white in light mode and black in dark mode as the
+  contrast reference for canvas labels and translucent set fills. Custom themes can set an opaque background to match
+  their embedding surface. Keep pressed control text opaque.
 - `tree.linkColor` and `tree.linkWidth` are renderer-specific visual properties.
 - Graph views share `graph.edgeColor` and `graph.edgeWidth`, merged independently
   with the active color scheme. DAG supports downward and rightward ranks through

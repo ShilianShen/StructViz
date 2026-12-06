@@ -416,8 +416,8 @@ Standalone renderers and embedded components default to `colorScheme: "system"`
 and follow system changes. Set `colorScheme` to `light` or `dark` to select a fixed
 mode. The gallery reads the system preference once per load and uses a fixed mode
 until its Dark mode button is pressed.
-Light mode uses a pure white background with black text; dark mode uses a pure
-black background with white text. Subdued gray edges, subtle borders, and neutral
+Both modes use transparent backgrounds, with black text in light mode and white
+text in dark mode. Subdued gray edges, subtle borders, and neutral
 surfaces support seven muted, discrete spectrum colors: red, blue, yellow,
 violet, green, orange, and cyan. Warm and cool hues are interleaved to distinguish
 neighboring branches and nodes while keeping saturation restrained. Dark mode
@@ -433,6 +433,8 @@ circle fills in each Venn membership region. Label color is derived from that
 surface rather than `foreground` or `muted`, including for custom themes; it may
 remain the same when both color schemes provide a similar surface. The gallery and README
 repository diagrams use the same default style.
+Transparent backgrounds use white in light mode and black in dark mode as the
+contrast reference for canvas labels and translucent set fills. Set an opaque `background` to match a different embedding surface.
 Renderers configured with `system` update when that preference changes.
 Each theme assignment merges with the active mode's defaults ([light](../themes/default.json),
 [dark](../themes/dark.json)), including nested `tree` and `graph` properties. Custom properties
@@ -443,11 +445,12 @@ array. All renderers accept the same
 [Theme Schema](../schemas/theme.schema.json); only Tree Diagram uses `tree.linkColor`
 and `tree.linkWidth`. Graph views use `graph.edgeColor` and `graph.edgeWidth`;
 partial nested overrides merge with the active mode's defaults. Loading the dark
-theme explicitly keeps its colors in either mode.
+theme explicitly keeps its palette and interface colors in either mode; contrast
+for labels over a transparent canvas follows the configured mode.
 
 Shared properties are `background`, `foreground`, `muted`, `surface`, `border`,
 `fontFamily`, `fontSize`, `palette`, `borderRadius`, and `gap`. Colors use `#RGB` or
-`#RRGGBB`. Font families use local generic fonts: `system-ui`, `monospace`, `serif`,
+`#RRGGBB`; `background` also accepts `transparent`. Font families use local generic fonts: `system-ui`, `monospace`, `serif`,
 or `sans-serif`. `gap` is the visual separation between Icicle rectangles;
 `borderRadius` rounds their corners. `foreground` and `muted` remain interface
 colors; diagram labels automatically choose black or white for surface contrast.

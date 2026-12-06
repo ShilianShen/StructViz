@@ -16,6 +16,7 @@ Data, rendering, and themes stay separate.
    HTML file to your trusted script, then reload the page.
 
 The gallery also provides **Transpose** and **Dark mode** controls.
+Both light and dark themes have transparent backgrounds; README diagrams use the same background style.
 Each instance loads data only at initialization; file drop and data paste are unsupported.
 
 ## Currently supported data structures

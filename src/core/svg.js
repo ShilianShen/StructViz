@@ -12,6 +12,8 @@ export function svgElement(tag, attributes = {}, text) {
 }
 
 function colorChannels(hex) {
+  // Transparent canvases use white as the light theme's contrast reference.
+  if (hex === 'transparent') hex = '#ffffff';
   const color = hex.length === 4 ? hex.slice(1).split('').map(value => value + value).join('') : hex.slice(1);
   return [0, 2, 4].map(index => parseInt(color.slice(index, index + 2), 16) / 255);
 }
@@ -51,7 +53,7 @@ export function addNode(parent, node, geometry, theme, {
     if (label) group.append(svgLabel(label, {
       ...(vertical ? { transform: `translate(${x} ${y}) rotate(90)` } : { x, y }),
       'text-anchor': shape === 'circle' ? 'middle' : 'start', 'dominant-baseline': 'middle',
-    }, shape === 'circle' ? theme.background : fill));
+    }, shape === 'circle' ? theme.contrastBackground : fill));
   }
   parent.append(group);
   return group;
@@ -128,7 +130,7 @@ export function addGraph(parent, graph, positions, theme, {
       occupied.push({ x: point.x - width / 2, y: point.y - height, width, height });
       labels.push(svgLabel(text, {
         x: point.x, y: point.y, 'text-anchor': 'middle',
-      }, theme.background));
+      }, theme.contrastBackground));
     }
   }
   parent.append(...labels);
@@ -141,7 +143,7 @@ export function addGraph(parent, graph, positions, theme, {
     if (label) {
       group.append(svgLabel(label, {
         x, y: y + 29, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
-      }, theme.background));
+      }, theme.contrastBackground));
     }
     parent.append(group);
   }
