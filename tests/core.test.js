@@ -5,7 +5,7 @@ import { readFile as fsReadFile } from 'node:fs/promises';
 import { validateTree, validateTheme, LIMITS } from '../src/core/validation.js';
 import { prepareTree } from '../src/core/tree.js';
 import { mergeTheme, applyTheme } from '../src/core/theme.js';
-import { parseJSON, resolveURL, readFile, readURL } from '../src/core/load.js';
+import { parseJSON, resolveURL, readURL } from '../src/core/load.js';
 import { DEFAULT_CONFIG, parseConfig } from '../src/core/config.js';
 import { layoutIcicle } from '../src/renderers/icicle.js';
 import { layoutTree } from '../src/renderers/tree.js';
@@ -285,12 +285,10 @@ test('HTML renderer config rejects malformed JSON, unknown keys, and invalid set
   }
 });
 
-test('JSON parsing, file limits, and URL resolution give actionable errors', async () => {
+test('JSON parsing, size limits, and URL resolution give actionable errors', () => {
   assert.deepEqual(parseJSON('\uFEFF{"id":"a"}'), { id: 'a' });
   assert.throws(() => parseJSON('{'), /not valid JSON/);
   assert.throws(() => parseJSON(' '.repeat(LIMITS.bytes + 1)), /10 MiB/);
-  assert.deepEqual(await readFile(new File(['{"id":"r"}'], 'tree.json')), { id: 'r' });
-  await assert.rejects(readFile(), /Choose/);
   assert.equal(resolveURL('tree.json', 'https://example.org/path/rooted-tree-tree.html').href, 'https://example.org/path/tree.json');
   for (const value of ['file:///tmp/tree.json', 'javascript:alert(1)', 'data:application/json,{}']) {
     assert.throws(() => resolveURL(value, 'file:///tmp/a.html'), /HTTP\(S\)/);

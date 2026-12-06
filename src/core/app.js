@@ -1,5 +1,5 @@
-import { parseJSON, readFile, readURL } from './load.js';
-import { readDataFile, readDataURL } from './script-data.js';
+import { readURL } from './load.js';
+import { readDataURL } from './script-data.js';
 import { DEFAULT_CONFIG, parseConfig, validateConfig } from './config.js';
 import { prepareTree } from './tree.js';
 import { prepareGraph } from './graph.js';
@@ -21,9 +21,9 @@ export const RENDERER_TITLES = Object.freeze({
 });
 
 export function createRenderer(kind, {
-  viewer, errorBox, themeElement, inputTarget = viewer,
+  viewer, errorBox, themeElement,
   config: initialConfig = DEFAULT_CONFIG, data = null, theme: initialTheme = {},
-  onError = () => {},
+  onError = () => {}, loadInitialData = true,
 }) {
   const title = RENDERER_TITLES[kind];
   const graphKind = ['digraph', 'graph', 'dag'].includes(kind);
@@ -152,12 +152,21 @@ export function createRenderer(kind, {
     return copy;
   }
 
-  function applyValue(target, value, allowEmpty = false) {
+  function applyValue(target, value) {
     if (destroyed) return false;
     try {
       if (target === 'data') {
-        const next = allowEmpty && value === null ? null : kind === 'venn' ? prepareSetFamily(value) :
-          graphKind ? prepareGraph(value, kind) : prepareTree(value);
+        // Own a fixed snapshot so caller mutations cannot change later redraws.
+        const snapshot = structuredClone(value);
+        const next = kind === 'venn' ? prepareSetFamily(snapshot) :
+          graphKind ? prepareGraph(snapshot, kind) : prepareTree(snapshot);
+        const pending = [snapshot];
+        while (pending.length) {
+          const item = pending.pop();
+          if (!item || typeof item !== 'object' || Object.isFrozen(item)) continue;
+          Object.freeze(item);
+          for (const child of Object.values(item)) pending.push(child);
+        }
         if (kind === 'venn' && next?.sets.length > 3) {
           throw new Error('Venn diagram supports at most 3 sets. The Set Family data format allows more sets.');
         }
@@ -170,7 +179,6 @@ export function createRenderer(kind, {
         applyTheme(theme, themeElement);
       }
       setError(target, null);
-      setError('input', null);
       render();
       return true;
     } catch (error) {
@@ -207,6 +215,10 @@ export function createRenderer(kind, {
     let next;
     try { next = validateConfig(value); }
     catch (error) { setError('config', error); return false; }
+    if (!initializing && next.dataUrl !== config.dataUrl) {
+      setError('config', new Error('dataUrl is fixed after initialization. Create a new instance to load different data.'));
+      return false;
+    }
     const previous = config;
     config = next;
     setError('config', null);
@@ -216,39 +228,13 @@ export function createRenderer(kind, {
     }
     render();
     for (const target of ['data', 'theme']) {
-      if (previous[`${target}Url`] !== next[`${target}Url`]) loadSource(target, next[`${target}Url`]);
+      if ((initializing && loadInitialData && target === 'data' && data === null) ||
+          (target === 'theme' && previous.themeUrl !== next.themeUrl)) {
+        loadSource(target, next[`${target}Url`]);
+      }
     }
     return true;
   }
-
-  function dragover(event) {
-    if (event.dataTransfer.types.includes('Files')) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-  }
-  function drop(event) {
-    event.preventDefault();
-    event.stopPropagation();
-    const files = [...event.dataTransfer.files];
-    if (files.length !== 1) {
-      setError('input', new Error('Drop one JS data file at a time. Hold Shift to load a JSON theme.'));
-      return;
-    }
-    const target = event.shiftKey ? 'theme' : 'data';
-    void load(target, signal => target === 'theme' ? readFile(files[0]) :
-      readDataFile(files[0], { signal, document: themeElement.ownerDocument }));
-  }
-  function paste(event) {
-    const text = event.clipboardData?.getData('text/plain');
-    if (!text) return;
-    event.preventDefault();
-    event.stopPropagation();
-    void load('data', () => parseJSON(text));
-  }
-  inputTarget.addEventListener('dragover', dragover);
-  inputTarget.addEventListener('drop', drop);
-  inputTarget.addEventListener('paste', paste);
 
   let resizeTimer;
   const observer = new ResizeObserver(() => {
@@ -276,7 +262,6 @@ export function createRenderer(kind, {
     get theme() { return copyTheme(themeOverrides); },
     get config() { return { ...config }; },
     get error() { return errors.values().next().value ?? null; },
-    setData(value) { cancel('data'); return applyValue('data', value, true); },
     setTheme(value) { cancel('theme'); return applyValue('theme', value); },
     setConfig,
     reportError: setError,
@@ -287,9 +272,6 @@ export function createRenderer(kind, {
       clearTimeout(resizeTimer);
       observer.disconnect();
       darkMode.removeEventListener('change', updateMode);
-      inputTarget.removeEventListener('dragover', dragover);
-      inputTarget.removeEventListener('drop', drop);
-      inputTarget.removeEventListener('paste', paste);
     },
   };
 }
@@ -307,7 +289,6 @@ export function boot(kind) {
     viewer: document.getElementById('viewport'),
     errorBox: document.getElementById('error'),
     themeElement: document.documentElement,
-    inputTarget: document,
     config,
   });
   if (configError) renderer.reportError('config', configError);

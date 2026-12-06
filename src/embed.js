@@ -28,6 +28,7 @@ for (const kind of Object.keys(RENDERER_TITLES)) {
       root.append(style, this._viewer, this._errorBox);
       this._values = { data: null, theme: {}, config: DEFAULT_CONFIG };
       this._renderer = null;
+      this._initialized = false;
     }
 
     connectedCallback() {
@@ -40,12 +41,15 @@ for (const kind of Object.keys(RENDERER_TITLES)) {
           this[key] = value;
         }
       }
-      if (!this.hasAttribute('tabindex')) this.tabIndex = 0;
       const connection = {};
       this._connection = connection;
+      const reconnecting = this._initialized;
+      this._initialized = true;
       this._renderer = createRenderer(kind, {
         viewer: this._viewer, errorBox: this._errorBox,
-        themeElement: this, inputTarget: this, ...this._values,
+        themeElement: this, ...this._values,
+        // A reconnect restores the snapshot; it must not reload the data source.
+        loadInitialData: !reconnecting,
         onError: (error, source) => queueMicrotask(() => {
           if (!this.isConnected || this._connection !== connection) return;
           this.dispatchEvent(new CustomEvent('structviz-error', {
@@ -65,7 +69,8 @@ for (const kind of Object.keys(RENDERER_TITLES)) {
 
     get data() { return this._renderer ? this._renderer.data : this._values.data; }
     set data(value) {
-      if (!this._renderer || this._renderer.setData(value)) this._values.data = value;
+      if (this._initialized) throw new TypeError('Data is fixed after initialization. Create a new component to use different data.');
+      this._values.data = value;
     }
     get theme() { return this._renderer ? this._renderer.theme : this._values.theme; }
     set theme(value) {
@@ -73,6 +78,9 @@ for (const kind of Object.keys(RENDERER_TITLES)) {
     }
     get config() { return this._renderer ? this._renderer.config : this._values.config; }
     set config(value) {
+      if (this._initialized && !this._renderer && (value?.dataUrl ?? null) !== this._values.config.dataUrl) {
+        throw new TypeError('dataUrl is fixed after initialization. Create a new component to load different data.');
+      }
       if (!this._renderer || this._renderer.setConfig(value)) this._values.config = value;
     }
     get error() { return this._renderer?.error ?? null; }

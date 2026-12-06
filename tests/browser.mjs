@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { build } from 'esbuild';
 import { createServer } from 'node:http';
 import { readFile, writeFile, readdir, mkdtemp, cp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -99,13 +100,22 @@ try {
   const requests = [];
   page.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
 
+  // Test fixtures expose the real renderer only to destroy and recreate instances
+  // with different initialization data. Production pages expose no update hook.
+  const runtime = await build({
+    stdin: { contents: "export { boot, createRenderer } from './src/core/app.js';", resolveDir: root },
+    bundle: true, write: false, format: 'iife', globalName: 'fixtureRuntime', target: 'es2022',
+  });
+  const fixtureRuntime = runtime.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
   let fixtureId = 0;
   async function rendererURL(kind, config = {}, transport = 'file') {
     const template = await readFile(path.join(isolated, 'dist', rendererFiles[kind]), 'utf8');
     const block = /(<script id="structviz-config" type="application\/json">)[\s\S]*?(<\/script>)/;
     assert.ok(block.test(template), 'The standalone HTML must retain its editable config block');
     const text = typeof config === 'string' ? config : JSON.stringify(config, null, 2);
-    const html = template.replace(block, (_, open, close) => `${open}\n${text}\n${close}`);
+    const html = template.replace(block, (_, open, close) => `${open}\n${text}\n${close}`)
+      .replace(/<script>[\s\S]*?<\/script>/, () =>
+        `<script>${fixtureRuntime}\nwindow.fixtureKind = ${JSON.stringify(kind)}; window.fixtureRenderer = fixtureRuntime.boot(window.fixtureKind);</script>`);
     const name = `${kind}-config-${++fixtureId}.html`;
     if (transport === 'http') {
       fixtures.set(`/${name}`, html);
@@ -116,25 +126,39 @@ try {
     return pathToFileURL(file).href;
   }
 
-  async function paste(value) {
-    await page.evaluate(text => {
-      const clipboardData = new DataTransfer();
-      clipboardData.setData('text/plain', text);
-      document.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
-    }, typeof value === 'string' ? value : JSON.stringify(value));
+  async function ensureFixture() {
+    if (await page.evaluate(() => Boolean(window.fixtureRenderer))) return;
+    const settings = await page.evaluate(() => ({
+      config: JSON.parse(document.getElementById('structviz-config').textContent),
+      base: location.href,
+    }));
+    const kind = Object.keys(rendererFiles).find(kind => settings.base.includes(rendererFiles[kind]));
+    assert.ok(kind, `Unknown standalone fixture: ${settings.base}`);
+    for (const key of ['dataUrl', 'themeUrl']) {
+      if (settings.config[key]) settings.config[key] = new URL(settings.config[key], settings.base).href;
+    }
+    await page.goto(await rendererURL(kind, settings.config));
+    if (settings.config.dataUrl) await page.waitForFunction(() => fixtureRenderer.data || fixtureRenderer.error);
   }
 
-  async function drop(value, theme = false, name = theme ? 'theme.json' : 'input.js') {
-    await page.evaluate(({ json, theme, name }) => new Promise(resolve => {
-      // File loading is asynchronous; wait for the resulting drawing or error.
-      const observer = new MutationObserver(() => { observer.disconnect(); resolve(); });
-      observer.observe(document.getElementById('viewport'), { childList: true });
-      observer.observe(document.getElementById('error'), { childList: true, attributes: true });
-      const transfer = new DataTransfer();
-      transfer.items.add(new File([json], name, { type: /\.js$/i.test(name) ? 'text/javascript' : 'application/json' }));
-      document.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer, shiftKey: theme }));
-    }), { json: typeof value === 'string' ? value : !theme && /\.js$/i.test(name) ?
-      `window.STRUCTVIZ_DATA = ${JSON.stringify(value)};` : JSON.stringify(value), theme, name });
+  async function initializeData(value) {
+    await ensureFixture();
+    await page.evaluate(data => {
+      const config = { ...fixtureRenderer.config, dataUrl: null };
+      const theme = fixtureRenderer.theme;
+      fixtureRenderer.destroy();
+      document.getElementById('viewport').replaceChildren();
+      document.getElementById('error').textContent = '';
+      window.fixtureRenderer = fixtureRuntime.createRenderer(window.fixtureKind, {
+        viewer: document.getElementById('viewport'), errorBox: document.getElementById('error'),
+        themeElement: document.documentElement, config, data, theme,
+      });
+    }, typeof value === 'string' ? JSON.parse(value) : value);
+  }
+
+  async function setTheme(value) {
+    await ensureFixture();
+    await page.evaluate(theme => fixtureRenderer.setTheme(theme), value);
   }
 
   async function openWithSample(url) {
@@ -147,7 +171,7 @@ try {
       assert.equal(await page.locator('#viewport > svg').count(), 0, 'Renderers must start empty without a data source');
       assert.equal(await page.locator('#error').isVisible(), false);
     }
-    await drop(sample);
+    await initializeData(sample);
     await page.waitForSelector('[data-node="structviz"]');
   }
 
@@ -213,7 +237,7 @@ try {
   for (const kind of ['icicle', 'tree']) {
     for (const direction of ['down', 'right']) {
       await page.goto(await rendererURL(kind, { direction }));
-      await drop(deepTree);
+      await initializeData(deepTree);
       for (const scheme of ['light', 'dark']) {
         await page.emulateMedia({ colorScheme: scheme });
         await assertBackground(scheme === 'light' ? '#ffffff' : '#000000');
@@ -225,15 +249,15 @@ try {
           assert.notEqual(fills[index], fills[index - 1], 'A deep chain must not inherit one color from its top-level branch');
         }
         assert.equal(fills[palette.length], fills[0], 'Tree colors must repeat when the palette is exhausted');
-        await drop({ ...deepTree, vertices: [...deepTree.vertices].reverse() });
+        await initializeData({ ...deepTree, vertices: [...deepTree.vertices].reverse() });
         assert.deepEqual(await treeFills(), fills, 'Vertex array order must not change rooted-tree colors');
       }
-      await drop({ palette: ['#123456', '#abcdef'] }, true);
+      await setTheme({ palette: ['#123456', '#abcdef'] });
       assert.deepEqual(await treeFills(), deepTreeIds.map((_, index) => index % 2 ? '#abcdef' : '#123456'));
-      await drop({ palette: ['#abc'] }, true);
+      await setTheme({ palette: ['#abc'] });
       assert.deepEqual([...new Set(await treeFills())], ['#abc'], 'A single-color custom palette must remain valid');
       if (process.env.STRUCTVIZ_SCREENSHOT_DIR) {
-        await drop({}, true);
+        await setTheme({});
         await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-${kind}-deep-colors-${direction}.png`) });
       }
     }
@@ -249,13 +273,13 @@ try {
       await assertIcicleContrast(page);
       await assertPlainLabels(page);
     }
-    await drop({ foreground: '#123456', palette: ['#000000', '#ffffff'] }, true);
+    await setTheme({ foreground: '#123456', palette: ['#000000', '#ffffff'] });
     await page.emulateMedia({ colorScheme: 'dark' });
     await assertBackground('#000000');
     assert.deepEqual(await page.locator('[data-node] text').evaluateAll(nodes => [...new Set(nodes.map(node => node.getAttribute('fill')))].sort()),
       ['#000000', '#ffffff'], 'Icicle must choose black and white from cell contrast, independently of foreground');
     assert.equal(await page.locator('[data-node="structviz"] text').getAttribute('fill'), '#ffffff');
-    await drop({}, true);
+    await setTheme({});
     assert.equal(await page.locator('[data-node="structviz"] text').getAttribute('fill'), textColor(mergeTheme({}, 'dark').palette[0]));
   }
   await page.emulateMedia({ colorScheme: 'light' });
@@ -264,7 +288,7 @@ try {
     await page.goto(await rendererURL(kind, { dataUrl: `examples/${exampleNames[kind]}.js` }));
     await page.locator('[data-node] text').first().waitFor();
     for (const [background, color] of [['#ffffff', '#000000'], ['#000000', '#ffffff']]) {
-      await drop({ background, foreground: '#ff00ff', muted: '#ff00ff' }, true);
+      await setTheme({ background, foreground: '#ff00ff', muted: '#ff00ff' });
       await assertPlainLabels(page);
       assert.deepEqual(await page.locator('svg text').evaluateAll(nodes => [...new Set(nodes.map(node => node.getAttribute('fill')))]), [color],
         `${kind} node and edge labels must use contrast against the canvas`);
@@ -283,17 +307,17 @@ try {
   await assertPlainLabels(page);
   await assertViewportLayout();
   const fourSets = { ...familySample, sets: [...familySample.sets, { id: 'D', members: [] }] };
-  await paste(fourSets);
+  await initializeData(fourSets);
   assert.match(await page.locator('#error').textContent(), /at most 3 sets/);
-  assert.equal(await page.locator('[data-element]').count(), 8, 'Unsupported Venn data must retain the last valid drawing');
-  await drop({ ...familySample, sets: [{ id: 'bad', members: ['missing'] }] });
+  assert.equal(await page.locator('[data-element]').count(), 0, 'Invalid initial data must leave the instance empty');
+  await initializeData({ ...familySample, sets: [{ id: 'bad', members: ['missing'] }] });
   assert.match(await page.locator('#error').textContent(), /unknown element/);
-  assert.equal(await page.locator('[data-set]').count(), 3);
-  await paste(familySample);
+  assert.equal(await page.locator('[data-set]').count(), 0);
+  await initializeData(familySample);
   assert.equal(await page.locator('#error').isVisible(), false);
-  await drop({ palette: ['#abc'], fontFamily: 'monospace' }, true);
+  await setTheme({ palette: ['#abc'], fontFamily: 'monospace' });
   assert.equal(await page.locator('[data-set] circle').first().getAttribute('stroke'), '#abc');
-  await drop({}, true);
+  await setTheme({});
   for (const scheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: scheme });
     await assertBackground(scheme === 'light' ? '#ffffff' : '#000000');
@@ -305,24 +329,24 @@ try {
       if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-venn-${scheme}-${width}.png`) });
     }
   }
-  await drop({ background: '#5a5a5a', foreground: '#ff00ff', palette: ['#fff'] }, true);
+  await setTheme({ background: '#5a5a5a', foreground: '#ff00ff', palette: ['#fff'] });
   assert.equal(await page.locator('[data-element="a"] text').getAttribute('fill'), '#ffffff');
   assert.equal(await page.locator('[data-element="d"] text').getAttribute('fill'), '#000000');
   assert.equal(await page.locator('[data-element="g"] text').getAttribute('fill'), '#000000');
   assert.equal(await page.locator('[data-element="h"] text').getAttribute('fill'), '#ffffff');
   await assertPlainLabels(page);
-  await drop({}, true);
+  await setTheme({});
   for (let count = 0; count <= 3; count++) {
-    await paste({ elements: [], sets: familySample.sets.slice(0, count).map(set => ({ ...set, members: [] })) });
+    await initializeData({ elements: [], sets: familySample.sets.slice(0, count).map(set => ({ ...set, members: [] })) });
     assert.equal(await page.locator('#error').isVisible(), false);
     assert.equal(await page.locator('[data-universe]').count(), 1);
     assert.equal(await page.locator('[data-set]').count(), count);
   }
-  await paste({ elements: [{ id: '<img src=x onerror=alert(1)>', label: '<script>alert(1)</script>' }], sets: [] });
+  await initializeData({ elements: [{ id: '<img src=x onerror=alert(1)>', label: '<script>alert(1)</script>' }], sets: [] });
   assert.equal(await page.locator('svg script, svg img').count(), 0);
   assert.equal(await page.locator('[data-element] title').textContent(), '<script>alert(1)</script>\nID: <img src=x onerror=alert(1)>\nSets: None (outside all sets)');
   const denseFamily = { elements: Array.from({ length: 1000 }, (_, index) => ({ id: String(index) })), sets: [] };
-  await paste(denseFamily);
+  await initializeData(denseFamily);
   assert.equal(await page.locator('[data-element]').count(), 1000);
   await assertViewportLayout();
   await page.emulateMedia({ colorScheme: 'light' });
@@ -332,11 +356,12 @@ try {
   await page.locator('#visualization').selectOption('venn');
   const venn = page.locator('structviz-venn');
   await venn.locator('[data-element]').first().waitFor();
-  await venn.evaluate(element => { element.config = { ...element.config, dataUrl: null }; });
-  await venn.evaluate((element, data) => { element.data = data; }, fourSets);
-  assert.match(await venn.locator('#error').textContent(), /at most 3 sets/);
-  assert.deepEqual(await venn.evaluate(element => element.data), familySample, 'Rejected updates must retain the valid data property');
-  await venn.evaluate((element, data) => { element.data = data; element.theme = { palette: ['#abc'] }; }, familySample);
+  assert.equal(await venn.evaluate((element, data) => {
+    try { element.data = data; } catch (error) { return /fixed after initialization/.test(error.message); }
+    return false;
+  }, fourSets), true);
+  assert.deepEqual(await venn.evaluate(element => element.data), familySample);
+  await venn.evaluate(element => { element.theme = { palette: ['#abc'] }; });
   const downVenn = await venn.locator('[data-set] circle').evaluateAll(circles => circles.map(circle => [circle.getAttribute('cx'), circle.getAttribute('cy')]));
   await page.getByRole('button', { name: 'Transpose visualization' }).click();
   assert.notDeepEqual(await venn.locator('[data-set] circle').evaluateAll(circles => circles.map(circle => [circle.getAttribute('cx'), circle.getAttribute('cy')])), downVenn);
@@ -350,8 +375,11 @@ try {
   });
   assert.equal(await venn.locator('[data-element]').count(), 8);
   assert.equal(await venn.locator('#error').isVisible(), false);
-  await venn.evaluate(element => { element.data = null; });
-  assert.equal(await venn.locator('svg').count(), 0);
+  assert.equal(await venn.evaluate(element => {
+    try { element.data = null; } catch { return true; }
+    return false;
+  }), true);
+  assert.equal(await venn.locator('[data-element]').count(), 8);
   await context.setOffline(false);
 
   await page.goto(pathToFileURL(path.join(isolated, 'index.html')).href);
@@ -396,7 +424,7 @@ try {
   };
   for (const direction of ['down', 'right']) {
     await page.goto(await rendererURL('icicle', { direction }));
-    await paste(unequalDepths);
+    await initializeData(unequalDepths);
     await page.locator('[data-node="deep.txt"] text').waitFor();
     const leaves = await page.locator('[data-node="shallow.txt"], [data-node="deep.txt"]').evaluateAll((elements, direction) => elements.map(element => {
       const shape = element.querySelector('[data-shape]');
@@ -435,7 +463,7 @@ try {
           } });
         };
       }, extraWidth);
-      await paste({ ...unequalDepths, vertices: unequalDepths.vertices.map(vertex =>
+      await initializeData({ ...unequalDepths, vertices: unequalDepths.vertices.map(vertex =>
         vertex.id === 'deep.txt' ? { ...vertex, label: longLabel } : vertex) });
       await page.waitForFunction(label => document.querySelector('[data-node="deep.txt"] text')?.textContent === label, longLabel);
       const fitted = await page.locator('[data-node="deep.txt"]').evaluate((element, direction) => {
@@ -459,15 +487,15 @@ try {
     for (const direction of ['down', 'right']) {
       await page.goto(await rendererURL(kind, { direction }));
       const label = kind === 'icicle' ? 'iiiiiiiiii' : 'An isolated vertex with a complete descriptive label';
-      await paste({ vertices: [{ id: 'label-fit', label }], edges: [] });
+      await initializeData({ vertices: [{ id: 'label-fit', label }], edges: [] });
       await page.locator('[data-node="label-fit"] text').waitFor();
       assert.equal(await page.locator('[data-node="label-fit"] text').textContent(), label,
         `${kind}/${direction} must show the complete label when its measured width fits`);
       await assertViewportLayout();
       for (const fontFamily of ['system-ui', 'monospace', 'serif']) {
-        await drop({ fontFamily, fontSize: 20 }, true);
+        await setTheme({ fontFamily, fontSize: 20 });
         const longLabel = 'WWW 中文 e\u0301 👩‍🔬 '.repeat(80);
-        await paste({ vertices: [{ id: 'label-fit', label: longLabel }], edges: [] });
+        await initializeData({ vertices: [{ id: 'label-fit', label: longLabel }], edges: [] });
         const fit = await page.locator('[data-node="label-fit"]').evaluate((element, kind) => {
           const text = element.querySelector('text');
           const shape = element.querySelector('[data-shape]');
@@ -479,15 +507,15 @@ try {
         else assert.ok(fit.text.endsWith('…'), 'Oversized labels must still be shortened');
         assert.ok(fit.width <= fit.available + 0.5, `Measured ${fontFamily} text must stay inside its available width`);
         if (kind === 'icicle') {
-          await paste({ vertices: [{ id: 'internal-root', label: longLabel }, { id: 'leaf' }],
+          await initializeData({ vertices: [{ id: 'internal-root', label: longLabel }, { id: 'leaf' }],
             edges: [{ source: 'internal-root', target: 'leaf' }] });
           assert.ok((await page.locator('[data-node] text').first().textContent()).endsWith('…'),
             'Internal labels must still fit the fixed layer bounds');
         }
       }
       if (kind !== 'icicle') {
-        await drop({}, true);
-        await paste(star('label-group', Array.from({ length: 4 }, (_, index) => ({
+        await setTheme({});
+        await initializeData(star('label-group', Array.from({ length: 4 }, (_, index) => ({
           id: `neighbor-${index}`, label: 'A long descriptive label beside another vertex',
         }))));
         const labels = await page.locator('[data-node] text').evaluateAll(elements => elements.map(element => {
@@ -508,11 +536,11 @@ try {
     await context.setOffline(true);
     const url = pathToFileURL(path.join(isolated, 'dist', rendererFiles[kind])).href;
     await openWithSample(url);
-    await paste(minimal);
+    await initializeData(minimal);
     await page.reload();
     await page.waitForSelector('svg [data-node="structviz"]');
     assert.equal(await page.locator('[data-node="root"]').count(), 0, 'Reloading must reload external data rather than session imports');
-    await drop(sample);
+    await initializeData(sample);
     await page.waitForSelector('svg [data-node="structviz"]');
     assert.equal(await page.locator('svg [data-node]').count(), 13);
     await assertMinimalPage();
@@ -521,7 +549,7 @@ try {
     await assertBackground('#000000');
     assert.equal(await page.locator('[data-node="structviz"] [data-shape]').getAttribute('fill'), mergeTheme({}, 'dark').palette[0]);
     assert.equal(await page.evaluate(() => document.documentElement.style.colorScheme), 'dark');
-    await drop({ palette: ['#abc'], tree: { linkWidth: 3 } }, true);
+    await setTheme({ palette: ['#abc'], tree: { linkWidth: 3 } });
     await page.emulateMedia({ colorScheme: 'light' });
     await assertBackground('#ffffff');
     assert.equal(await page.locator('[data-node="structviz"] [data-shape]').getAttribute('fill'), '#abc');
@@ -533,46 +561,36 @@ try {
     await assertBackground('#000000');
     assert.equal(await page.locator('[data-node="structviz"] [data-shape]').getAttribute('fill'), '#abc');
     if (kind === 'tree') assert.equal(await page.locator('svg path').first().getAttribute('stroke'), '#737373');
-    await drop({ background: '#121212', foreground: '#fafafa' }, true);
+    await setTheme({ background: '#121212', foreground: '#fafafa' });
     await page.emulateMedia({ colorScheme: 'light' });
     await assertBackground('#121212');
     assert.equal(await page.evaluate(() => document.documentElement.style.colorScheme), 'dark');
-    await drop({}, true);
+    await setTheme({});
     await assertBackground('#ffffff');
-    await drop(minimal);
+    await initializeData(minimal);
     await page.waitForSelector('svg [data-node="root"]');
     assert.equal(await page.locator('svg [data-node]').count(), 6);
     assert.match(await page.locator('[data-node="A"] title').textContent(), /ID: A.*Leaves: 2/s);
     const beforeClick = await page.locator('#viewport').innerHTML();
     await page.locator('[data-node="A"] [data-shape]').dblclick();
     assert.equal(await page.locator('#viewport').innerHTML(), beforeClick, 'Nodes must not select or focus subtrees');
-    await paste({ vertices: [{ id: '<script>alert(1)</script>', label: '<img src=x onerror=alert(1)>' }], edges: [] });
+    await initializeData({ vertices: [{ id: '<script>alert(1)</script>', label: '<img src=x onerror=alert(1)>' }], edges: [] });
     assert.match(await page.locator('svg title').textContent(), /<img src=x onerror=alert\(1\)>/);
     assert.equal(await page.locator('#viewport img').count(), 0);
-    await paste(minimal);
-    await paste('{');
-    await page.waitForSelector('#error:not([hidden])');
-    assert.match(await page.locator('#error').textContent(), /not valid JSON/);
-    assert.equal(await page.locator('svg [data-node]').count(), 6);
-    await page.emulateMedia({ colorScheme: 'dark' });
-    await assertBackground('#000000');
-    assert.match(await page.locator('#error').textContent(), /not valid JSON/);
-    assert.equal(await page.locator('#error').evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(26, 26, 26)');
-    await page.emulateMedia({ colorScheme: 'light' });
-    await assertBackground('#ffffff');
-    await paste({ vertices: [{ id: 'bad' }, { id: 'bad' }], edges: [] });
+    await initializeData(minimal);
+    await initializeData({ vertices: [{ id: 'bad' }, { id: 'bad' }], edges: [] });
     assert.match(await page.locator('#error').textContent(), /Duplicate/);
-    await drop({ background: '#000000' }, true);
+    await setTheme({ background: '#000000' });
     await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--background') === '#000000');
-    assert.equal(await page.locator('svg>rect').getAttribute('fill'), '#000000');
+    assert.equal(await page.locator('svg').count(), 0);
     assert.match(await page.locator('#error').textContent(), /Duplicate/, 'A theme must not clear a data error');
-    await drop(minimal);
+    await initializeData(minimal);
     assert.equal(await page.locator('#error').isVisible(), false);
-    await drop({ background: 'invalid' }, true);
+    await setTheme({ background: 'invalid' });
     await page.waitForSelector('#error:not([hidden])');
     assert.match(await page.locator('#error').textContent(), /Invalid theme/);
     assert.equal(await page.locator('svg>rect').getAttribute('fill'), '#000000');
-    await drop({}, true);
+    await setTheme({});
     assert.equal(await page.locator('#error').isVisible(), false);
     assert.equal(requests.length, 0, 'Standalone renderer must make no HTTP requests');
     await assertMinimalPage();
@@ -609,13 +627,13 @@ try {
       assert.ok(Number(after) < Number(before), 'Rightward icicles must adapt to the available height');
       await assertViewportLayout();
     }
-    await paste(star('dense', Array.from({ length: 4999 }, (_, index) => ({ id: `dense-${index}` }))));
+    await initializeData(star('dense', Array.from({ length: 4999 }, (_, index) => ({ id: `dense-${index}` }))));
     assert.equal(await page.locator('[data-node]').count(), 5000);
     await assertViewportLayout();
     if (kind === 'icicle') assert.equal(await page.locator('[data-node="dense-0"] text').count(), 0, 'Thin horizontal strips must omit crowded labels');
 
     const deep = chainData([...Array.from({ length: 29 }, (_, index) => `depth-${index}`), 'last-depth']);
-    await paste(deep);
+    await initializeData(deep);
     await page.locator('#viewport').evaluate(element => element.scrollTo(0, 0));
     const geometry = await assertViewportLayout();
     assert.ok(geometry.width > geometry.viewportWidth, 'Deep rightward trees must overflow horizontally');
@@ -675,10 +693,10 @@ try {
       assert.match(await page.locator('[data-source="events"][data-target="events"] path').getAttribute('d'), /C/);
       assert.match(await page.locator('[data-source="client"][data-target="gateway"] title').textContent(), /request/);
       assert.match(await page.locator('[data-source="events"][data-target="events"] title').textContent(), /retry/);
-      await paste({ ...data, edges: data.edges.map((edge, index) => index === 0 ? { ...edge, label: 42 } : edge) });
+      await initializeData({ ...data, edges: data.edges.map((edge, index) => index === 0 ? { ...edge, label: 42 } : edge) });
       assert.match(await page.locator('#error').textContent(), /Invalid graph/);
-      assert.equal(await page.locator('[data-edge]').count(), data.edges.length);
-      await paste(data);
+      assert.equal(await page.locator('[data-edge]').count(), 0);
+      await initializeData(data);
     }
     const coordinates = await page.locator('[data-shape]').evaluateAll(nodes => nodes.map(node => [node.getAttribute('cx'), node.getAttribute('cy')]));
     for (const scheme of ['light', 'dark']) {
@@ -688,27 +706,27 @@ try {
         'Theme changes must not rerun graph layout');
       if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({ path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-${kind}-${scheme}.png`) });
     }
-    await drop({ graph: { edgeColor: '#abc', edgeWidth: 3 } }, true);
+    await setTheme({ graph: { edgeColor: '#abc', edgeWidth: 3 } });
     assert.equal(await page.locator('[data-edge] path').first().getAttribute('stroke'), '#abc');
     assert.equal(await page.locator('[data-edge] path').first().getAttribute('stroke-width'), '3');
     await page.emulateMedia({ colorScheme: 'light' });
     await assertBackground('#ffffff');
     assert.equal(await page.locator('[data-edge] path').first().getAttribute('stroke'), '#abc');
-    await drop({}, true);
-    await paste({ vertices: data.vertices, edges: [{ source: data.vertices[0].id, target: 'missing' }] });
+    await setTheme({});
+    await initializeData({ vertices: data.vertices, edges: [{ source: data.vertices[0].id, target: 'missing' }] });
     assert.match(await page.locator('#error').textContent(), /unknown node/);
-    assert.equal(await page.locator('[data-edge]').count(), data.edges.length, 'Invalid data must retain the graph');
+    assert.equal(await page.locator('[data-edge]').count(), 0, 'Invalid initial data must leave the graph empty');
     if (kind === 'dag') {
-      await paste(graphSamples['digraph']);
+      await initializeData(graphSamples['digraph']);
       assert.match(await page.locator('#error').textContent(), /directed cycle/);
-      assert.equal(await page.locator('[data-node]').count(), data.vertices.length);
+      assert.equal(await page.locator('[data-node]').count(), 0);
     }
-    await paste({ vertices: [{ id: '<script>', label: '<img src=x onerror=alert(1)>' }], edges: kind === 'dag' ? [] : [{ source: '<script>', target: '<script>', label: '<svg onload=alert(1)>' }] });
+    await initializeData({ vertices: [{ id: '<script>', label: '<img src=x onerror=alert(1)>' }], edges: kind === 'dag' ? [] : [{ source: '<script>', target: '<script>', label: '<svg onload=alert(1)>' }] });
     assert.equal(await page.locator('[data-node]').count(), 1);
     assert.equal(await page.locator('#viewport img, #viewport script, #viewport svg svg').count(), 0);
-    await paste({ vertices: [], edges: [] });
+    await initializeData({ vertices: [], edges: [] });
     assert.equal(await page.locator('svg').count(), 0, 'An empty graph clears the drawing');
-    await paste(data);
+    await initializeData(data);
     assert.equal(await page.locator('#error').isVisible(), false);
     await page.setViewportSize({ width: 390, height: 650 });
     await page.waitForTimeout(150);
@@ -720,12 +738,12 @@ try {
     assert.equal(await page.locator('#error').isVisible(), false);
 
     await page.goto(await rendererURL(kind, { direction: 'right' }));
-    await paste(data);
+    await initializeData(data);
     if (kind === 'dag') {
       const positions = await page.locator('[data-shape]').evaluateAll(nodes => Object.fromEntries(nodes.map(node => [node.parentNode.getAttribute('data-node'), Number(node.getAttribute('cx'))])));
       for (const edge of data.edges) assert.ok(positions[edge.target] > positions[edge.source], 'Every DAG edge must advance in the selected direction');
       const chain = { vertices: Array.from({ length: 300 }, (_, index) => ({ id: `chain-${index}` })), edges: Array.from({ length: 299 }, (_, index) => ({ source: `chain-${index}`, target: `chain-${index + 1}` })) };
-      await paste(chain);
+      await initializeData(chain);
       assert.equal(await page.locator('[data-node]').count(), 300);
       await page.locator('#viewport').evaluate(element => { element.scrollLeft = element.scrollWidth; });
       assert.equal(await page.locator('[data-node="chain-299"]').evaluate(element => {
@@ -745,10 +763,10 @@ try {
     assert.equal(await page.locator('#error').isVisible(), false, 'Tree JS data must be directly compatible with all graph views');
   }
   await page.goto(await rendererURL('tree', { dataUrl: null }));
-  await paste('{"id":"legacy","children":[{"id":"child"}]}');
+  await initializeData('{"id":"legacy","children":[{"id":"child"}]}');
   await page.waitForSelector('#error:not([hidden])');
   assert.match(await page.locator('#error').textContent(), /Invalid tree data/);
-  await paste(sample);
+  await initializeData(sample);
   await page.locator('[data-node="structviz"]').waitFor();
   assert.equal(await page.locator('#error').isVisible(), false);
 
@@ -758,64 +776,44 @@ try {
     'non-json.js': 'window.STRUCTVIZ_DATA = {vertices:[{id:"non-json",attributes:{value:Infinity}}],edges:[]};',
     'syntax-error.js': 'window.STRUCTVIZ_DATA = ;',
     'runtime-error.js': 'throw new Error("Example data failed");',
-    'first-data.js': 'window.STRUCTVIZ_DATA = {vertices:[{id:"first-script"}],edges:[]};',
+    'first-data.js': 'window.initialScriptLoads = (window.initialScriptLoads ?? 0) + 1; window.STRUCTVIZ_DATA = {vertices:[{id:"first-script"}],edges:[]};',
     'second-data.js': 'window.STRUCTVIZ_DATA = {vertices:[{id:"second-script"},{id:"second-child"}],edges:[{"source": "second-script", "target": "second-child"}]};',
   };
   for (const [name, source] of Object.entries(scriptFixtures)) await writeFile(path.join(isolated, name), source);
+  async function assertIgnoresImports(scope, expectedData = null) {
+    const result = await scope.evaluate(element => {
+      const target = element ?? document;
+      const root = element?.shadowRoot ?? document;
+      const before = root.querySelector('#viewport').innerHTML;
+      window.droppedScriptExecuted = false;
+      const transfer = new DataTransfer();
+      transfer.items.add(new File(['window.droppedScriptExecuted = true; window.STRUCTVIZ_DATA = {vertices:[{id:"replacement"}],edges:[]};'], 'data.js'));
+      const drop = new DragEvent('drop', { dataTransfer: transfer, bubbles: true, cancelable: true });
+      const pasteData = new DataTransfer();
+      pasteData.setData('text/plain', '{"vertices":[{"id":"replacement"}],"edges":[]}');
+      const paste = new ClipboardEvent('paste', { clipboardData: pasteData, bubbles: true, cancelable: true });
+      const dragover = new DragEvent('dragover', { dataTransfer: transfer, bubbles: true, cancelable: true });
+      target.dispatchEvent(dragover);
+      target.dispatchEvent(drop);
+      target.dispatchEvent(paste);
+      const themeDrop = new DragEvent('drop', { dataTransfer: transfer, shiftKey: true, bubbles: true, cancelable: true });
+      target.dispatchEvent(themeDrop);
+      return { before, consumed: [dragover, drop, paste, themeDrop].some(event => event.defaultPrevented) };
+    });
+    await page.waitForTimeout(30);
+    assert.equal(result.consumed, false, 'The renderer must not consume drop or paste events');
+    assert.equal(await page.evaluate(() => droppedScriptExecuted), false, 'Dropped JS must never execute');
+    const current = scope === page ? page.locator('#viewport') : scope.locator('#viewport');
+    assert.equal(await current.innerHTML(), result.before, 'Drop and paste must leave the diagram unchanged');
+    if (expectedData) assert.deepEqual(await scope.evaluate(element => element.data), expectedData);
+  }
   for (const kind of allKinds) {
-    await page.goto(await rendererURL(kind, { dataUrl: null }));
-    const source = await readFile(path.join(root, 'examples', `${exampleNames[kind]}.js`), 'utf8');
-    await drop(source, false, `${exampleNames[kind]}.js`);
-    const expected = kind === 'venn' ? '[data-element]' : '[data-node]';
-    assert.ok(await page.locator(expected).count() > 0, `${kind} must render a dropped canonical JS example offline`);
+    await page.goto(pathToFileURL(path.join(isolated, 'dist', rendererFiles[kind])).href);
+    await page.locator(kind === 'venn' ? '[data-element]' : '[data-node]').first().waitFor();
+    await assertIgnoresImports(page);
     assert.equal(await page.locator('#error').isVisible(), false);
-    assert.equal(await page.evaluate(() => 'STRUCTVIZ_DATA' in window), false, 'Dropped scripts must release their captured global');
-    const drawing = await page.locator('#viewport').innerHTML();
-    const data = kind === 'venn' ? familySample : graphSamples[kind] ?? sample;
-    await drop(data, false, 'data.json');
-    assert.match(await page.locator('#error').textContent(), /Only .js data files/);
-    assert.equal(await page.locator('#viewport').innerHTML(), drawing, 'Rejected JSON drops must preserve the last valid drawing');
-    await drop(source, false, `${exampleNames[kind]}.js`);
-    assert.equal(await page.locator('#error').isVisible(), false, 'A valid JS drop must clear the rejection');
+    assert.equal(await page.evaluate(() => 'STRUCTVIZ_DATA' in window), false, 'Initial scripts must release their captured global');
   }
-  await page.goto(await rendererURL('tree', { dataUrl: null }));
-  await page.evaluate(() => {
-    window.STRUCTVIZ_DATA = { owner: 'parent' };
-    window.activeDataBlobs = new Set();
-    const create = URL.createObjectURL.bind(URL);
-    const revoke = URL.revokeObjectURL.bind(URL);
-    URL.createObjectURL = blob => { const url = create(blob); activeDataBlobs.add(url); return url; };
-    URL.revokeObjectURL = url => { activeDataBlobs.delete(url); revoke(url); };
-  });
-  await drop(scriptFixtures['first-data.js'], false, 'data.JS');
-  await page.locator('[data-node="first-script"]').waitFor();
-  await drop(scriptFixtures['second-data.js'], false, 'data.txt');
-  assert.match(await page.locator('#error').textContent(), /Only .js data files/);
-  await drop(JSON.stringify(minimal), false, 'data.js');
-  assert.match(await page.locator('#error').textContent(), /Data script failed|must assign window.STRUCTVIZ_DATA/);
-  assert.equal(await page.locator('[data-node="first-script"]').count(), 1, 'Raw JSON renamed to JS must not be accepted as a data script');
-  for (const [name, message] of [
-    ['no-data.js', /must assign window.STRUCTVIZ_DATA/],
-    ['invalid-data.js', /Duplicate/],
-    ['non-json.js', /JSON-compatible/],
-    ['syntax-error.js', /Data script failed/],
-    ['runtime-error.js', /Data script failed/],
-  ]) {
-    await drop(scriptFixtures[name], false, name);
-    assert.match(await page.locator('#error').textContent(), message);
-    assert.equal(await page.locator('[data-node="first-script"]').count(), 1, 'Invalid dropped scripts must preserve the last valid drawing');
-    assert.deepEqual(await page.evaluate(() => window.STRUCTVIZ_DATA), { owner: 'parent' });
-    assert.equal(await page.evaluate(() => activeDataBlobs.size), 0, 'Dropped script Blob URLs must be released');
-    assert.equal(await page.locator('script[src^="blob:"]').count(), 0);
-  }
-  await drop(scriptFixtures['second-data.js'], true, 'theme.js');
-  assert.match(await page.locator('#error').textContent(), /not valid JSON/);
-  assert.equal(await page.locator('[data-node="first-script"]').count(), 1, 'Shift-drop must continue to accept only JSON themes');
-  await drop({}, true);
-  await drop({ palette: ['#abc'] }, true);
-  assert.equal(await page.locator('[data-node="first-script"] [data-shape]').getAttribute('fill'), '#abc');
-  await drop(minimal);
-  assert.equal(await page.locator('#error').isVisible(), false);
   for (const [name, message] of [
     ['missing.js', /Could not load data script/],
     ['no-data.js', /must assign window.STRUCTVIZ_DATA/],
@@ -828,21 +826,17 @@ try {
     await page.waitForSelector('#error:not([hidden])');
     assert.match(await page.locator('#error').textContent(), message);
     assert.equal(await page.locator('svg').count(), 0, 'Failed scripts must not reuse other script payloads');
-    await drop(minimal);
+    await initializeData(minimal);
     await page.locator('[data-node="root"]').waitFor();
     assert.equal(await page.locator('#error').isVisible(), false);
   }
   await page.goto(await rendererURL('tree', { dataUrl: null }));
-  assert.equal(await page.locator('svg').count(), 0, 'A standalone copy can still start empty and import JS');
+  assert.equal(await page.locator('svg').count(), 0, 'A standalone copy with no source remains empty');
   assert.equal(await page.locator('#error').isVisible(), false);
-  await drop(minimal);
+  await initializeData(minimal);
   await page.locator('[data-node="root"]').waitFor();
 
   await context.setOffline(false);
-  await page.goto(await rendererURL('tree', { dataUrl: null }, 'http'));
-  await drop(scriptFixtures['first-data.js'], false, 'data.js');
-  await page.locator('[data-node="first-script"]').waitFor();
-  assert.equal(await page.locator('#error').isVisible(), false, 'JS drop must also work on hosted pages');
   for (const kind of kinds) {
     await page.goto(`${base}/${rendererFiles[kind]}`);
     await page.waitForSelector(`[data-node="${graphSamples[kind]?.vertices[0].id ?? 'structviz'}"]`);
@@ -869,23 +863,18 @@ try {
   assert.match(await page.locator('#error').textContent(), /Unknown renderer setting: direciton/);
   await page.goto(await rendererURL('icicle', { dataUrl: 'tree.json' }));
   await page.waitForSelector('#error:not([hidden])');
-  assert.match(await page.locator('#error').textContent(), /HTTP\(S\).*drop/s);
-  await page.goto(await rendererURL('icicle', { dataUrl: 'slow.json' }, 'http'));
-  assert.equal(await page.locator('#viewport > svg').count(), 0, 'Pending data loading must not show fallback data');
-  await drop(minimal);
-  await page.waitForSelector('[data-node="root"]');
-  await page.waitForTimeout(650);
-  assert.equal(await page.locator('[data-node="late"]').count(), 0, 'Stale requests must not replace a newer file');
-  await page.goto(await rendererURL('icicle', { dataUrl: 'slow.js' }, 'http'));
-  await drop(minimal);
-  await page.locator('[data-node="root"]').waitFor();
-  await page.waitForTimeout(650);
-  assert.equal(await page.locator('[data-node="late-script"]').count(), 0, 'Stale data scripts must not replace a newer JS import');
-  assert.equal(await page.locator('#error').isVisible(), false);
+  assert.match(await page.locator('#error').textContent(), /HTTP\(S\).*local JS/s);
+  for (const [source, id] of [['slow.json', 'late'], ['slow.js', 'late-script']]) {
+    await page.goto(await rendererURL('icicle', { dataUrl: source }, 'http'), { waitUntil: 'domcontentloaded' });
+    assert.equal(await page.locator('#viewport > svg').count(), 0, 'Initial source loading may be asynchronous');
+    await assertIgnoresImports(page);
+    await page.locator(`[data-node="${id}"]`).waitFor();
+    assert.equal(await page.locator('[data-node="replacement"]').count(), 0);
+  }
 
   for (const kind of ['icicle', 'tree']) {
     await openWithSample(`${base}/${rendererFiles[kind]}`);
-    await paste(star('large', Array.from({ length: 4999 }, (_, index) => ({ id: `node-${index}` }))));
+    await initializeData(star('large', Array.from({ length: 4999 }, (_, index) => ({ id: `node-${index}` }))));
     assert.equal(await page.locator('svg [data-node]').count(), 5000);
     await assertMinimalPage();
     await openWithSample(`${base}/${rendererFiles[kind]}`);
@@ -926,12 +915,12 @@ try {
       assert.equal(await page.locator('[data-node="structviz"] [data-shape]').getAttribute('height'), '61', 'Internal layers must retain their height');
     }
 
-    await paste({ vertices: [{ id: 'single', label: 'A single node with a long label' }], edges: [] });
+    await initializeData({ vertices: [{ id: 'single', label: 'A single node with a long label' }], edges: [] });
     await assertViewportLayout();
     await assertMinimalPage();
 
     const deep = chainData(Array.from({ length: 30 }, (_, index) => `deep-${index}`));
-    await paste(deep);
+    await initializeData(deep);
     const deepGeometry = await assertViewportLayout();
     assert.ok(deepGeometry.height > deepGeometry.viewportHeight);
     assert.ok(Math.abs(deepGeometry.y - 24) < 1, 'Deep trees must start at the top margin');
@@ -940,7 +929,7 @@ try {
     const viewportBottom = await page.locator('#viewport').evaluate(element => element.getBoundingClientRect().top + element.clientHeight);
     assert.ok(lastBottom <= viewportBottom - 23, 'The final node must be reachable with its bottom margin');
 
-    await paste(star('wide', Array.from({ length: 30 }, (_, index) => ({ id: `wide-${index}` }))));
+    await initializeData(star('wide', Array.from({ length: 30 }, (_, index) => ({ id: `wide-${index}` }))));
     await page.locator('#viewport').evaluate(element => element.scrollTo(0, 0));
     const wideGeometry = await assertViewportLayout();
     if (kind === 'tree') {
@@ -997,18 +986,55 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.style.cssText), '', 'Components must not change the document theme');
   assert.equal(await page.evaluate(() => first.config.direction), 'right', 'Properties assigned before registration must survive upgrade');
   assert.equal(await page.locator('#first').locator('[data-node="root"] [data-shape]').getAttribute('fill'), '#abc');
-  await page.evaluate(() => { first.data = {vertices:[{id:'updated'},{id:'child'}],edges:[{ source: 'updated', target: 'child' }]}; });
-  assert.equal(await page.locator('#first').locator('[data-node]').count(), 2);
-  assert.equal(await page.locator('#second').locator('[data-node]').count(), 6, 'Instance updates must remain independent');
+  for (const value of [{ vertices: [{ id: 'updated' }], edges: [] }, null]) {
+    assert.equal(await page.evaluate(data => {
+      try { first.data = data; } catch (error) { return /fixed after initialization/.test(error.message); }
+      return false;
+    }, value), true);
+  }
+  assert.deepEqual(await page.evaluate(() => first.data), minimal);
+  assert.equal(await page.locator('#first').locator('[data-node]').count(), 6);
+  assert.equal(await page.locator('#second').locator('[data-node]').count(), 6);
+  assert.equal(await page.locator('#first').getAttribute('tabindex'), null);
+  assert.equal(await page.evaluate(() => Object.isFrozen(first.data) && Object.isFrozen(first.data.vertices[0])), true);
+  assert.equal(await page.evaluate(() => {
+    const original = first.data.vertices[0].label;
+    Reflect.set(first.data.vertices[0], 'label', 'mutated');
+    first.config = { ...first.config, direction: 'down' };
+    return first.data.vertices[0].label === original;
+  }), true, 'Nested mutations must not change the data snapshot');
+  const ownedSnapshot = await page.evaluate(() => {
+    const original = { vertices: [{ id: 'owned', label: 'Original', attributes: { value: 1 } }], edges: [] };
+    const element = document.createElement('structviz-tree');
+    element.data = original;
+    element.config = { dataUrl: 'missing.js' };
+    document.body.append(element);
+    original.vertices[0].label = 'Changed';
+    original.vertices[0].attributes.value = 2;
+    element.config = { ...element.config, direction: 'right' };
+    const result = { label: element.data.vertices[0].label, value: element.data.vertices[0].attributes.value,
+      callerFrozen: Object.isFrozen(original.vertices[0]), error: element.error,
+      title: element.shadowRoot.querySelector('[data-node] title').textContent };
+    element.remove();
+    return result;
+  });
+  assert.equal(ownedSnapshot.label, 'Original');
+  assert.equal(ownedSnapshot.value, 1);
+  assert.equal(ownedSnapshot.callerFrozen, false, 'Snapshotting must not freeze the caller object');
+  assert.equal(ownedSnapshot.error, null, 'Initial property data must take precedence over dataUrl');
+  assert.match(ownedSnapshot.title, /^Original/);
+  await assertIgnoresImports(page.locator('#first'), minimal);
+  await assertIgnoresImports(page.locator('#second'), minimal);
+  await page.evaluate(() => { first.config = { ...first.config, direction: 'right' }; });
   await page.evaluate(() => { first.config = {direction:'up'}; });
   assert.match(await page.locator('#first').locator('#error').textContent(), /direction must/);
   assert.equal(await page.evaluate(() => first.config.direction), 'right', 'Invalid config must preserve the previous layout');
   assert.equal(await page.locator('#second').locator('#error').isVisible(), false);
   assert.equal(await page.evaluate(() => widgetErrors.at(-1).id), 'first');
-  await page.evaluate(() => { first.config = {direction:'down',sizing:'leaves'}; first.data = {vertices:[{id:'bad'},{id:'bad'}],edges:[]}; });
-  assert.match(await page.evaluate(() => first.error.message), /Duplicate/);
-  assert.equal(await page.locator('#first').locator('[data-node="updated"]').count(), 1);
-  await page.evaluate(() => { first.data = {vertices:[{id:'valid'}],edges:[]}; });
+  await page.evaluate(() => { first.config = {direction:'down',sizing:'leaves',dataUrl:'first-data.js'}; });
+  assert.match(await page.evaluate(() => first.error.message), /dataUrl is fixed/);
+  assert.deepEqual(await page.evaluate(() => first.data), minimal);
+  await page.evaluate(() => { first.config = {direction:'down',sizing:'leaves'}; });
   assert.equal(await page.locator('#first').locator('#error').isVisible(), false);
   assert.equal(await page.evaluate(() => first.error), null);
   await page.evaluate(() => {
@@ -1020,45 +1046,26 @@ try {
   });
   await page.emulateMedia({ colorScheme:'dark' });
   await page.waitForFunction(() => second.shadowRoot.querySelector('svg > rect').getAttribute('fill') === '#000000');
-  assert.equal(await page.locator('#first').locator('[data-node="valid"] [data-shape]').getAttribute('fill'), '#abc');
+  assert.equal(await page.locator('#first').locator('[data-node="root"] [data-shape]').getAttribute('fill'), '#abc');
   await page.evaluate(() => { second.theme = {background:'#fff',foreground:'#111'}; });
   assert.equal(await page.locator('#second').locator('svg > rect').getAttribute('fill'), '#fff');
   assert.equal(await page.evaluate(() => second.style.colorScheme), 'light');
   await page.evaluate(() => { second.theme = {}; });
   assert.equal(await page.locator('#second').locator('svg > rect').getAttribute('fill'), '#000000');
 
-  await page.evaluate(() => {
-    const clipboardData = new DataTransfer();
-    clipboardData.setData('text/plain', '{"vertices":[{"id":"parent-paste"}],"edges":[]}');
-    const event = new ClipboardEvent('paste', {clipboardData,bubbles:true,cancelable:true});
-    document.getElementById('notes').dispatchEvent(event);
-    window.parentPasteConsumed = event.defaultPrevented;
-  });
-  assert.equal(await page.evaluate(() => parentPasteConsumed), false, 'Parent text input must not be consumed by a component');
-  await page.evaluate(() => {
-    const clipboardData = new DataTransfer();
-    clipboardData.setData('text/plain', '{"vertices":[{"id":"component-paste"}],"edges":[]}');
-    first.dispatchEvent(new ClipboardEvent('paste', {clipboardData,bubbles:true,cancelable:true}));
-  });
-  assert.equal(await page.locator('#first').locator('[data-node="component-paste"]').count(), 1);
-  assert.equal(await page.locator('#second').locator('[data-node]').count(), 6);
-  await page.evaluate(() => {
-    const dataTransfer = new DataTransfer();
-    dataTransfer.items.add(new File(['window.STRUCTVIZ_DATA = {"vertices":[{"id":"component-drop"}],"edges":[]};'], 'data.js'));
-    second.dispatchEvent(new DragEvent('drop', {dataTransfer,bubbles:true,cancelable:true}));
-  });
-  await page.locator('#second').locator('[data-node="component-drop"]').waitFor();
-  assert.equal(await page.locator('#first').locator('[data-node="component-paste"]').count(), 1);
-
-  await page.evaluate(() => { first.style.display='none'; first.data={vertices:[{id:'revealed'}],edges:[]}; });
+  await page.evaluate(() => { first.style.display='none'; });
   await page.evaluate(() => { first.style.display='block'; first.style.height='240px'; });
-  await page.locator('#first').locator('[data-node="revealed"]').waitFor();
+  await page.locator('#first').locator('[data-node="root"]').waitFor();
   assert.equal(await page.locator('#first').evaluate(element => element.shadowRoot.getElementById('viewport').clientHeight), 240);
-  await page.evaluate(() => { first.remove(); document.querySelector('.views').append(first); first.data={vertices:[{id:'reconnected'}],edges:[]}; });
-  await page.locator('#first').locator('[data-node="reconnected"]').waitFor();
-  assert.equal(await page.locator('#first').locator('[data-node]').count(), 1);
-  await page.evaluate(() => { first.data=null; });
-  assert.equal(await page.locator('#first').locator('svg').count(), 0, 'Null data must clear a component');
+  assert.equal(await page.evaluate(() => {
+    first.remove();
+    let rejected = false;
+    try { first.data = null; } catch { rejected = true; }
+    document.querySelector('.views').append(first);
+    return rejected;
+  }), true, 'Disconnecting must not unlock the data setter');
+  await page.locator('#first').locator('[data-node="root"]').waitFor();
+  assert.equal(await page.locator('#first').locator('[data-node]').count(), 6);
   await page.evaluate(() => {
     window.rejectedWidget = document.createElement('structviz-icicle');
     rejectedWidget.data = {vertices:[{id:'duplicate'},{id:'duplicate'}],edges:[]};
@@ -1067,7 +1074,7 @@ try {
   });
   assert.equal(await page.evaluate(() => rejectedWidget.isConnected),false);
   assert.equal(await page.evaluate(() => rejectedWidget.error),null,'An error handler removing a new component must leave no live renderer');
-  await page.evaluate(data => { first.data=data; second.data=data; second.config={direction:'right'}; }, minimal);
+  await page.evaluate(() => { second.config={direction:'right'}; });
   await page.setViewportSize({width:1100,height:700});
   await page.waitForTimeout(150);
   if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({path:path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR,'structviz-components.png')});
@@ -1075,54 +1082,54 @@ try {
 
   await page.evaluate(() => {
     window.STRUCTVIZ_DATA = { owner: 'parent' };
-    first.config = { dataUrl: 'first-data.js' };
-    second.config = { dataUrl: 'second-data.js' };
-  });
-  await page.locator('#first').locator('[data-node="first-script"]').waitFor();
-  await page.locator('#second').locator('[data-node="second-script"]').waitFor();
-  assert.equal(await page.locator('#first').locator('[data-node]').count(), 1);
-  assert.equal(await page.locator('#second').locator('[data-node]').count(), 2);
-  assert.deepEqual(await page.evaluate(() => window.STRUCTVIZ_DATA), { owner: 'parent' }, 'Data loads must restore the parent global');
-  await page.evaluate(() => {
-    for (const [element, id] of [[first, 'first-drop-script'], [second, 'second-drop-script']]) {
-      const dataTransfer = new DataTransfer();
-      dataTransfer.items.add(new File([`window.STRUCTVIZ_DATA = ${JSON.stringify({ vertices: [{ id }], edges: [] })};`], 'data.js'));
-      element.dispatchEvent(new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true }));
+    for (const [id, url] of [['script-first', 'first-data.js'], ['script-second', 'second-data.js']]) {
+      const element = document.createElement('structviz-tree');
+      element.id = id;
+      element.config = { dataUrl: url };
+      document.querySelector('.views').append(element);
     }
   });
-  await page.locator('#first').locator('[data-node="first-drop-script"]').waitFor();
-  await page.locator('#second').locator('[data-node="second-drop-script"]').waitFor();
-  assert.deepEqual(await page.evaluate(() => window.STRUCTVIZ_DATA), { owner: 'parent' }, 'Concurrent JS drops must restore the parent global');
-  await page.evaluate(() => { first.config = { dataUrl: 'no-data.js' }; });
-  await page.locator('#first').locator('#error:not([hidden])').waitFor();
-  assert.match(await page.locator('#first').locator('#error').textContent(), /must assign/);
-  assert.equal(await page.locator('#first').locator('[data-node="first-drop-script"]').count(), 1);
-  assert.equal(await page.locator('#second').locator('[data-node="second-drop-script"]').count(), 1);
-  await page.evaluate(() => {
-    first.config = { dataUrl: null };
-    second.config = { dataUrl: null };
-    delete window.STRUCTVIZ_DATA;
+  await page.locator('#script-first [data-node="first-script"]').waitFor();
+  await page.locator('#script-second [data-node="second-script"]').waitFor();
+  assert.deepEqual(await page.evaluate(() => window.STRUCTVIZ_DATA), { owner: 'parent' }, 'Concurrent initial loads must restore the parent global');
+  assert.equal(await page.locator('#script-first [data-node]').count(), 1);
+  assert.equal(await page.locator('#script-second [data-node]').count(), 2);
+  const loadsBeforeReconnect = await page.evaluate(() => initialScriptLoads);
+  await page.locator('#script-first').evaluate(element => {
+    const parent = element.parentElement;
+    element.remove();
+    parent.append(element);
   });
+  await page.locator('#script-first [data-node="first-script"]').waitFor();
+  assert.equal(await page.evaluate(() => initialScriptLoads), loadsBeforeReconnect, 'Reconnection must not rerun the data script');
+  await assertIgnoresImports(page.locator('#script-first'));
+  await assertIgnoresImports(page.locator('#script-second'));
+  await page.evaluate(() => { delete window.STRUCTVIZ_DATA; });
 
   for (const kind of graphKinds) {
-    await page.evaluate(kind => {
+    await page.evaluate(({ kind, data }) => {
       const element = document.createElement(`structviz-${kind}`);
       element.id = 'graph-component';
       element.style.height = '400px';
+      element.data = data;
       document.body.append(element);
-    }, kind);
+    }, { kind, data: graphSamples[kind] });
     const component = page.locator('#graph-component');
-    assert.equal(await component.locator('svg').count(), 0);
-    await component.evaluate((element, data) => { element.data = data; }, graphSamples[kind]);
     await component.locator('[data-node]').first().waitFor();
     assert.equal(await component.locator('[data-edge]').count(), graphSamples[kind].edges.length);
-    await component.evaluate((element, data) => { element.data = { vertices: data.vertices, edges: [{ source: data.vertices[0].id, target: 'missing' }] }; }, graphSamples[kind]);
-    assert.match(await component.locator('#error').textContent(), /unknown node/);
-    assert.equal(await component.locator('[data-node]').count(), graphSamples[kind].vertices.length);
-    await component.evaluate(element => { element.data = null; });
-    assert.equal(await component.locator('svg').count(), 0);
+    await assertIgnoresImports(component, graphSamples[kind]);
     await component.evaluate(element => { element.remove(); });
   }
+  // Even an empty initial component is fixed; setting data later requires a new instance.
+  assert.equal(await page.evaluate(() => {
+    const element = document.createElement('structviz-tree');
+    document.body.append(element);
+    let rejected = false;
+    try { element.data = { vertices: [{ id: 'late-data' }], edges: [] }; } catch { rejected = true; }
+    const empty = !element.shadowRoot.querySelector('svg');
+    element.remove();
+    return rejected && empty;
+  }), true);
 
   const iframeFile = path.join(isolated,'iframes.html');
   await writeFile(iframeFile, `<!doctype html><html><body>${kinds.map(kind => `<iframe id="frame-${kind}" title="${kind}" src="./dist/${rendererFiles[kind]}" style="width:400px;height:260px;border:0"></iframe>`).join('')}</body></html>`);
@@ -1131,12 +1138,6 @@ try {
     const frame = page.frameLocator(`#frame-${kind}`);
     await frame.locator('[data-node]').first().waitFor();
     assert.equal(await frame.locator('#error').isVisible(), false, 'Local iframes must load their external data scripts');
-    await frame.locator('#viewport').evaluate((element, data) => {
-      const clipboardData = new DataTransfer();
-      clipboardData.setData('text/plain', JSON.stringify(data));
-      element.ownerDocument.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
-    }, graphSamples[kind] ?? sample);
-    await frame.locator('[data-node]').first().waitFor();
     assert.equal(await frame.locator('[data-node]').count(), graphSamples[kind]?.vertices.length ?? 13);
     assert.equal(await frame.locator('#viewport').evaluate(element => element.clientHeight),260);
   }
@@ -1227,19 +1228,20 @@ try {
     await assertGalleryScheme(oppositeScheme);
     await themeToggle.press('Space');
     await assertGalleryScheme(scheme);
-    const imported = star('gallery-import', [{ id: 'first' }, { id: 'second' }]);
+    const ignored = star('gallery-import', [{ id: 'first' }, { id: 'second' }]);
     await preview.evaluate((element, data) => {
       const clipboardData = new DataTransfer();
       clipboardData.setData('text/plain', JSON.stringify(data));
       element.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
       element.theme = { palette: ['#abc'] };
       element.config = { ...element.config, sizing: 'leaves' };
-    }, imported);
-    await preview.locator('[data-node="gallery-import"] [data-shape][fill="#abc"]').waitFor();
+    }, ignored);
+    await preview.locator('[data-node="structviz"] [data-shape][fill="#abc"]').waitFor();
+    assert.equal(await preview.locator('[data-node="gallery-import"]').count(), 0);
     await transpose.click();
     await themeToggle.click();
     assert.deepEqual(await preview.evaluate(element => [element.data, element.theme, element.config.sizing, element.config.direction]),
-      [imported, { palette: ['#abc'] }, 'leaves', 'right']);
+      [sample, { palette: ['#abc'] }, 'leaves', 'right']);
     assert.deepEqual(galleryRequests, loadedRequests, 'Transpose and theme toggles must not reload sources');
     for (const [type, views] of Object.entries(allowedViews)) {
       for (const kind of views) {
@@ -1336,15 +1338,22 @@ try {
   fixtures.set('/components.html', embeddingPage.replace('./structviz.js','/structviz.js'));
   await page.goto(`${base}/components.html`);
   await page.locator('#first').locator('[data-node="root"]').waitFor();
-  await page.evaluate(() => { first.config={dataUrl:'slow.json'}; first.remove(); });
-  await page.waitForTimeout(650);
-  assert.equal(await page.evaluate(() => first.shadowRoot.querySelector('[data-node="late"]') === null),true,'Disconnected instances must not apply late requests');
-  await page.evaluate(() => { document.querySelector('.views').append(first); first.data={vertices:[{id:'after-reconnect'}],edges:[]}; });
-  await page.waitForTimeout(650);
-  assert.equal(await page.locator('#first').locator('[data-node="after-reconnect"]').count(),1);
-  assert.equal(await page.locator('#first').locator('[data-node="late"]').count(),0);
-  await page.evaluate(() => { first.config={dataUrl:'examples/minimal-tree.json',themeUrl:'themes/dark.json'}; });
-  await page.locator('#first').locator('[data-node="root"]').waitFor();
+  for (const source of ['slow.json', 'slow.js']) {
+    await page.evaluate(url => {
+      window.pending = document.createElement('structviz-tree');
+      pending.id = 'pending';
+      pending.config = { dataUrl: url };
+      document.querySelector('.views').append(pending);
+      pending.remove();
+    }, source);
+    await page.waitForTimeout(650);
+    assert.equal(await page.evaluate(() => pending.shadowRoot.querySelector('svg')), null, 'Disconnected instances must not apply late initial requests');
+    await page.evaluate(() => { document.querySelector('.views').append(pending); });
+    await page.waitForTimeout(650);
+    assert.equal(await page.locator('#pending svg').count(), 0, 'Reconnection must not restart the initial request');
+    await page.evaluate(() => pending.remove());
+  }
+  await page.evaluate(() => { first.config={...first.config,themeUrl:'themes/dark.json'}; });
   await page.waitForFunction(() => first.shadowRoot.querySelector('svg > rect').getAttribute('fill') === '#000000');
   await page.goto(`${base}/examples/embedded.html`);
   await page.locator('#icicle').locator('[data-node="root"]').waitFor();
@@ -1367,7 +1376,7 @@ try {
           } });
         };
       }, extraFontHeight);
-      await paste(repository);
+      await initializeData(repository);
       await page.locator('[data-node="."] [data-shape]').waitFor();
       const snapshots = await page.evaluate(source => {
         const snapshot = svg => {
@@ -1452,7 +1461,7 @@ try {
     }
   }
   assert.deepEqual(errors, [], 'No uncaught browser errors');
-  console.log('Browser checks passed: Set Family/Venn declarations and exact memberships, unified vertices/edges data, Tree/DAG/Digraph compatibility, offline JS startup, script failures and validation, concurrent scripts and restored globals, six renderers and components, DAG cycles and deep layouts, iframe embedding, lifecycle cleanup, URL races, themes, 5,000-node trees, mobile, and README images.');
+  console.log('Browser checks passed: fixed initialization data, ignored drop/paste, immutable snapshots, offline and HTTP loading, concurrent scripts, six renderers, themes, transposition, layouts, labels, 5,000-node trees, mobile, embedding, reconnection, gallery, and README images.');
 } finally {
   await browser?.close();
   server.closeAllConnections();

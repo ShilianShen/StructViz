@@ -1,5 +1,4 @@
 import { parseJSON, readURL } from './load.js';
-import { LIMITS } from './validation.js';
 
 const documents = new WeakMap();
 
@@ -69,20 +68,6 @@ export async function readDataURL(value, base = location.href, { signal, documen
   return readDataScript(url, value, { signal, document: owner });
 }
 
-export async function readDataFile(file, { signal, document: owner = globalThis.document } = {}) {
-  if (!file) throw new Error('Choose a JS data file first.');
-  if (!/\.js$/i.test(file.name)) throw new Error('Only .js data files can be dropped. Hold Shift to load a JSON theme.');
-  if (file.size > LIMITS.bytes) throw new Error('File exceeds the 10 MiB file limit.');
-  if (signal?.aborted) throw new Error('Data script loading was cancelled.');
-  const { URL, Blob } = owner.defaultView;
-  const source = URL.createObjectURL(new Blob([file], { type: 'text/javascript' }));
-  try {
-    return await readDataScript(new URL(source), file.name, { signal, document: owner });
-  } finally {
-    URL.revokeObjectURL(source);
-  }
-}
-
 async function readDataScript(url, name, { signal, document: owner }) {
   if (signal?.aborted) throw new Error('Data script loading was cancelled.');
   return new Promise((resolve, reject) => {
@@ -113,7 +98,7 @@ async function readDataScript(url, name, { signal, document: owner }) {
       finish(new Error(`Data script failed: ${event.message}`));
     }
     const timer = setTimeout(() => finish(new Error('Data script loading timed out after 15 seconds.')), 15000);
-    script.onerror = () => finish(new Error(`Could not load data script: ${name}. Check the path, or drop a JS data file.`));
+    script.onerror = () => finish(new Error(`Could not load data script: ${name}. Check dataUrl and reload the page.`));
     script.onload = () => {
       try {
         if (!capture.entry.assigned) throw new Error('Data script must assign window.STRUCTVIZ_DATA.');

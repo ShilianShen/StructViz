@@ -48,7 +48,10 @@ Do not maintain a custom Actions deployment workflow. Keep tests and generated-f
 checks in the separate Verify CI workflow, which does not deploy the site.
 Build tools, Ajv, and browser testing tools are development dependencies;
 browser code is bundled into the HTML files.
-The English [README](../README.md) documents run and verification commands.
+Keep the English [README](../README.md) and its Chinese translation concise: an
+overview, quick start, supported views, development commands, and documentation links.
+The [usage guide](GUIDE.md) holds detailed data contracts, embedding, configuration,
+limits, and development notes. Run and verification commands remain in the README.
 
 ## Unified Vertex-Edge v4 Data Contract
 
@@ -189,7 +192,7 @@ that cannot be placed clear of node shapes and existing labels.
 - Renderer configuration accepts `colorScheme`: `system` (default), `light`, or
   `dark`. System mode reacts to preference changes; explicit modes stay fixed.
   Custom theme properties override the selected mode's defaults and persist
-  across mode changes; importing an empty theme restores that mode's defaults.
+  across mode changes; assigning an empty theme restores that mode's defaults.
   The gallery controls its own mode and its preview configurations together.
 - README repository icicles use light and dark SVGs selected by a `picture`
   element. Export them through the same `createRenderer` implementation used by
@@ -248,20 +251,21 @@ headers, toolbars, sidebars, forms, node selection, branch focus, zoom controls,
 or export buttons. A separate index page displays all renderers with in-place controls.
 Interactive application interfaces are deferred until requested.
 
-Support data through JS data script file drop, direct JSON text paste,
-and source URLs specified in the HTML configuration block. A `.js` pathname selects a classic
-data script, supported over file:// and HTTP(S). Other data URLs load JSON over
-HTTP(S). Theme URLs remain JSON over HTTP(S).
-Dropped `.js` files execute as classic scripts through the same capture, cancellation,
-and validation logic as `dataUrl`. Use temporary Blob URLs and release them on
-success, failure, or cancellation. Limit each dropped file to 10 MiB and retain
-the existing JSON payload limits. Data file drops accept only `.js` files
-(case-insensitive); reject JSON and other file types while preserving the last
-valid visualization. JSON paste and HTTP(S) JSON data URLs remain supported.
-Hold Shift while dropping a file to load it as a JSON theme without executing
-scripts. Do not infer the data/theme target from filenames. File pickers and import
-dialogs are deferred along with the rest of the application controls. Export support is deferred; no unused export module
-is kept. Pure layouts live in the flat `src/renderers/` directory, and the build
+Load data once per renderer instance from the initial `data` property or configured
+`dataUrl`. A `.js` pathname selects a trusted classic script over file:// or HTTP(S);
+other URLs load JSON over HTTP(S). Theme URLs remain JSON over HTTP(S). Remove
+all drag/drop and paste handlers, including Shift-drop themes and dropped-script
+Blob URL loading. Do not intercept clipboard or file events.
+
+Snapshot and deeply freeze initial data without freezing caller-owned objects.
+After the first connection, component `data` assignments (including null) throw
+TypeError, and changes to `config.dataUrl` are rejected. Initial async requests may
+complete, but no later data refresh or replacement is supported. Change data by
+reloading the page or creating a new component. Theme, direction, sizing, and
+viewport updates remain supported. File pickers, import dialogs, and export
+controls remain deferred.
+
+Pure layouts live in the flat `src/renderers/` directory, and the build
 generates the small boot entries. The gallery template in `src/index.html` generates
 only root `index.html`, using existing Web Components from `structviz.js`.
 The root entry references `dist/structviz.js` and root `examples/`, with relative
@@ -274,7 +278,7 @@ with `Math.random`. Omit empty placeholder options; users can change either
 selector. Rooted trees offer Icicle, Tree, Layered DAG, directed force graph, and undirected force graph;
 DAGs offer Layered DAG and both force graphs; general directed graphs offer the
 directed force graph; undirected graphs offer the undirected force graph; Set
-Family offers Venn. These choices require no data conversion; imported data still
+Family offers Venn. These choices require no data conversion; configured data still
 undergoes renderer validation and resource limits. Changing the type removes the
 current component, updates the allowed list, randomly selects an allowed
 visualization, and renders it immediately.
@@ -287,7 +291,7 @@ Transpose updates only `config.direction` on the current instance, preserving it
 identity, loaded data, theme, other settings, and pending source requests. A second
 click restores `down`. Keep visible direction text and toggle state. The gallery
 reads the system color scheme once per load; Dark mode changes page and preview
-colors in place and ignores later system changes. Preserve imported data, theme
+colors in place and ignores later system changes. Preserve initialized data, theme
 overrides, and other settings during these control changes. Carry direction and
 color mode into newly selected visualizations. Reloading randomizes both
 selections and reads the system theme again. On desktop, use a flexible left rendering pane and
@@ -303,11 +307,11 @@ The generated root gallery is tracked in Git with `dist/` and
 recreated on each build; its source template remains tracked.
 
 Respect browser security restrictions: `file://` cannot read arbitrary local JSON
-files. Reject relative local paths with a clear error directing users to drop or
-paste, or use an external JS wrapper. JSON requests follow CORS, omit credentials
+files. Reject relative local JSON paths with a clear error directing users to
+configure an external JS data script. JSON requests follow CORS, omit credentials
 and referrers, and enforce size and timeout limits. Remote data scripts use
-anonymous CORS and omit referrers. A new import cancels and supersedes an earlier pending
-request for the same target. Invalid input preserves previously valid content.
+anonymous CORS and omit referrers. Disconnection cancels pending source requests.
+Invalid initial data leaves the instance empty; theme/config errors preserve valid state.
 Data and theme errors remain independent. All user content enters the DOM as plain
 text.
 
@@ -324,7 +328,7 @@ structure names. Double-clicking
 the local HTML automatically loads the external example without a server. Components
 retain a null data URL by default. Without supplied data,
 the page stays empty, including while an initial request is pending or fails.
-Set URLs to null for manual offline drop/paste workflows.
+A null data URL with no initial data leaves the instance empty.
 Developer builds fill the data URL placeholder in `src/shell.html` and overwrite
 generated HTML customizations.
 
@@ -336,13 +340,13 @@ captures assignments by the currently executing script so concurrent components
 do not mix payloads, restores parent global state,
 and applies the existing schemas after a JSON-compatible normalization. Missing
 assignments, script errors, invalid payloads, cancellation, and the 15-second timeout
-produce clear errors and preserve valid content. Remove script elements and listeners
+produce clear errors and leave the data instance empty. Remove script elements and listeners
 when finished or cancelled. Themes do not use this wrapper.
 
 Scripts execute with page privileges; load only trusted files. They are classic
 scripts, not modules or sandboxed data. The 10 MiB payload limit is applied after
-execution and does not limit script download size or execution. Dropped files and
-pasted text remain JSON and are never evaluated as JavaScript.
+execution and does not limit script download size or execution. No dropped files
+or clipboard text are processed.
 
 ## Standalone and Embedded Delivery
 
@@ -353,15 +357,17 @@ blocks. Also build a single classic `structviz.js` script defining
 container-mounted rendering instance, validation, loading, themes, and layouts.
 No framework or plugin registry is introduced.
 
-Components expose `data`, `theme`, and `config` properties for parent-controlled
-updates, plus a read-only `error` and `structviz-error` events. Null data clears a
-component; an empty theme restores automatic colors. Invalid updates preserve
-valid content. Component state and styles are isolated by Shadow DOM; drop/paste
-listeners attach to the instance rather than the parent document. The parent
-sets element dimensions with CSS; components start empty and default to 360 px
-high. Disconnection removes observers/listeners and cancels pending requests;
-reconnection reinstates rendering. Standalone files retain document-level input
-handling and remain embeddable through iframes.
+Components accept initial `data`, `theme`, and `config` properties, plus a read-only
+`error` and `structviz-error` events. Set data before first connection or component
+registration; initial property data takes precedence over dataUrl. Later data
+assignments throw, and dataUrl changes fail without changing the current config.
+Theme/layout updates remain supported; an empty theme restores automatic colors.
+Component state and styles are isolated by Shadow DOM. The parent sets dimensions
+with CSS; components default to 360 px high. Disconnection cancels pending requests
+and removes observers/listeners. Reconnection restores the existing snapshot
+without reloading data or unlocking initialization. If disconnection interrupted
+initial loading, the instance remains empty; create a new one to retry. Standalone
+files remain embeddable through iframes.
 
 Keep `examples/embedded.html` in the source repository as a working integration
 example referencing `../dist/structviz.js`. The distribution contains
@@ -392,24 +398,23 @@ directly, with `./index.html` as the gallery entry and artifacts under `./dist/`
 
 - Tree and Icicle consume the shared example and minimal tree without requiring
   color or layout fields in data.
-- Each final HTML works alone in another directory, loading local JSON and optional
-  themes manually while offline. With its external JS data file present, it also
-  loads data automatically from file:// without a server.
+- Each final HTML loads its configured JS data script automatically from file://
+  without a server. JSON data and theme URLs require HTTP(S).
 - Schema and runtime structural validation agree. Duplicate IDs, invalid weights,
   and inputs exceeding limits produce clear errors.
 - Icicle aggregates area correctly, layers nodes by depth, and preserves child
   order. Tree Diagram preserves topology.
 - Renderer pages contain only the diagram and errors, with no application controls
-  or interactive node state. Drop, direct paste, Shift-drop themes, URL loading,
-  native tooltips, and scrolling work. Configuration edits in the HTML take
+  or interactive node state. Initial URL loading, native tooltips, and scrolling
+  work. Drop and paste neither update data nor execute scripts. Configuration edits in the HTML take
   effect on reload, and address-bar parameters do not affect rendering.
 - Tree and graph views share object-edge data; Tree specializes it, and each view interprets direction and validates endpoints,
   render arrows only in directed views, keep edge properties attached during reordering, and reject cycles in the DAG view.
 - Set Family validates its universe and member references separately. Venn places
   each element in exactly its declared sets, supports empty regions and outside
-  elements, and rejects more than three sets while preserving valid state. Tests
+  elements, and rejects initialization with more than three sets. Tests
   check label bounds against every circle in both directions, plus offline
-  loading, drop/paste, themes, mobile scrolling, dense regions, and components.
+  loading, ignored drop/paste, themes, mobile scrolling, dense regions, and components.
 - Builds leave only six standalone HTML files and one component script in dist/,
   with five canonical JS data examples maintained in root examples/,
   including when stale output existed before the build. No sample data is embedded.
@@ -417,11 +422,12 @@ directly, with `./index.html` as the gallery entry and artifacts under `./dist/`
   CI checks that generated files and root `index.html` match a fresh build. GitHub Pages publishes
   the checked-in repository directly, including the root gallery, `dist/` assets, and root `examples/` data.
 - The primary README is English, with a Chinese translation in `README.zh-CN.md`.
-  All other project files use English. Document the data contract, weight
-  semantics, themes, loading restrictions, build steps, and verification commands.
+  All other project files use English. Keep detailed data contracts, weight
+  semantics, themes, and loading restrictions in the usage guide; keep essential
+  build and verification commands in the README.
 - Core tests cover contracts, layouts, and shared modules. Browser tests cover
   offline automatic script loading, invalid and missing scripts, concurrent instances,
-  parent global restoration, stale requests, and key interactions.
+  parent global restoration, cancelled initial requests, fixed data, and key interactions.
   Computed-style checks query labels and read their styles in one browser evaluation
   from the document or component host, so resize redraws cannot detach the sampled SVG nodes.
 
