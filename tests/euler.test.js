@@ -4,6 +4,7 @@ import { prepareSetFamily } from '../src/core/set-family.js';
 import { layoutEuler } from '../src/renderers/euler.js';
 import { arcPoint, contourPath } from '../src/renderers/euler-curves.js';
 import { layoutVenn } from '../src/renderers/venn.js';
+import { readExample } from './helpers/examples.js';
 
 function familyFor(masks, count = 3, copies = 1) {
   const elements = masks.flatMap(mask => Array.from({ length: copies }, (_, index) => ({ id: `${mask}-${index}` })));
@@ -18,27 +19,30 @@ function inside(point, loops) {
   for (const arc of loops.flat()) {
     // Intersect a horizontal ray analytically with each elliptic arc. A tiny
     // vertical perturbation avoids querying a vertex shared by two arcs.
-    const ratio = (point.y + 1e-7 - arc.y) / arc.ry;
+    const rotation = arc.rotation ?? 0;
+    const sine = Math.cos(rotation) * arc.ry, cosine = Math.sin(rotation) * arc.rx;
+    const phase = Math.atan2(cosine, sine);
+    const ratio = (point.y + 1e-7 - arc.y) / Math.hypot(sine, cosine);
     if (Math.abs(ratio) >= 1) continue;
     const angle = Math.asin(ratio);
-    for (const intersection of [angle, Math.PI - angle]) {
+    for (const intersection of [angle - phase, Math.PI - angle - phase]) {
       const distance = ((intersection - arc.start) * Math.sign(arc.sweep) % tau + tau) % tau;
-      if (distance < Math.abs(arc.sweep) && arc.x + arc.rx * Math.cos(intersection) > point.x) result = !result;
+      if (distance < Math.abs(arc.sweep) && arcPoint(arc, intersection).x > point.x) result = !result;
     }
   }
   return result;
 }
 
 const membershipAt = (point, layout) => layout.contours.reduce((mask, contour) =>
-  inside(point, contour.loops) ? mask | (1 << contour.set.index) : mask, 0);
+  inside(point, contour.loops) ? mask | (1n << BigInt(contour.set.index)) : mask, 0n);
 
 function verify(family, layout, options = {}) {
   assert.equal(layout.positions.length, family.elements.length);
   assert.equal(new Set(layout.positions.map(position => position.element.id)).size, family.elements.length);
   assert.equal(layout.contours.length, family.sets.length);
   for (const position of layout.positions) {
-    const expected = position.element.sets.reduce((mask, set) => mask | (1 << set.index), 0);
-    assert.equal(position.mask, expected);
+    const expected = position.element.sets.reduce((mask, set) => mask | (1n << BigInt(set.index)), 0n);
+    assert.equal(BigInt(position.mask), expected);
     for (const dx of [-position.width / 2, 0, position.width / 2]) {
       for (const dy of [-position.height / 2, 0, position.height / 2]) {
         const point = { x: position.x + dx, y: position.y + dy };
@@ -51,12 +55,18 @@ function verify(family, layout, options = {}) {
   // For joined circular regions, compare with the original Boolean arrangement
   // independently of the traced paths; empty masks must become outside space.
   const right = options.direction === 'right';
-  const base = layoutVenn(family, { cellWidth: right ? options.cellHeight ?? 28 : options.cellWidth ?? 88,
-    cellHeight: right ? options.cellWidth ?? 88 : options.cellHeight ?? 28 });
-  const circles = base.circles.map(circle => right ? { ...circle, x: circle.y, y: circle.x } : circle);
-  const occupied = new Set(layout.positions.map(position => position.mask));
+  const base = family.sets.length <= 3 ? layoutVenn(family, { cellWidth: right ? options.cellHeight ?? 28 : options.cellWidth ?? 88,
+    cellHeight: right ? options.cellWidth ?? 88 : options.cellHeight ?? 28 }) : null;
+  const circles = base?.circles.map(circle => right ? { ...circle, x: circle.y, y: circle.x } : circle);
+  const occupied = new Set(layout.positions.map(position => BigInt(position.mask)));
   const points = [];
   for (const contour of layout.contours) {
+    const areas = contour.loops.map(loop => loop.reduce((area, arc) => {
+      const start = arcPoint(arc, arc.start), end = arcPoint(arc, arc.start + arc.sweep);
+      return area + (arc.rx * arc.ry * arc.sweep + arc.x * (end.y - start.y) - arc.y * (end.x - start.x)) / 2;
+    }, 0));
+    assert.equal(areas.filter(area => (options.direction === 'right' ? -area : area) > 1e-6).length,
+      contour.set.members.length ? 1 : 0, `Set ${contour.set.id} must have one connected filled region, allowing holes`);
     const path = contourPath(contour.loops);
     assert.equal(/[LHQVCST]/.test(path), false, 'Only elliptic arc commands may form a contour');
     for (const loop of contour.loops) {
@@ -83,10 +93,12 @@ function verify(family, layout, options = {}) {
     if (mask) observed.add(mask);
     if (layout.mode === 'regions') {
       const original = circles.reduce((value, circle, index) => Math.hypot(point.x - circle.x, point.y - circle.y) < circle.r ? value | (1 << index) : value, 0);
-      assert.equal(mask, occupied.has(original) ? original : 0, 'Curves must preserve occupied regions and omit empty ones');
+      assert.equal(mask, occupied.has(BigInt(original)) ? BigInt(original) : 0n, 'Curves must preserve occupied regions and omit empty ones');
     }
   }
-  assert.deepEqual([...observed].sort(), [...new Set(layout.positions.map(position => position.mask).filter(Boolean))].sort());
+  if (layout.mode === 'regions' || layout.mode === 'nested') {
+    assert.deepEqual([...observed].sort(), [...new Set(layout.positions.map(position => BigInt(position.mask)).filter(Boolean))].sort());
+  }
   for (let i = 0; i < layout.positions.length; i++) {
     const a = layout.positions[i];
     for (const b of layout.positions.slice(i + 1)) {
@@ -95,7 +107,7 @@ function verify(family, layout, options = {}) {
   }
 }
 
-test('Euler omits exactly the empty regions for all 256 three-set membership patterns', () => {
+test('Euler keeps sets connected and labels exact for all 256 three-set membership patterns', () => {
   for (let pattern = 0; pattern < 256; pattern++) {
     const family = familyFor(Array.from({ length: 8 }, (_, mask) => mask).filter(mask => pattern & (1 << mask)));
     for (const direction of ['down', 'right']) {
@@ -145,5 +157,53 @@ test('Euler supports empty sets and universes, dense regions, and deterministic 
       verify(family, layout, options);
     }
   }
-  assert.throws(() => layoutEuler(familyFor([], 4)), /Euler diagram supports at most 3 sets/);
+});
+
+test('Euler supports multi-set intersections, nesting, equality, empty sets, and all 64 set identities', async () => {
+  const complex = await readExample('set-family-multiple');
+  const highBits = {
+    elements: [{ id: 'low' }, { id: 'high' }, { id: 'both' }, { id: 'outside' }],
+    sets: Array.from({ length: 64 }, (_, index) => ({ id: String(index),
+      members: index === 0 ? ['low', 'both'] : index === 63 ? ['high', 'both'] : [] })),
+  };
+  const dense = {
+    elements: Array.from({ length: 70 }, (_, index) => ({ id: String(index) })),
+    sets: Array.from({ length: 6 }, (_, index) => ({ id: String(index),
+      members: Array.from({ length: 70 }, (_, value) => value).filter(value => value & (1 << index)).map(String) })),
+  };
+  for (const data of [complex, highBits, dense, {
+    ...highBits, sets: highBits.sets.map(set => ({ ...set, members: ['low', 'high', 'both'] })),
+  }, {
+    ...highBits, sets: highBits.sets.map((set, index) => ({ ...set,
+      members: index === 0 ? ['low', 'high', 'both'] : index === 32 ? ['high', 'both'] : index === 63 ? ['both'] : [] })),
+  }, { elements: [], sets: highBits.sets.map(set => ({ ...set, members: [] })) }]) {
+    const family = prepareSetFamily(data);
+    for (const direction of ['down', 'right']) {
+      const options = { cellWidth: 140, cellHeight: 32, direction };
+      const layout = layoutEuler(family, options);
+      assert.deepEqual(layout, layoutEuler(family, options), 'Multi-set layouts must remain deterministic');
+      verify(family, layout, options);
+    }
+  }
+  assert.equal(layoutEuler(prepareSetFamily(complex)).mode, 'ellipses');
+});
+
+test('The six-set example uses compact complete ellipses with full subset containment', async () => {
+  const family = prepareSetFamily(await readExample('set-family-multiple'));
+  for (const [cellWidth, cellHeight] of [[88, 28], [96, 26.4], [140, 32]]) {
+    for (const direction of ['down', 'right']) {
+      const options = { cellWidth, cellHeight, direction };
+      const layout = layoutEuler(family, options);
+      assert.equal(layout.mode, 'ellipses', 'The default example must not regress to routed connectors');
+      assert.ok(Math.max(layout.width, layout.height) < cellWidth * 14, 'Keep the default drawing compact');
+      assert.ok(layout.contours.every(contour => contour.loops.length === 1 && contour.loops[0].length === 2));
+      const mammals = layout.contours.find(contour => contour.set.id === 'A');
+      const cats = layout.contours.find(contour => contour.set.id === 'B');
+      for (let index = 0; index < 128; index++) {
+        assert.equal(inside(arcPoint(cats.loops[0][0], index * Math.PI / 64), mammals.loops), true,
+          'The whole Wild cats ellipse must lie inside Mammals');
+      }
+      verify(family, layout, options);
+    }
+  }
 });

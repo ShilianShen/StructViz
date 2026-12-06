@@ -11,7 +11,7 @@ export function addEuler(parent, family, theme, { width, direction, measure }) {
   const opacity = 0.22;
   const universe = svgElement('rect', { width: layout.width, height: layout.height,
     fill: theme.background, 'data-universe': '', 'data-euler-layout': layout.mode });
-  universe.append(svgElement('title', {}, 'Declared elements form the universe. Empty regions are omitted. Areas do not represent cardinality.'));
+  universe.append(svgElement('title', {}, 'Declared elements form the universe. Each nonempty set is connected. Connecting areas may have no elements. Areas do not represent cardinality.'));
   parent.append(universe);
   for (const { set, loops } of layout.contours) {
     const color = theme.palette[set.index % theme.palette.length];

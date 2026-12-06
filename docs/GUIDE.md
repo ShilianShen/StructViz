@@ -30,7 +30,7 @@ future work; see [project scope](PROJECT.md).
 | Undirected graph | `graph-force-directed.html` | `<structviz-graph>` | `graph.js` |
 | Layered DAG | `dag-layered.html` | `<structviz-dag>` | `dag.js` |
 | Venn | `set-family-venn.html` | `<structviz-venn>` | `set-family.js` |
-| Euler | `set-family-euler.html` | `<structviz-euler>` | `set-family.js` |
+| Euler | `set-family-euler.html` | `<structviz-euler>` | `set-family-multiple.js` |
 | Heatmap (0–2 axes) | `matrix-heatmap.html` | `<structviz-heatmap>` | `matrix.js` |
 
 Standalone filenames follow `<data-type>-<visualization>.html`. The prefix names
@@ -274,14 +274,40 @@ Element labels use the same transparent, contrast-based text as the other views.
 
 For **Euler**, open `dist/set-family-euler.html`, use `<structviz-euler>`, or
 choose **Set family → Euler diagram** in the gallery. It accepts the same data
-and supports **0–3 sets**. Euler contours omit every empty nonzero membership
-region and express inclusion, intersection, and disjointness exactly. Areas do
+and supports **0–64 sets**. Every nonempty set has one connected filled region,
+and every element label stays inside exactly its declared sets. Areas do
 not represent cardinality. Laminar families use nested and separated ellipses
-when each set has an exclusive region. Other families trace circular arcs around
-occupied Venn regions; a set can have disconnected components or share boundary
-segments with other sets. This includes a parent partitioned by its children and
-pairwise intersections without a triple intersection. This is an exact schematic
-Euler layout, rather than a fitted circular diagram.
+when each set has an exclusive region. Other families with up to three sets trace circular arcs around
+occupied Venn regions when every set remains connected; sets may share boundary
+segments with other sets. These contours use the occupied Boolean regions
+rather than fitting circular area proportions.
+
+For larger non-laminar families, first try one complete, optionally rotated
+ellipse per distinct nonempty set. Jointly fit ellipse parameters and membership
+group positions with deterministic optimization, using membership PCA to start
+related groups near each other. Penalize oversized or elongated ellipses and
+label overlaps. Accept only layouts with whole label boxes in their exact sets
+and complete geometric containment for strict subsets. Equal sets share an
+ellipse. Cache fitted parameters for theme-only redraws. The six-set example uses
+this layout in both orientations. Fitting is bounded to ten distinct nonempty
+sets and forty membership groups; this does not change the 64-set data limit.
+
+For families without an accepted ellipse fit, or smaller families whose traced
+contours would be disconnected, group elements by exact membership and connect their circular
+regions using filled corridors. Route through the gaps while avoiding all
+nonmember label cells, including elements outside every set. Equal sets share
+geometry, and subset connectors also belong to their supersets. Each resulting
+set is connected; holes are allowed. Boundaries remain circular arcs, obtained
+from the union of overlapping disks. Shared boundaries interleave their owners'
+colors. Connections can introduce blank regions and empty overlaps; their
+existence does not certify a nonempty intersection of the declared finite sets.
+Work uses declared membership groups rather than all `2^sets` possible regions.
+The default source is `../examples/set-family-multiple.js`:
+21 animals in Mammals, Wild cats, Birds, Pets, Flyers, and Aquatic animals.
+The gallery's **Example** selector offers both the six-set and three-set families
+for Euler; Venn offers only the compatible three-set family. Changing views resets
+the example to that view's default. Changing examples replaces the component;
+theme and direction are retained.
 
 Each set uses its own palette color with a solid boundary and 22% opacity fill.
 Coincident arcs interleave their owners' colors, including for equal nonempty sets.
@@ -292,9 +318,11 @@ native scrolling. Themes and text contrast follow the same rules as Venn;
 `sizing` has no effect.
 
 The Set Family normalizer supports up to 1,000 elements, 64 sets, and 5,000 total
-memberships, independently of the Venn/Euler limit; these are implementation limits,
-not schema restrictions. Venn and Euler reject initial families with more than three
-sets and leave the instance empty. The shared 10 MiB input limit also applies.
+memberships; these are implementation limits, not schema restrictions. Euler shares
+these limits. Venn rejects initial families with more than three sets and leaves
+the instance empty. Membership values remain exact through set index 63; SVG
+`data-membership` is a decimal mask, stored as a string when it exceeds the safe
+integer range. The shared 10 MiB input limit also applies.
 Vertex-edge data v4 and its existing views are unchanged.
 
 ## Tensor data v1 and Heatmap
@@ -364,7 +392,7 @@ the same rules as other renderers.
 | `dag-layered.html` | Interpret `source` → `target` and reject directed cycles. Supports multiple roots and joins. |
 | `digraph-force-directed.html` | Interpret `source` → `target`; allow cycles, self-loops, and reciprocal edges. |
 | `graph-force-directed.html` | Connect `source` — `target`; endpoint order is ignored. Allow cycles and self-loops. |
-| `set-family-venn.html`, `set-family-euler.html` | Require Set Family data with at most three sets, rather than vertex-edge data. |
+| `set-family-venn.html`, `set-family-euler.html` | Require Set Family data. Venn supports at most three sets; Euler supports up to 64. |
 | `matrix-heatmap.html` | Requires numeric Tensor data with at most two axes, including scalars and Sequences. |
 
 The same Tree data file works directly in all five renderers, within their resource
@@ -623,9 +651,9 @@ so browser artifacts do not include or run the schema compiler. Node tools use
 the same schemas directly. JavaScript, runtime dependencies, CSS, default themes,
 and license notices are embedded in the runtime artifacts. After compilation succeeds, it replaces `dist/`
 and removes stale output. Keep your own data and theme files outside that generated
-directory. Root `examples/` contains the eight canonical JS datasets:
+directory. Root `examples/` contains nine canonical JS datasets:
 `rooted-tree.js` (shared by Tree and Icicle), `dag.js`, `digraph.js`, `graph.js`,
-`set-family.js`, `tensor.js`, `matrix.js`, and `sequence.js`.
+`set-family.js`, `set-family-multiple.js`, `tensor.js`, `matrix.js`, and `sequence.js`.
 Their names describe data structures, not visualizations.
 These are the only files in `examples/`. Use two-space indentation, single-quoted
 strings, unquoted property names, and trailing commas consistently. Keep test JSON

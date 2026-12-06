@@ -56,6 +56,7 @@
     <ellipse class="contour purple" cx="1008" cy="341" rx="128" ry="106"/>
     <text class="name" x="1008" y="324">Set family</text>
     <text class="detail" x="1008" y="350">Elements + sets</text>
-    <text class="detail" x="1008" y="376">Venn / Euler: 0–3 sets</text>
+    <text class="detail" x="1008" y="376">Venn: 0–3 sets</text>
+    <text class="detail" x="1008" y="400">Euler: 0–64 sets</text>
   </g>
 </svg>

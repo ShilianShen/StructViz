@@ -21,7 +21,7 @@ const rendererFiles = {
   digraph: 'digraph-force-directed.html', graph: 'graph-force-directed.html', dag: 'dag-layered.html',
   venn: 'set-family-venn.html', euler: 'set-family-euler.html', heatmap: 'matrix-heatmap.html',
 };
-const exampleNames = { icicle: 'rooted-tree', tree: 'rooted-tree', digraph: 'digraph', graph: 'graph', dag: 'dag', venn: 'set-family', euler: 'set-family', heatmap: 'matrix' };
+const exampleNames = { icicle: 'rooted-tree', tree: 'rooted-tree', digraph: 'digraph', graph: 'graph', dag: 'dag', venn: 'set-family', euler: 'set-family-multiple', heatmap: 'matrix' };
 const exampleFiles = [...new Set([...Object.values(exampleNames), 'tensor', 'sequence'])];
 const star = (id, vertices) => ({
   vertices: [{ id }, ...vertices], edges: vertices.map(vertex => ({ source: id, target: vertex.id })) });
@@ -36,6 +36,7 @@ const graphSamples = Object.fromEntries(await Promise.all(graphKinds.map(async k
   [kind, await readExample(kind)])));
 const sample = await readExample('rooted-tree');
 const familySample = await readExample('set-family');
+const multiFamilySample = await readExample('set-family-multiple');
 const matrixSample = await readExample('matrix');
 const tensorSample = await readExample('tensor');
 const sequenceSample = await readExample('sequence');
@@ -524,26 +525,44 @@ try {
     opacity: Number(group.querySelector('[data-contour]').getAttribute('fill-opacity')),
     dash: group.querySelector('[data-contour]').getAttribute('stroke-dasharray'),
   })));
-  assert.equal(new Set(eulerColors.map(color => color.fill)).size, 3, 'Default Euler sets must have distinct palette colors');
+  assert.equal(new Set(eulerColors.map(color => color.fill)).size, 6, 'Default Euler sets must have distinct palette colors');
   assert.ok(eulerColors.every(color => color.fill === color.stroke && color.opacity > 0.1 && !color.dash),
     'Sets must use visible colored fills and matching solid curves');
   assert.equal(await page.locator('[data-set-label], [data-set-swatch]').count(), 0, 'Euler must not show a set legend');
   assert.deepEqual(await page.locator('[data-set] > title').allTextContents(),
-    familySample.sets.map(set => `${set.label}\nID: ${set.id}\nMembers: ${set.members.length}`),
+    multiFamilySample.sets.map(set => `${set.label}\nID: ${set.id}\nMembers: ${set.members.length}`),
     'Set identities and cardinalities must remain available on hover');
   async function assertEulerMembership(scope = page) {
     const contours = await scope.locator('[data-contour]').evaluateAll(paths => paths.map(path => path.getAttribute('d')));
     assert.ok(contours.every(path => path.includes('A ') && !/[LHQVCST]/.test(path)), 'Every Euler contour must consist of elliptic arcs');
+    const components = await scope.locator('[data-contour]').evaluateAll(paths => paths.map(path => {
+      const areas = path.getAttribute('d').split(/(?=M )/).filter(Boolean).map(d => {
+        const loop = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        loop.setAttribute('d', d);
+        const length = loop.getTotalLength();
+        let area = 0;
+        let previous = loop.getPointAtLength(0);
+        for (let index = 1; index <= 512; index++) {
+          const point = loop.getPointAtLength(length * index / 512);
+          area += previous.x * point.y - point.x * previous.y;
+          previous = point;
+        }
+        return area;
+      });
+      const sign = Math.sign(areas.reduce((sum, area) => sum + area, 0));
+      return areas.filter(area => area * sign > 1e-3).length;
+    }));
+    assert.ok(components.every(count => count === 1), 'Each nonempty Euler set must have one connected filled region; holes do not count as components');
     const results = await scope.locator('[data-element]').evaluateAll(groups => groups.map(group => {
       const label = group.querySelector('text');
       const box = label.getBBox();
       const paths = [...group.parentElement.querySelectorAll('[data-set]')].map(set => ({
         id: set.dataset.set, path: set.querySelector('[data-contour]'),
       }));
-      return { expected: Number(group.dataset.membership),
+      return { expected: group.dataset.membership,
         masks: [-0.5, 0, 0.5].flatMap(dx => [-0.5, 0, 0.5].map(dy => {
           const point = new DOMPoint(box.x + box.width * (dx + 0.5), box.y + box.height * (dy + 0.5));
-          return paths.reduce((mask, { path }, index) => path?.isPointInFill(point) ? mask | (1 << index) : mask, 0);
+          return String(paths.reduce((mask, { path }, index) => path?.isPointInFill(point) ? mask | (1n << BigInt(index)) : mask, 0n));
         })) };
     }));
     assert.ok(results.length > 0);
@@ -552,9 +571,15 @@ try {
   }
   await assertEulerMembership();
   await assertViewportLayout();
+  assert.equal(await page.locator('[data-element]').count(), multiFamilySample.elements.length);
+  assert.equal(await page.locator('[data-euler-layout]').getAttribute('data-euler-layout'), 'ellipses');
+  if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({
+    path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, 'structviz-euler-six-sets.png'), fullPage: true,
+  });
   await initializeData(fourSets);
-  assert.match(await page.locator('#error').textContent(), /Euler diagram supports at most 3 sets/);
-  assert.equal(await page.locator('[data-element]').count(), 0);
+  assert.equal(await page.locator('#error').isVisible(), false);
+  assert.equal(await page.locator('[data-element]').count(), familySample.elements.length);
+  await assertEulerMembership();
   await initializeData({ ...familySample, sets: [{ id: 'bad', members: ['missing'] }] });
   assert.match(await page.locator('#error').textContent(), /unknown element/);
   const eulerCases = {
@@ -595,6 +620,36 @@ try {
       });
     }
   }
+  // Multi-set geometry and label contrast must survive both orientations and
+  // narrow viewports, as well as the default desktop rendering.
+  await initializeData(multiFamilySample);
+  for (const scheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: scheme });
+    for (const direction of ['down', 'right']) {
+      await page.evaluate(direction => fixtureRenderer.setConfig({ ...fixtureRenderer.config, direction }), direction);
+      for (const width of [1200, 390]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.waitForTimeout(150);
+        await assertEulerMembership();
+        await assertSetLabelContrast(scheme);
+        assert.equal(await page.locator('[data-euler-layout]').getAttribute('data-euler-layout'), 'ellipses',
+          'The six-set example must use complete ellipses in both orientations');
+        await assertViewportLayout();
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+        if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({
+          path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, `structviz-euler-six-${scheme}-${direction}-${width}.png`), fullPage: true,
+        });
+      }
+    }
+  }
+  await initializeData({
+    elements: [{ id: 'low' }, { id: 'high' }, { id: 'both' }, { id: 'outside' }],
+    sets: Array.from({ length: 64 }, (_, index) => ({ id: String(index),
+      members: index === 0 ? ['low', 'both'] : index === 63 ? ['high', 'both'] : [] })),
+  });
+  await assertEulerMembership();
+  assert.equal(await page.locator('[data-element="high"]').getAttribute('data-membership'), String(1n << 63n));
+  await page.evaluate(() => fixtureRenderer.setConfig({ ...fixtureRenderer.config, direction: 'down' }));
   for (let count = 0; count <= 3; count++) {
     await initializeData({ elements: [], sets: familySample.sets.slice(0, count).map(set => ({ ...set, members: [] })) });
     assert.equal(await page.locator('#error').isVisible(), false);
@@ -616,6 +671,15 @@ try {
   await page.locator('#visualization').selectOption('euler');
   const euler = page.locator('structviz-euler');
   await euler.locator('[data-element]').first().waitFor();
+  assert.deepEqual(await euler.evaluate(element => element.data), multiFamilySample);
+  assert.deepEqual(await page.locator('#example option').evaluateAll(options => options.map(option => option.value)),
+    ['set-family-multiple', 'set-family']);
+  await assertEulerMembership(euler);
+  if (process.env.STRUCTVIZ_SCREENSHOT_DIR) await page.screenshot({
+    path: path.join(process.env.STRUCTVIZ_SCREENSHOT_DIR, 'structviz-gallery-six-sets.png'), fullPage: true,
+  });
+  await page.locator('#example').selectOption('set-family');
+  await euler.locator('[data-element]').first().waitFor();
   await assertEulerMembership(euler);
   const downEuler = await euler.locator('[data-contour]').evaluateAll(paths => paths.map(path => path.getAttribute('d')));
   await page.getByRole('button', { name: 'Transpose visualization' }).click();
@@ -629,6 +693,17 @@ try {
   assert.deepEqual(await euler.evaluate(element => element.data), familySample);
   assert.equal(await euler.evaluate(element => element.error), null);
   await assertEulerMembership(euler);
+  await page.locator('#example').selectOption('set-family-multiple');
+  await euler.locator('[data-element]').first().waitFor();
+  assert.deepEqual(await euler.evaluate(element => [element.config.direction, element.config.colorScheme]), ['right', 'dark']);
+  await assertEulerMembership(euler);
+  await page.locator('#visualization').selectOption('venn');
+  await page.locator('structviz-venn [data-element]').first().waitFor();
+  assert.deepEqual(await page.locator('#example option').evaluateAll(options => options.map(option => option.value)), ['set-family']);
+  assert.deepEqual(await page.locator('structviz-venn').evaluate(element => element.data), familySample);
+  assert.equal(await page.locator('structviz-venn').evaluate(element => element.error), null);
+  await page.locator('#data-type').selectOption('rooted-tree');
+  assert.equal(await page.locator('#example-control').isVisible(), false);
   await context.setOffline(false);
 
   await page.goto(pathToFileURL(path.join(isolated, 'index.html')).href);
@@ -1468,7 +1543,8 @@ try {
     await preview.locator(kind === 'heatmap' ? '[data-cell]' : ['venn', 'euler'].includes(kind) ? '[data-element]' : '[data-node]').first().waitFor();
     assert.equal(await page.locator('.preview').count(), 1);
     assert.equal(await preview.evaluate(element => element.error), null);
-    assert.deepEqual(await preview.evaluate(element => element.data), galleryData[type]);
+    assert.deepEqual(await preview.evaluate(element => element.data), type === 'set-family' && kind === 'euler'
+      ? multiFamilySample : galleryData[type]);
     return { type, kind };
   }
   async function chooseView(type, kind) {
@@ -1477,6 +1553,7 @@ try {
       allowedViews[type], 'Only views supported by the selected type may be offered');
     assert.equal((await assertAutomaticView()).type, type, 'Changing data type must immediately render an allowed view');
     await page.locator('#visualization').selectOption(kind);
+    if (type === 'set-family') await page.locator('#example').selectOption('set-family');
     const preview = page.locator('.gallery .preview');
     await preview.locator(kind === 'heatmap' ? '[data-cell]' : ['venn', 'euler'].includes(kind) ? '[data-element]' : '[data-node]').first().waitFor();
     assert.equal(await preview.count(), 1, 'Only the selected visualization may be mounted');
@@ -1626,7 +1703,7 @@ try {
     const shape = kind === 'heatmap' ? '[data-cell]' : ['venn', 'euler'].includes(kind) ? '[data-element]' : '[data-node]';
     await page.locator(shape).first().waitFor();
     assert.equal(await page.locator(shape).count(), kind === 'heatmap' ? matrixSample.values.length : ['venn', 'euler'].includes(kind)
-      ? familySample.elements.length : (graphSamples[kind] ?? sample).vertices.length);
+      ? (kind === 'euler' ? multiFamilySample : familySample).elements.length : (graphSamples[kind] ?? sample).vertices.length);
     assert.equal(await page.locator('#error').isVisible(), false,
       'Hosted renderers must load shared examples through ../examples/ under a repository subpath');
   }

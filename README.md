@@ -39,7 +39,7 @@ only 0–2 axes have a Heatmap view. Set family uses a separate data format.
 | Undirected graph | [graph-force-directed.html](dist/graph-force-directed.html) | [Graph](examples/graph.js) |
 | Layered DAG | [dag-layered.html](dist/dag-layered.html) | [DAG](examples/dag.js) |
 | Venn (0–3 sets) | [set-family-venn.html](dist/set-family-venn.html) | [Set family](examples/set-family.js) |
-| Euler (0–3 sets) | [set-family-euler.html](dist/set-family-euler.html) | [Set family](examples/set-family.js) |
+| Euler (0–64 sets) | [set-family-euler.html](dist/set-family-euler.html) | [Six-set family](examples/set-family-multiple.js), [Three-set family](examples/set-family.js) |
 | Heatmap (0–2 axes) | [matrix-heatmap.html](dist/matrix-heatmap.html) | [Matrix](examples/matrix.js), [Sequence](examples/sequence.js) |
 
 Tensor uses a shared `shape` and flat numeric `values` format. Matrix is a Tensor
@@ -47,17 +47,23 @@ with 0–2 axes; Sequence is a one-axis Matrix. Heatmaps display scalars, sequen
 and two-axis matrices with discrete colors and a numeric legend. Higher-dimensional
 Tensors can be validated but require a future visualization.
 
-For set relationships, choose **Set family → Euler diagram**. Euler omits empty
-regions and uses nested ellipses or intersecting circular arcs for containment,
-intersection, and disjointness. Equal sets share contours; empty sets have no
+For set relationships, choose **Set family → Euler diagram**. Each nonempty set
+has one connected filled region, using nested ellipses or joined circular arcs.
+Equal sets share contours; empty sets have no
 contour. Hover reveals set labels, IDs, and counts; no set legend is displayed.
 Each set has a solid palette-colored boundary and translucent fill;
-shared arcs interleave their owners' colors. Complex relationships can use
-disconnected contours or shared boundaries.
+shared arcs interleave their owners' colors. Larger intersecting families first
+try compact, complete ellipses, fitting their centers, axes, and label positions
+together. Other families use connected circular-arc contours. Blank overlaps
+do not imply additional members.
 Areas do not represent cardinality. Venn keeps all Boolean regions instead.
-The shared Set Family example has **Wild cats ⊂ Mammals** and **Mammals ∩ Birds = ∅**;
-Goldfish belongs to none of these sets. Euler shows a complete ellipse inside another,
-with a separate ellipse for Birds. Switching to Venn makes its retained empty regions visible.
+Euler defaults to a six-set example with 21 animals: Mammals, Wild cats, Birds,
+Pets, Flyers, and Aquatic animals. It combines strict inclusion, disjointness,
+pairwise and triple intersections, and Spider outside every set. Its six sets
+use six complete ellipses; the entire Wild cats ellipse is inside Mammals.
+The gallery's **Example** selector also offers the original three-set family:
+**Wild cats ⊂ Mammals**, **Mammals ∩ Birds = ∅**, and Goldfish outside all sets.
+Venn uses this three-set example; switching to Venn selects a compatible example automatically.
 
 Standalone files load their example data automatically. Keep `dist/` and
 `examples/` together when copying them, or edit `dataUrl` in the HTML settings.
@@ -91,7 +97,9 @@ The build precompiles schema validators. `npm test` checks their results and err
 against Ajv; browser checks cover redraw skipping and font measurement cache invalidation.
 To use an installed Chrome, run `PLAYWRIGHT_CHANNEL=chrome npm run test:browser`.
 For focused Euler verification, `node --test tests/euler.test.js` checks all 256
-three-set region patterns, nesting, equality, empty sets, and dense layouts.
+three-set region patterns, connected multi-set layouts up to 64 sets, compact
+six-ellipse layouts, nesting, equality,
+empty sets, and dense layouts.
 See the [development guide](docs/GUIDE.md#develop) for details.
 
 ## Repository preview

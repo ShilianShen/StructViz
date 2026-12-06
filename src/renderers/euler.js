@@ -1,8 +1,14 @@
 import { layoutVenn } from './venn.js';
 import { ellipseLoop, regionContours } from './euler-curves.js';
+import { layoutConnectedEuler } from './euler-connected.js';
+import { layoutEllipticEuler } from './euler-ellipses.js';
+
+function membershipMask(element) {
+  const mask = element.sets.reduce((value, set) => value | (1n << BigInt(set.index)), 0n);
+  return mask <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(mask) : String(mask);
+}
 
 export function layoutEuler(family, { cellWidth = 88, cellHeight = 28, direction = 'down' } = {}) {
-  if (family.sets.length > 3) throw new Error('Euler diagram supports at most 3 sets. The Set Family data format allows more sets.');
   if (direction === 'right') {
     // Swap logical cell dimensions before transposing so labels stay horizontal
     // and retain their measured space, including in dense intersection regions.
@@ -33,7 +39,7 @@ export function layoutEuler(family, { cellWidth = 88, cellHeight = 28, direction
   };
   const place = (elements, box, x, y) => {
     elements.forEach((element, index) => positions.push({ element,
-      mask: element.sets.reduce((mask, set) => mask | (1 << set.index), 0),
+      mask: membershipMask(element),
       x: x + (index % box.columns + 0.5) * cellWidth,
       y: y + (Math.floor(index / box.columns) + 0.5) * cellHeight,
       width: cellWidth - 8, height: cellHeight - 8 }));
@@ -88,11 +94,18 @@ export function layoutEuler(family, { cellWidth = 88, cellHeight = 28, direction
     size(root);
     draw(root, 0, 0);
     ({ width, height } = root);
+  } else if (family.sets.length > 3) {
+    return layoutEllipticEuler(family, { cellWidth, cellHeight }) ?? layoutConnectedEuler(family, { cellWidth, cellHeight });
   } else {
     const base = layoutVenn(family, { cellWidth, cellHeight });
     const occupied = new Set(base.positions.map(position => position.mask));
     const curves = regionContours(base.circles, occupied, family.sets.length);
     contours.forEach((contour, index) => { contour.loops = curves.loops[index]; });
+    // A hole is compatible with a connected set; two positive-area outer loops
+    // are not. Use filled connectors for these smaller families as well.
+    if (contours.some(contour => contour.loops.filter(loop => loopArea(loop) > 1e-6).length > 1)) {
+      return layoutConnectedEuler(family, { cellWidth, cellHeight });
+    }
     shared = curves.shared;
     positions.push(...base.positions.map(position => ({ ...position, width: cellWidth - 8, height: cellHeight - 8 })));
     ({ width, height } = base);
@@ -100,7 +113,17 @@ export function layoutEuler(family, { cellWidth = 88, cellHeight = 28, direction
   return { width, height, contours, shared, positions, mode: nested ? 'nested' : 'regions' };
 }
 
+function loopArea(loop) {
+  return loop.reduce((area, arc) => {
+    const end = arc.start + arc.sweep;
+    return area + (arc.rx * arc.ry * arc.sweep +
+      arc.x * arc.ry * (Math.sin(end) - Math.sin(arc.start)) +
+      arc.y * arc.rx * (Math.cos(arc.start) - Math.cos(end))) / 2;
+  }, 0);
+}
+
 function transposeArc(arc) {
   return { ...arc, x: arc.y, y: arc.x, rx: arc.ry, ry: arc.rx,
+    ...(arc.rotation === undefined ? {} : { rotation: -arc.rotation }),
     start: Math.PI / 2 - arc.start, sweep: -arc.sweep };
 }

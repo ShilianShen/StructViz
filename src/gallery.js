@@ -21,6 +21,8 @@ const allowedVisualizations = {
 const gallery = document.querySelector('.gallery');
 const dataType = document.getElementById('data-type');
 const visualization = document.getElementById('visualization');
+const example = document.getElementById('example');
+const exampleControl = document.getElementById('example-control');
 const status = document.getElementById('selection-status');
 const darkMode = document.getElementById('dark-mode');
 const transpose = document.getElementById('transpose');
@@ -53,6 +55,17 @@ function updateVisualizations() {
   visualization.replaceChildren(...allowed.map(kind => new Option(visualizations[kind], kind)));
   visualization.disabled = allowed.length === 0;
   if (allowed.length) visualization.value = randomChoice(allowed);
+  updateExamples();
+}
+
+function updateExamples() {
+  const setFamily = dataType.value === 'set-family';
+  exampleControl.hidden = !setFamily;
+  const choices = setFamily ? [
+    ...(visualization.value === 'euler' ? [['set-family-multiple', 'Six sets · Animal traits']] : []),
+    ['set-family', 'Three sets · Nested and disjoint'],
+  ] : [[dataType.value, dataType.selectedOptions[0].textContent]];
+  example.replaceChildren(...choices.map(([value, label]) => new Option(label, value)));
   renderVisualization();
 }
 
@@ -68,18 +81,20 @@ function renderVisualization() {
   preview = document.createElement(`structviz-${kind}`);
   preview.className = 'preview';
   preview.setAttribute('aria-label', visualizations[kind]);
-  preview.config = { dataUrl: `examples/${dataType.value}.js`, colorScheme, direction };
+  preview.config = { dataUrl: `examples/${example.value}.js`, colorScheme, direction };
   article.append(heading, preview);
   gallery.append(article);
   transpose.disabled = false;
-  status.textContent = `${dataType.selectedOptions[0].textContent} — ${visualizations[kind]}`;
+  status.textContent = `${dataType.selectedOptions[0].textContent} — ${visualizations[kind]}` +
+    (dataType.value === 'set-family' ? ` — ${example.selectedOptions[0].textContent}` : '');
 }
 
 updateColorScheme();
 dataType.value = randomChoice([...dataType.options].map(option => option.value));
 updateVisualizations();
 dataType.addEventListener('change', updateVisualizations);
-visualization.addEventListener('change', renderVisualization);
+visualization.addEventListener('change', updateExamples);
+example.addEventListener('change', renderVisualization);
 darkMode.addEventListener('click', () => {
   colorScheme = colorScheme === 'dark' ? 'light' : 'dark';
   updateColorScheme();

@@ -182,7 +182,7 @@ export function createRenderer(kind, {
           Object.freeze(item);
           for (const child of Object.values(item)) pending.push(child);
         }
-        if (setKind && next?.sets.length > 3) {
+        if (kind === 'venn' && next?.sets.length > 3) {
           throw new Error(`${title} supports at most 3 sets. The Set Family data format allows more sets.`);
         }
         structure = next;

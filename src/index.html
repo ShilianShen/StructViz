@@ -70,6 +70,7 @@
       display: grid;
       gap: 6px;
     }
+    label[hidden] { display: none; }
     select {
       width: 100%;
       min-width: 0;
@@ -142,6 +143,9 @@
         </label>
         <label for="visualization">2. Visualization
           <select id="visualization" disabled></select>
+        </label>
+        <label id="example-control" for="example" hidden>3. Example
+          <select id="example"></select>
         </label>
       </div>
       <div class="controls">
