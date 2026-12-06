@@ -475,8 +475,9 @@ regenerates `dist/` and replaces edits made directly to generated HTML files.
   Diagrams center on each axis when they fit; an overflowing axis starts at its
   leading margin and scrolls, without scaling down the text.
 - Icicle uses the available width in `down` mode or height in `right` mode.
-  Internal layers are 64 px deep. Leaves extend to a common boundary, with at
-  least 160 px of depth for the deepest leaves, and fill spare viewport depth.
+  Internal layers are 64 px deep. Leaves extend to a common boundary determined
+  by their measured label lengths plus padding, with a minimum of 64 px per leaf.
+  Spare viewport depth does not stretch the terminal layer; long labels can scroll.
   Leaf labels run top to bottom in `down` mode; after transposition, leaf cells
   extend rightward and their labels stay horizontal. Internal labels are horizontal.
   Tree Diagram keeps its natural node spacing instead of stretching to fill the window.
@@ -579,10 +580,12 @@ empty graphs, external examples, graph themes, mobile layouts, and deep DAGs.
 Label regressions cover complete labels that previously shortened unnecessarily,
 measured fitting with multiple fonts, Unicode text, and non-overlapping adjacent
 node labels in both layout directions. Icicle checks cover aligned leaf boundaries,
-vertical leaf text, transposition, and matching geometry, font settings, and colors
+compact text-sized leaf depth, depth-axis resize stability, complete long labels,
+vertical leaf text, transposition, and matching partitions, font settings, and colors
 between the live renderer and README exports.
 The export comparison allows label visibility and enclosing text bounds to vary with OS system font metrics,
-while checking every node's geometry and colors, canvas containment, shared label styling, and label contrast.
+while checking node partitions and layer origins, colors, canvas containment, shared label styling, and label contrast.
+Leaf depth can also vary with system font widths.
 A taller-font regression exercises this difference in both color schemes.
 The dense Icicle initialization check connects a component with 5,000 preassigned
 nodes and counts its synchronous work: one SVG draw and no font measurements for

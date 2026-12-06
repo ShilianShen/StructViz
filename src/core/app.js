@@ -58,7 +58,6 @@ export function createRenderer(kind, {
     const right = config.direction === 'right';
     const padding = viewer.clientWidth <= 600 ? 12 : 24;
     const availableBreadth = Math.max(1, (right ? viewer.clientHeight : viewer.clientWidth) - padding * 2);
-    const availableDepth = Math.max(1, (right ? viewer.clientWidth : viewer.clientHeight) - padding * 2);
     const labelWidth = Math.max(0, viewer.clientWidth - padding * 2);
     const measure = createTextMeasurer(theme);
     const leafSpan = Math.max(0, (root?.leaves ?? 1) - 1);
@@ -82,7 +81,13 @@ export function createRenderer(kind, {
       addGraph(layer, structure, graphPositions.map(position => config.direction === 'right' ? orientPoint(position, 'right') : position), theme,
         { layered: kind === 'dag', direction: config.direction, labelWidth, measure });
     } else if (kind === 'icicle') {
-      for (const logical of layoutIcicle(root, { width: availableBreadth, depth: availableDepth, sizing: config.sizing })) {
+      const leafDepth = (node, breadth) => {
+        const thickness = breadth - Math.min(theme.gap, breadth / 4);
+        // Thin leaf strips cannot show labels and must not require font measurements.
+        if (thickness < theme.fontSize + 2) return 0;
+        return measure(node.label) + 20 + theme.gap;
+      };
+      for (const logical of layoutIcicle(root, { width: availableBreadth, sizing: config.sizing, leafDepth })) {
         const box = orientRectangle(logical, config.direction);
         if (box.width <= 0 || box.height <= 0) continue;
         const gapX = Math.min(theme.gap, box.width / 4);

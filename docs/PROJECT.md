@@ -200,7 +200,8 @@ that cannot be placed clear of node shapes and existing labels.
   Both images share the same tree and geometry; only colors differ.
   Comparing these exports with live rendering on another OS must allow narrow labels
   to be omitted differently and enclosing text bounds to vary with local system font
-  metrics. Node geometry, font settings, colors, canvas containment, shared label
+  metrics. Leaf depth can also vary with system font widths. Partitions, layer origins,
+  font settings, colors, canvas containment, shared label
   styling, and label contrast remain checked.
 - Area calculation mode and direction are renderer settings in an editable JSON
   block near the top of each HTML file. `"direction": "down"` is the default,
@@ -226,9 +227,11 @@ that cannot be placed clear of node shapes and existing labels.
   labels, IDs, leaf counts, and weights in native hover information. Icicle uses
   the available width for downward layouts or height for rightward layouts, with
   64 px internal depth layers. Extend leaves at every depth to a common boundary,
-  reserving at least 160 px for the deepest leaves and filling spare viewport
-  depth. Downward leaf labels run top to bottom; rightward leaf cells extend
-  horizontally and use horizontal labels. Tree Diagram keeps natural node spacing.
+  choosing the boundary from each leaf's depth plus its measured label length and
+  padding, with at least 64 px per leaf. Do not stretch leaves to fill spare viewport
+  depth; allow long labels to extend the drawing and scroll. Skip width measurement
+  for leaf strips too thin to display labels. Downward leaf labels run top to bottom;
+  rightward leaf cells extend horizontally and use horizontal labels. Tree Diagram keeps natural node spacing.
   Center each axis when the measured drawing fits, including labels.
   Otherwise start at the leading margin and scroll without shrinking text. Use
   24 px margins, reduced to 12 px at viewport widths of 600 px or less. Reposition

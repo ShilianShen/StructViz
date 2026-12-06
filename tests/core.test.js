@@ -148,16 +148,16 @@ test('focused icicle rebases depth and fills its available width', () => {
 test('icicle leaves at different depths extend to one boundary without changing branch widths', () => {
   const tree = prepareTree(treeData([{ id: 'root' }, { id: 'shallow' }, { id: 'branch' }, { id: 'deep' }],
     [{ source: 'root', target: 'shallow' }, { source: 'root', target: 'branch' }, { source: 'branch', target: 'deep' }]));
-  const boxes = layoutIcicle(tree.root, { width: 600, depth: 500 });
+  const boxes = layoutIcicle(tree.root, { width: 600, leafDepth: node => node.id === 'shallow' ? 300 : 100 });
   const byId = new Map(boxes.map(box => [box.node.id, box]));
-  for (const box of boxes.filter(box => !box.node.children.length)) assert.equal(box.y + box.height, 500);
+  for (const box of boxes.filter(box => !box.node.children.length)) assert.equal(box.y + box.height, 364);
   assert.equal(byId.get('shallow').width, byId.get('deep').width);
   assert.ok(byId.get('shallow').height > byId.get('deep').height);
   assert.equal(byId.get('branch').height, 64);
   const focused = layoutIcicle(tree.byId.get('branch'), { width: 300 });
-  assert.equal(focused[1].height, 160);
+  assert.equal(focused[1].height, 64);
   const right = boxes.map(box => orientRectangle(box, 'right'));
-  for (const box of right.filter(box => !box.node.children.length)) assert.equal(box.x + box.width, 500);
+  for (const box of right.filter(box => !box.node.children.length)) assert.equal(box.x + box.width, 364);
 });
 
 test('tree diagram keeps leaves in order and centers parents over their children', () => {

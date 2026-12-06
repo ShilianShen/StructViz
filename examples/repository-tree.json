@@ -29,8 +29,57 @@
       }
     },
     {
-      "id": ".github/workflows/pages.yml",
-      "label": "pages.yml",
+      "id": "dist",
+      "label": "dist",
+      "attributes": {
+        "kind": "directory"
+      }
+    },
+    {
+      "id": "dist/dag-layered.html",
+      "label": "dag-layered.html",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "dist/digraph-force-directed.html",
+      "label": "digraph-force-directed.html",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "dist/graph-force-directed.html",
+      "label": "graph-force-directed.html",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "dist/rooted-tree-icicle.html",
+      "label": "rooted-tree-icicle.html",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "dist/rooted-tree-tree.html",
+      "label": "rooted-tree-tree.html",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "dist/set-family-venn.html",
+      "label": "set-family-venn.html",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
+      "id": "dist/structviz.js",
+      "label": "structviz.js",
       "attributes": {
         "kind": "file"
       }
@@ -78,15 +127,15 @@
       }
     },
     {
-      "id": "examples/dag.json",
-      "label": "dag.json",
+      "id": "examples/dag.js",
+      "label": "dag.js",
       "attributes": {
         "kind": "file"
       }
     },
     {
-      "id": "examples/digraph.json",
-      "label": "digraph.json",
+      "id": "examples/digraph.js",
+      "label": "digraph.js",
       "attributes": {
         "kind": "file"
       }
@@ -99,8 +148,8 @@
       }
     },
     {
-      "id": "examples/graph.json",
-      "label": "graph.json",
+      "id": "examples/graph.js",
+      "label": "graph.js",
       "attributes": {
         "kind": "file"
       }
@@ -120,15 +169,15 @@
       }
     },
     {
-      "id": "examples/set-family.json",
-      "label": "set-family.json",
+      "id": "examples/rooted-tree.js",
+      "label": "rooted-tree.js",
       "attributes": {
         "kind": "file"
       }
     },
     {
-      "id": "examples/tree.json",
-      "label": "tree.json",
+      "id": "examples/set-family.js",
+      "label": "set-family.js",
       "attributes": {
         "kind": "file"
       }
@@ -379,6 +428,20 @@
       }
     },
     {
+      "id": "tests/helpers",
+      "label": "helpers",
+      "attributes": {
+        "kind": "directory"
+      }
+    },
+    {
+      "id": "tests/helpers/examples.js",
+      "label": "examples.js",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
       "id": "tests/browser.mjs",
       "label": "browser.mjs",
       "attributes": {
@@ -498,6 +561,13 @@
       }
     },
     {
+      "id": "index.html",
+      "label": "index.html",
+      "attributes": {
+        "kind": "file"
+      }
+    },
+    {
       "id": "package-lock.json",
       "label": "package-lock.json",
       "attributes": {
@@ -526,8 +596,36 @@
       "target": ".github/workflows/ci.yml"
     },
     {
-      "source": ".github/workflows",
-      "target": ".github/workflows/pages.yml"
+      "source": ".",
+      "target": "dist"
+    },
+    {
+      "source": "dist",
+      "target": "dist/dag-layered.html"
+    },
+    {
+      "source": "dist",
+      "target": "dist/digraph-force-directed.html"
+    },
+    {
+      "source": "dist",
+      "target": "dist/graph-force-directed.html"
+    },
+    {
+      "source": "dist",
+      "target": "dist/rooted-tree-icicle.html"
+    },
+    {
+      "source": "dist",
+      "target": "dist/rooted-tree-tree.html"
+    },
+    {
+      "source": "dist",
+      "target": "dist/set-family-venn.html"
+    },
+    {
+      "source": "dist",
+      "target": "dist/structviz.js"
     },
     {
       "source": ".",
@@ -555,11 +653,11 @@
     },
     {
       "source": "examples",
-      "target": "examples/dag.json"
+      "target": "examples/dag.js"
     },
     {
       "source": "examples",
-      "target": "examples/digraph.json"
+      "target": "examples/digraph.js"
     },
     {
       "source": "examples",
@@ -567,7 +665,7 @@
     },
     {
       "source": "examples",
-      "target": "examples/graph.json"
+      "target": "examples/graph.js"
     },
     {
       "source": "examples",
@@ -579,11 +677,11 @@
     },
     {
       "source": "examples",
-      "target": "examples/set-family.json"
+      "target": "examples/rooted-tree.js"
     },
     {
       "source": "examples",
-      "target": "examples/tree.json"
+      "target": "examples/set-family.js"
     },
     {
       "source": ".",
@@ -727,6 +825,14 @@
     },
     {
       "source": "tests",
+      "target": "tests/helpers"
+    },
+    {
+      "source": "tests/helpers",
+      "target": "tests/helpers/examples.js"
+    },
+    {
+      "source": "tests",
       "target": "tests/browser.mjs"
     },
     {
@@ -792,6 +898,10 @@
     {
       "source": ".",
       "target": "README.zh-CN.md"
+    },
+    {
+      "source": ".",
+      "target": "index.html"
     },
     {
       "source": ".",

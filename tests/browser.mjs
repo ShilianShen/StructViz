@@ -403,6 +403,7 @@ try {
       const rectangle = shape.getBoundingClientRect();
       const label = text.getBoundingClientRect();
       return { boundary: Number(shape.getAttribute(direction === 'down' ? 'y' : 'x')) + Number(shape.getAttribute(direction === 'down' ? 'height' : 'width')),
+        length: Number(shape.getAttribute(direction === 'down' ? 'height' : 'width')),
         rotated: text.getAttribute('transform')?.includes('rotate(90)') ?? false,
         contained: label.left >= rectangle.left && label.right <= rectangle.right && label.top >= rectangle.top && label.bottom <= rectangle.bottom };
     }), direction);
@@ -412,6 +413,24 @@ try {
       assert.ok(leaf.contained, 'Leaf text must fit within its extended cell');
     }
     assert.equal(await page.locator('[data-node="branch"] text[transform]').count(), 0, 'Internal labels stay horizontal');
+    assert.ok(leaves[1].length < 160, 'Short leaf labels must not retain the old 160px minimum or fill the viewport');
+    const originalViewport = page.viewportSize();
+    await page.setViewportSize(direction === 'down' ? { ...originalViewport, height: originalViewport.height + 300 } :
+      { ...originalViewport, width: originalViewport.width + 300 });
+    await page.waitForTimeout(100);
+    const resizedLength = await page.locator('[data-node="deep.txt"] [data-shape]').getAttribute(direction === 'down' ? 'height' : 'width');
+    assert.ok(Math.abs(Number(resizedLength) - leaves[1].length) < 0.001, 'Spare viewport depth must not stretch leaf cells');
+    const longLabel = 'A complete leaf label that needs more room than the old terminal layer allowed'.repeat(2);
+    await paste({ ...unequalDepths, vertices: unequalDepths.vertices.map(vertex =>
+      vertex.id === 'deep.txt' ? { ...vertex, label: longLabel } : vertex) });
+    await page.waitForFunction(label => document.querySelector('[data-node="deep.txt"] text')?.textContent === label, longLabel);
+    const fitted = await page.locator('[data-node="deep.txt"]').evaluate((element, direction) => {
+      const text = element.querySelector('text');
+      const shape = element.querySelector('[data-shape]');
+      return { length: Number(shape.getAttribute(direction === 'down' ? 'height' : 'width')), text: text.getComputedTextLength() };
+    }, direction);
+    assert.ok(Math.abs(fitted.length - fitted.text - 20) < 1, 'Terminal depth must fit the full measured label plus padding');
+    await page.setViewportSize(originalViewport);
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const kind of kinds) {
@@ -434,8 +453,15 @@ try {
           return { text: text.textContent, width: text.getComputedTextLength(),
             available: kind === 'icicle' ? Number(shape.getAttribute(text.hasAttribute('transform') ? 'height' : 'width')) - 20 : viewport.clientWidth - 48 };
         }, kind);
-        assert.ok(fit.text.endsWith('…'), 'Oversized labels must still be shortened');
+        if (kind === 'icicle') assert.equal(fit.text, longLabel, 'Leaf depth must adapt to the complete label in every font');
+        else assert.ok(fit.text.endsWith('…'), 'Oversized labels must still be shortened');
         assert.ok(fit.width <= fit.available + 0.5, `Measured ${fontFamily} text must stay inside its available width`);
+        if (kind === 'icicle') {
+          await paste({ vertices: [{ id: 'internal-root', label: longLabel }, { id: 'leaf' }],
+            edges: [{ source: 'internal-root', target: 'leaf' }] });
+          assert.ok((await page.locator('[data-node] text').first().textContent()).endsWith('…'),
+            'Internal labels must still fit the fixed layer bounds');
+        }
       }
       if (kind !== 'icicle') {
         await drop({}, true);
@@ -816,7 +842,7 @@ try {
     }));
     if (kind === 'tree') assert.deepEqual(resized, original, 'Resize must preserve tree spacing');
     else {
-      assert.ok(Number(resized.height) < Number(original.height), 'Leaf columns must adapt to available depth');
+      assert.equal(resized.height, original.height, 'Leaf depth must follow text rather than viewport depth');
       assert.equal(await page.locator('[data-node="structviz"] [data-shape]').getAttribute('height'), '61', 'Internal layers must retain their height');
     }
 
@@ -1239,7 +1265,7 @@ try {
   for (const colorScheme of ['light', 'dark']) {
     await page.goto(await rendererURL('icicle', { sizing: 'leaves', colorScheme }));
     const exported = await readFile(path.join(root, `docs/assets/repository-icicle${colorScheme === 'dark' ? '-dark' : ''}.svg`), 'utf8');
-    for (const extraFontHeight of [0, 8]) {
+    for (const extraFontHeight of [0, 64]) {
       if (extraFontHeight) await page.evaluate(extra => {
         // System font metrics vary by OS. Exercise label omission without changing layout or theme.
         const original = CanvasRenderingContext2D.prototype.measureText;
@@ -1270,13 +1296,21 @@ try {
         return { live: snapshot(document.querySelector('#viewport > svg')),
           exported: snapshot(new DOMParser().parseFromString(source, 'image/svg+xml').documentElement) };
       }, exported);
-      // Font metrics affect narrow labels and the enclosing text bounds, but not node layout.
+      // System font widths determine leaf depth; partitioning and layer origins remain stable.
       const layout = ({ typography, nodes }) => ({
-        typography, nodes: nodes.map(({ textStyle, ...node }) => node),
+        typography, nodes: nodes.map(({ textStyle, ...node }) => ({ ...node,
+          shape: node.shape.filter(([key]) => key !== 'height' || repository.edges.some(edge => edge.source === node.id)),
+        })),
       });
       assert.deepEqual(layout(snapshots.exported), layout(snapshots.live),
-        'README SVG must use the same node geometry, font settings, and colors as the live Icicle renderer');
+        'README SVG must use the same partitions, layer origins, font settings, and colors as the live Icicle renderer');
       for (const { frame, nodes } of Object.values(snapshots)) {
+        const leafEnds = nodes.filter(node => !repository.edges.some(edge => edge.source === node.id)).map(node => {
+          const shape = Object.fromEntries(node.shape);
+          assert.ok(Number(shape.height) >= 64 - mergeTheme({}, colorScheme).gap, 'README and live leaves retain their minimum depth');
+          return Number(shape.y) + Number(shape.height);
+        });
+        assert.ok(Math.max(...leafEnds) - Math.min(...leafEnds) < 1e-6, 'README and live leaf boundaries stay aligned');
         assert.ok(Number.isFinite(frame.width) && frame.width > 0 && Number.isFinite(frame.height) && frame.height > 0);
         assert.equal(frame.viewBox, `0 0 ${frame.width} ${frame.height}`);
         for (const node of nodes) {
