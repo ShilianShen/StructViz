@@ -80,6 +80,8 @@ npm run test:browser              # 浏览器集成检查
 
 也可单独运行 `npm test` 或 `npm run build`。构建会重新生成 `index.html` 和 `dist/`，
 源码改动时应一并更新这些生成文件。
+构建时会预生成 Schema 校验器；`npm test` 检查其结果和错误信息与 Ajv 一致，
+浏览器检查覆盖跳过重复重绘和字体测量缓存失效。
 使用已安装的 Chrome：`PLAYWRIGHT_CHANNEL=chrome npm run test:browser`。
 单独验证欧拉图：`node --test tests/euler.test.js`，覆盖三集合的全部 256 种区域组合，
 以及嵌套、相等、空集与密集布局。

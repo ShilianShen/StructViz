@@ -1,10 +1,12 @@
 import { build, transform } from 'esbuild';
 import { mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { precompiledSchemasPlugin } from './precompile-schemas.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 process.chdir(root);
 const outputs = new Map();
+const plugins = [precompiledSchemasPlugin()];
 const styles = (await transform(await readFile('src/styles.css', 'utf8'), { loader: 'css', minify: true })).code;
 const shell = await readFile('src/shell.html', 'utf8');
 const notices = [
@@ -30,7 +32,7 @@ for (const [name, { example, file }] of Object.entries(renderers)) {
       resolveDir: root,
       sourcefile: `${name}-entry.js`,
     },
-    bundle: true,
+    bundle: true, plugins,
     write: false, format: 'iife', target: 'es2022', minify: true,
     legalComments: 'inline', charset: 'ascii',
   });
@@ -40,7 +42,7 @@ for (const [name, { example, file }] of Object.entries(renderers)) {
   outputs.set(file, html);
 }
 const embedded = await build({
-  entryPoints: ['src/embed.js'], bundle: true, write: false,
+  entryPoints: ['src/embed.js'], bundle: true, write: false, plugins,
   format: 'iife', target: 'es2022', minify: true,
   loader: { '.css': 'text' }, legalComments: 'inline', charset: 'ascii',
 });

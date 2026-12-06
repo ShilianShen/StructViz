@@ -86,6 +86,8 @@ npm run test:browser              # Browser integration checks
 
 Use `npm test` or `npm run build` separately when needed. The build regenerates
 `index.html` and `dist/`; include these generated files with source changes.
+The build precompiles schema validators. `npm test` checks their results and errors
+against Ajv; browser checks cover redraw skipping and font measurement cache invalidation.
 To use an installed Chrome, run `PLAYWRIGHT_CHANNEL=chrome npm run test:browser`.
 For focused Euler verification, `node --test tests/euler.test.js` checks all 256
 three-set region patterns, nesting, equality, empty sets, and dense layouts.

@@ -39,6 +39,8 @@ export function createRenderer(kind, {
   let graphPositions = null;
   let themeOverrides = {};
   let theme = mergeTheme({}, colorScheme());
+  let measure = null;
+  let measuredFont = '';
   let initializing = true;
   let destroyed = false;
   const errors = new Map();
@@ -64,7 +66,11 @@ export function createRenderer(kind, {
     const padding = viewer.clientWidth <= 600 ? 12 : 24;
     const availableBreadth = Math.max(1, (right ? viewer.clientHeight : viewer.clientWidth) - padding * 2);
     const labelWidth = Math.max(0, viewer.clientWidth - padding * 2);
-    const measure = createTextMeasurer(theme);
+    const font = `${theme.fontSize}px ${theme.fontFamily}`;
+    if (!measure || font !== measuredFont) {
+      measure = createTextMeasurer(theme);
+      measuredFont = font;
+    }
     const leafSpan = Math.max(0, (root?.leaves ?? 1) - 1);
     const leafGap = Math.min(144, 59800 / Math.max(1, leafSpan));
     const svg = svgElement('svg', {
@@ -235,7 +241,8 @@ export function createRenderer(kind, {
       theme = mergeTheme(themeOverrides, colorScheme());
       applyTheme(theme, themeElement);
     }
-    render();
+    if (previous.direction !== next.direction || previous.sizing !== next.sizing ||
+        previous.colorScheme !== next.colorScheme) render();
     for (const target of ['data', 'theme']) {
       if ((initializing && loadInitialData && target === 'data' && data === null) ||
           (target === 'theme' && previous.themeUrl !== next.themeUrl)) {
@@ -251,6 +258,13 @@ export function createRenderer(kind, {
     resizeTimer = setTimeout(render, 100);
   });
   observer.observe(viewer);
+
+  const fonts = viewer.ownerDocument.fonts;
+  function updateFonts() {
+    measure = null;
+    render();
+  }
+  fonts?.addEventListener('loadingdone', updateFonts);
 
   function updateMode() {
     if (config.colorScheme !== 'system') return;
@@ -280,6 +294,8 @@ export function createRenderer(kind, {
       cancel('theme');
       clearTimeout(resizeTimer);
       observer.disconnect();
+      fonts?.removeEventListener('loadingdone', updateFonts);
+      measure = null;
       darkMode.removeEventListener('change', updateMode);
     },
   };

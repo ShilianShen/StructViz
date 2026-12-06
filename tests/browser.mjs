@@ -10,6 +10,7 @@ import { readExample } from './helpers/examples.js';
 import { mergeTheme } from '../src/core/theme.js';
 import { textColor } from '../src/core/svg.js';
 import allRegionsFamily from './fixtures/set-family-all-regions.json' with { type: 'json' };
+import { precompiledSchemasPlugin } from '../scripts/precompile-schemas.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const kinds = ['icicle', 'tree', 'digraph', 'graph', 'dag'];
@@ -109,6 +110,7 @@ try {
   const runtime = await build({
     stdin: { contents: "export { boot, createRenderer } from './src/core/app.js';", resolveDir: root },
     bundle: true, write: false, format: 'iife', globalName: 'fixtureRuntime', target: 'es2022',
+    plugins: [precompiledSchemasPlugin()],
   });
   const fixtureRuntime = runtime.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
   let fixtureId = 0;
@@ -630,6 +632,65 @@ try {
   assert.equal(initialization.drawings, 1, `Initialization must draw once: ${JSON.stringify(initialization)}`);
   assert.ok(initialization.measurements <= 2, `Hidden leaf labels must not be measured: ${JSON.stringify(initialization)}`);
   console.log(`Dense Icicle initialization: ${initialization.drawings} SVG draw, ${initialization.measurements} font measurements, ${initialization.nodes} nodes.`);
+
+  const redraws = await page.evaluate(data => {
+    const element = document.createElement('structviz-tree');
+    element.style.cssText = 'width:800px;height:400px';
+    element.data = data;
+    element.config = { colorScheme: 'light' };
+    let measurements = 0;
+    const measureText = CanvasRenderingContext2D.prototype.measureText;
+    CanvasRenderingContext2D.prototype.measureText = function(...args) {
+      if (String(args[0]).startsWith('cache-')) measurements++;
+      return measureText.apply(this, args);
+    };
+    const svg = () => element.shadowRoot.querySelector('svg');
+    try {
+      document.body.append(element);
+      const initialMeasurements = measurements;
+      const original = svg();
+      const config = element.config;
+      element.config = { ...config };
+      const unchangedSVG = svg() === original;
+      element.config = { ...config, direction: 'up' };
+      element.config = config;
+      const clearedError = element.error === null && svg() === original;
+      measurements = 0;
+      element.config = { ...config, direction: 'right' };
+      const transposed = svg() !== original;
+      element.theme = { palette: ['#abc'] };
+      const reusedMeasurements = measurements;
+      const color = element.shadowRoot.querySelector('[data-shape]').getAttribute('fill');
+      measurements = 0;
+      element.theme = { fontSize: 17 };
+      const resizedFontMeasurements = measurements;
+      measurements = 0;
+      element.theme = { fontSize: 17, fontFamily: 'serif' };
+      const changedFamilyMeasurements = measurements;
+      measurements = 0;
+      document.fonts.dispatchEvent(new Event('loadingdone'));
+      const loadedFontMeasurements = measurements;
+      element.remove();
+      measurements = 0;
+      document.fonts.dispatchEvent(new Event('loadingdone'));
+      return { initialMeasurements, unchangedSVG, clearedError, transposed, reusedMeasurements,
+        color, resizedFontMeasurements, changedFamilyMeasurements, loadedFontMeasurements,
+        destroyedMeasurements: measurements };
+    } finally {
+      CanvasRenderingContext2D.prototype.measureText = measureText;
+      element.remove();
+    }
+  }, star('cache-root', Array.from({ length: 5 }, (_, index) => ({ id: `cache-node-${index}` }))));
+  assert.ok(redraws.initialMeasurements > 0);
+  assert.equal(redraws.unchangedSVG, true, 'Identical config must preserve the existing SVG');
+  assert.equal(redraws.clearedError, true, 'Unchanged valid config must still clear a previous config error');
+  assert.equal(redraws.transposed, true, 'Direction changes must still redraw');
+  assert.equal(redraws.reusedMeasurements, 0, 'Direction and palette changes must reuse font metrics');
+  assert.equal(redraws.color, '#abc');
+  assert.ok(redraws.resizedFontMeasurements > 0, 'Font size changes must invalidate measurements');
+  assert.ok(redraws.changedFamilyMeasurements > 0, 'Font family changes must invalidate measurements');
+  assert.ok(redraws.loadedFontMeasurements > 0, 'Loaded web fonts must invalidate measurements');
+  assert.equal(redraws.destroyedMeasurements, 0, 'Disconnected components must release font listeners');
 
   const minimal = JSON.parse(await readFile(path.join(root, 'tests/fixtures/minimal-tree.json'), 'utf8'));
   const unequalDepths = {

@@ -32,6 +32,7 @@ full frontend framework.
 | Native JavaScript ES modules and SVG | Small modules without a framework runtime; SVG suits structured graphics and vector export. |
 | Node.js 22+, npm, and esbuild | Share modules during development; publish standalone HTML with embedded scripts and styles. |
 | JSON Schema draft-07 and Ajv | Keep the data contract independently usable and avoid an incomplete custom schema validator. |
+| Build-time standalone Ajv validators | Generate browser validation functions from the canonical schemas; omit the compiler from distributed scripts while retaining identical validation errors. Node tools compile the same schemas directly. |
 | Node's built-in tests and Playwright | Test pure functions and shared logic, plus offline loading and interactions in a real browser. |
 | Embedded default themes; separate data | Standalone HTML defaults to an external JS data wrapper, including when opened locally; components start empty. Offline themes do not depend on companion files. |
 | Tracked dist/ for direct source downloads | Include ready-to-use HTML and structviz.js in dist/, with canonical JS datasets in root examples/; users download and extract the source ZIP without installing build tools. |
@@ -275,7 +276,9 @@ that cannot be placed clear of node shapes and existing labels.
   Phase one needs no separate configuration file and does not mix layout settings
   into Data or Theme.
 - Measure label widths with browser font metrics and cache measurements per
-  render. Fit Icicle labels along their text direction inside their rectangles
+  renderer instance. Reuse them across resizing, direction, and palette changes;
+  invalidate them when font size/family changes or web fonts finish loading, and
+  release font listeners on destruction. Fit Icicle labels along their text direction inside their rectangles
   with padding; measure font height before showing text in narrow leaf columns.
   Verify text-sized leaf depth against the Canvas measurement used by layout and
   check SVG text containment separately. Canvas and SVG text advances can differ
@@ -286,6 +289,8 @@ that cannot be placed clear of node shapes and existing labels.
   Include the ellipsis in the measured width and truncate at grapheme boundaries.
   Edge label placement uses measured text and existing occupied bounds.
 - Apply initial data, theme, and configuration before drawing the first SVG.
+  Skip config-triggered redraws when direction, sizing, and color scheme are unchanged,
+  while still validating settings, clearing resolved errors, and loading changed theme URLs.
   Reject Icicle labels that cannot fit simple cell bounds before measuring font
   metrics, while retaining every node and its native tooltip. Skip label-space
   sorting entirely when circle labels are disabled.
