@@ -17,6 +17,15 @@
 展示页还提供 **Transpose（转置）** 和 **Dark mode（深色模式）** 控件。
 每个实例仅在初始化时加载数据；页面内不支持拖入文件或粘贴数据。
 
+## 现在支持的数据结构
+
+![当前支持的八种数据结构的欧拉图](docs/assets/supported-structures.svg)
+
+轮廓展示所支持结构的特化关系；面积不代表数量。
+Rooted tree ⊂ DAG ⊂ Digraph，其中有根树的边从父节点指向子节点。
+本项目的 Graph 指无向图，单独绘制；共用数据格式不意味着 Graph 是 Digraph 的子类。
+Sequence ⊂ Matrix ⊂ Tensor；热力图仅支持 0–2 维。集合族使用独立的数据格式。
+
 ## 支持的视图
 
 | 可视化 | 独立 HTML | 示例数据 |

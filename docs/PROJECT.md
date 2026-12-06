@@ -51,6 +51,13 @@ Build tools, Ajv, and browser testing tools are development dependencies;
 browser code is bundled into the HTML files.
 Keep the English [README](../README.md) and its Chinese translation concise: an
 overview, quick start, supported views, development commands, and documentation links.
+The README includes a static Euler diagram of the eight supported data structures
+in `docs/assets/supported-structures.svg`, with light/dark spectral colors. Its
+contours describe structural specializations: Rooted tree ⊂ DAG ⊂ Digraph
+(parent-to-child tree edges) and Sequence ⊂ Matrix ⊂ Tensor, with undirected Graph
+and Set Family separate. Shared declaration compatibility does not imply that
+undirected Graph is a subtype of Digraph. This documentation illustration
+does not change the Euler renderer's three-set limit.
 The [usage guide](GUIDE.md) holds detailed data contracts, embedding, configuration,
 limits, and development notes. Run and verification commands remain in the README.
 

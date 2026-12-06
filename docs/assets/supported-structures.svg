@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 480" role="img" aria-labelledby="title description">
+  <title id="title">Currently supported data structures</title>
+  <desc id="description">Structural specializations: Rooted tree, with edges directed from parent to child, is inside DAG, inside Digraph. Graph denotes undirected graphs and is shown separately; shared declaration compatibility does not imply a subtype relationship. Sequence has one axis and is inside Matrix, with zero to two axes, inside Tensor. Set family uses a separate declaration format. Heatmap supports only zero to two axes. Areas do not represent counts.</desc>
+  <style>
+    svg { background: #fff; color: #000; font-family: system-ui, sans-serif; }
+    text { fill: currentColor; text-anchor: middle; }
+    .name { font-size: 22px; font-weight: 600; }
+    .detail { font-size: 15px; }
+    .contour { fill-opacity: .1; stroke-width: 2.5; }
+    .red { fill: #b85c5c; stroke: #b85c5c; }
+    .blue { fill: #527da8; stroke: #527da8; }
+    .yellow { fill: #b59a40; stroke: #b59a40; }
+    .purple { fill: #8770a5; stroke: #8770a5; }
+    .green { fill: #58856a; stroke: #58856a; }
+    .orange { fill: #b57a3c; stroke: #b57a3c; }
+    .teal { fill: #43888c; stroke: #43888c; }
+    @media (prefers-color-scheme: dark) {
+      svg { background: #000; color: #fff; }
+      .red { fill: #ce8787; stroke: #ce8787; }
+      .blue { fill: #86a6cb; stroke: #86a6cb; }
+      .yellow { fill: #c8b86f; stroke: #c8b86f; }
+      .purple { fill: #ad98c6; stroke: #ad98c6; }
+      .green { fill: #83ac92; stroke: #83ac92; }
+      .orange { fill: #cda071; stroke: #cda071; }
+      .teal { fill: #77afb3; stroke: #77afb3; }
+    }
+  </style>
+  <g>
+    <ellipse class="contour red" cx="244" cy="238" rx="220" ry="210"/>
+    <text class="name" x="244" y="70">Digraph</text>
+    <text class="detail" x="244" y="94">Directed edges; cycles allowed</text>
+    <ellipse class="contour yellow" cx="244" cy="279" rx="182" ry="151"/>
+    <text class="name" x="244" y="179">DAG</text>
+    <text class="detail" x="244" y="203">Directed; no cycles</text>
+    <ellipse class="contour purple" cx="244" cy="324" rx="125" ry="78"/>
+    <text class="name" x="244" y="320">Rooted tree</text>
+    <text class="detail" x="244" y="345">Parent-to-child edges</text>
+  </g>
+  <g>
+    <ellipse class="contour green" cx="668" cy="238" rx="180" ry="210"/>
+    <text class="name" x="668" y="81">Tensor</text>
+    <text class="detail" x="668" y="105">n-dimensional numeric array</text>
+    <ellipse class="contour orange" cx="668" cy="279" rx="145" ry="151"/>
+    <text class="name" x="668" y="179">Matrix</text>
+    <text class="detail" x="668" y="203">0–2 axes · Heatmap</text>
+    <ellipse class="contour teal" cx="668" cy="324" rx="105" ry="78"/>
+    <text class="name" x="668" y="320">Sequence</text>
+    <text class="detail" x="668" y="345">1 axis</text>
+  </g>
+  <g>
+    <ellipse class="contour blue" cx="1008" cy="122" rx="128" ry="95"/>
+    <text class="name" x="1008" y="118">Graph</text>
+    <text class="detail" x="1008" y="144">Undirected edges</text>
+  </g>
+  <g>
+    <ellipse class="contour purple" cx="1008" cy="341" rx="128" ry="106"/>
+    <text class="name" x="1008" y="324">Set family</text>
+    <text class="detail" x="1008" y="350">Elements + sets</text>
+    <text class="detail" x="1008" y="376">Venn / Euler: 0–3 sets</text>
+  </g>
+</svg>

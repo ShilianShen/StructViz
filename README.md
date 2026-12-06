@@ -18,6 +18,16 @@ Data, rendering, and themes stay separate.
 The gallery also provides **Transpose** and **Dark mode** controls.
 Each instance loads data only at initialization; file drop and data paste are unsupported.
 
+## Currently supported data structures
+
+![Euler diagram of the eight supported data structures](docs/assets/supported-structures.svg)
+
+Contours show specializations of the supported structures; areas do not represent
+counts. Rooted tree ⊂ DAG ⊂ Digraph, with tree edges directed from parent to child.
+Graph means an undirected graph here and is shown separately. Sharing a data
+format does not make Graph a subtype of Digraph. Sequence ⊂ Matrix ⊂ Tensor;
+only 0–2 axes have a Heatmap view. Set family uses a separate data format.
+
 ## Views
 
 | Visualization | Standalone HTML | Example data |
