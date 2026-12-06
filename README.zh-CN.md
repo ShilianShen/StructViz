@@ -35,7 +35,10 @@ Sequence 是一维 Matrix。热力图以离散颜色和数值图例展示标量�
 
 独立 HTML 会自动加载示例数据。复制时请将 `dist/` 与 `examples/` 一起保留，
 或修改 HTML 配置中的 `dataUrl`。
-嵌入其他网页可使用 `dist/structviz.js`，参见[完整示例](examples/embedded.html)。
+嵌入其他网页可使用 `dist/structviz.js`，参见[完整示例](docs/demos/embedded.html)。
+
+`examples/` 仅保存默认 JS 数据脚本。嵌入演示位于 `docs/demos/`，
+测试数据位于 `tests/fixtures/`，README 预览素材位于 `docs/assets/`。
 
 ## 文档
 
@@ -69,7 +72,7 @@ npm run test:browser              # 浏览器集成检查
 </picture>
 
 由 StructViz 渲染的仓库快照，宽度按文件数量计算。
-[源数据](examples/repository-tree.json) · 使用 `npm run docs:repo` 重新生成
+[源数据](docs/assets/repository-tree.json) · 使用 `npm run docs:repo` 重新生成
 （需先安装上述 Playwright 浏览器，或设置 `PLAYWRIGHT_CHANNEL=chrome`）。
 
 [MIT 许可证](LICENSE)

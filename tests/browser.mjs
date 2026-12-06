@@ -28,8 +28,8 @@ const chainData = ids => ({ vertices: ids.map(id => ({ id })),
 assert.deepEqual((await readdir(path.join(root, 'dist'))).sort(),
   ['structviz.js', ...Object.values(rendererFiles)].sort(),
   'The distribution must contain only seven standalone renderers and one component script');
-assert.deepEqual((await readdir(path.join(root, 'examples'))).filter(name => name.endsWith('.js')).sort(), exampleFiles.map(name => `${name}.js`).sort(),
-  'Examples must be named by structure, with one shared rooted-tree dataset');
+assert.deepEqual((await readdir(path.join(root, 'examples'))).sort(), exampleFiles.map(name => `${name}.js`).sort(),
+  'Examples must contain only structure-named JS data, with one shared rooted-tree dataset');
 const graphSamples = Object.fromEntries(await Promise.all(graphKinds.map(async kind =>
   [kind, await readExample(kind)])));
 const sample = await readExample('rooted-tree');
@@ -65,7 +65,7 @@ const server = createServer(async (request, response) => {
   } else if (relative.startsWith('/site/')) {
     directory = path.resolve(root);
     relative = relative.slice('/site'.length);
-  } else for (const folder of ['examples', 'schemas', 'themes', 'dist']) {
+  } else for (const folder of ['examples', 'schemas', 'themes', 'dist', 'docs', 'tests']) {
     if (relative.startsWith(`/${folder}/`)) {
       directory = path.join(root, folder);
       relative = relative.slice(folder.length + 1);
@@ -513,7 +513,7 @@ try {
   assert.ok(initialization.measurements <= 2, `Hidden leaf labels must not be measured: ${JSON.stringify(initialization)}`);
   console.log(`Dense Icicle initialization: ${initialization.drawings} SVG draw, ${initialization.measurements} font measurements, ${initialization.nodes} nodes.`);
 
-  const minimal = JSON.parse(await readFile(path.join(root, 'examples/minimal-tree.json'), 'utf8'));
+  const minimal = JSON.parse(await readFile(path.join(root, 'tests/fixtures/minimal-tree.json'), 'utf8'));
   const unequalDepths = {
     vertices: ['root', 'shallow.txt', 'branch', 'deep.txt'].map(id => ({ id })),
     edges: [{ source: 'root', target: 'shallow.txt' }, { source: 'root', target: 'branch' }, { source: 'branch', target: 'deep.txt' }],
@@ -940,7 +940,7 @@ try {
     assert.equal(await page.locator('#error').isVisible(), false);
   }
   for (const kind of ['icicle', 'tree']) {
-    await page.goto(await rendererURL(kind, { dataUrl: 'examples/minimal-tree.json', themeUrl: 'themes/dark.json' }, 'http'));
+    await page.goto(await rendererURL(kind, { dataUrl: 'tests/fixtures/minimal-tree.json', themeUrl: 'themes/dark.json' }, 'http'));
     await page.waitForSelector('[data-node="root"]');
     await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--background') === '#000000');
     await assertMinimalPage();
@@ -1453,11 +1453,18 @@ try {
   }
   await page.evaluate(() => { first.config={...first.config,themeUrl:'themes/dark.json'}; });
   await page.waitForFunction(() => first.shadowRoot.querySelector('svg > rect').getAttribute('fill') === '#000000');
-  await page.goto(`${base}/examples/embedded.html`);
-  await page.locator('#icicle').locator('[data-node="root"]').waitFor();
-  assert.equal(await page.locator('#tree').locator('[data-node]').count(),6);
+  for (const url of [pathToFileURL(path.join(root, 'docs/demos/embedded.html')).href,
+    `${base}/docs/demos/embedded.html`, `${base}/site/docs/demos/embedded.html`]) {
+    await context.setOffline(url.startsWith('file:'));
+    await page.goto(url);
+    await page.locator('#icicle').locator('[data-node="root"]').waitFor();
+    assert.equal(await page.locator('#tree').locator('[data-node]').count(), 6);
+    assert.equal(await page.locator('#icicle').evaluate(element => element.error), null);
+    assert.equal(await page.locator('#tree').evaluate(element => element.error), null);
+  }
+  await context.setOffline(false);
 
-  const repository = JSON.parse(await readFile(path.join(root, 'examples/repository-tree.json'), 'utf8'));
+  const repository = JSON.parse(await readFile(path.join(root, 'docs/assets/repository-tree.json'), 'utf8'));
   await page.setViewportSize({ width: 1200, height: 430 });
   for (const colorScheme of ['light', 'dark']) {
     await page.goto(await rendererURL('icicle', { sizing: 'leaves', colorScheme }));

@@ -371,8 +371,8 @@ without reloading data or unlocking initialization. If disconnection interrupted
 initial loading, the instance remains empty; create a new one to retry. Standalone
 files remain embeddable through iframes.
 
-Keep `examples/embedded.html` in the source repository as a working integration
-example referencing `../dist/structviz.js`. The distribution contains
+Keep `docs/demos/embedded.html` in the source repository as a working integration
+example referencing `../../dist/structviz.js`. The distribution contains
 `rooted-tree-icicle.html`, `rooted-tree-tree.html`, `digraph-force-directed.html`, `graph-force-directed.html`,
 `dag-layered.html`, `set-family-venn.html`, `matrix-heatmap.html`, and `structviz.js`. Root
 `examples/` contains `rooted-tree.js`,
@@ -387,7 +387,13 @@ Tree and Icicle require rooted trees and use `rooted-tree`. Keep internal render
 identifiers and embedded element names independent of standalone filenames.
 Maintain `examples/rooted-tree.js` as the single Tree and Icicle example source.
 Keep the three distinct graph examples without changing their data contents.
-Remove the five redundant JSON sources; keep the distinct minimal-tree and repository-tree JSON examples.
+Keep `examples/` limited to the eight user-facing JS data scripts. Use two-space
+indentation, single-quoted strings, unquoted property names, and trailing commas
+consistently; formatting changes must preserve the data payloads. Keep the minimal
+tree test data in `tests/fixtures/minimal-tree.json`, repository preview source data
+in `docs/assets/repository-tree.json`, and integration demonstrations in `docs/demos/`.
+The repository preview generator writes its JSON beside the generated SVGs.
+Keep the JSON payloads intact when moving them; do not add duplicate JS wrappers.
 Do not copy data examples into the generated distribution. When distributing `dist/`
 with automatic example loading, include root `examples/` beside it or adjust `dataUrl`.
 Compile all artifacts before

@@ -12,7 +12,7 @@ import { layoutTree } from '../src/renderers/tree.js';
 import { orientPoint, orientRectangle, treeLinkPath } from '../src/core/direction.js';
 import graphSchema from '../schemas/graph.schema.json' with { type: 'json' };
 import schema from '../schemas/tree.schema.json' with { type: 'json' };
-import minimal from '../examples/minimal-tree.json' with { type: 'json' };
+import minimal from './fixtures/minimal-tree.json' with { type: 'json' };
 import { readExample } from './helpers/examples.js';
 
 const sample = await readExample('rooted-tree');

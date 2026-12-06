@@ -38,7 +38,10 @@ Tensors can be validated but require a future visualization.
 Standalone files load their example data automatically. Keep `dist/` and
 `examples/` together when copying them, or edit `dataUrl` in the HTML settings.
 To embed a visualization, use `dist/structviz.js`; see the
-[working example](examples/embedded.html).
+[working example](docs/demos/embedded.html).
+
+`examples/` contains only default JS data scripts. Integration demos live in
+`docs/demos/`, test data in `tests/fixtures/`, and README preview assets in `docs/assets/`.
 
 ## Documentation
 
@@ -72,7 +75,7 @@ See the [development guide](docs/GUIDE.md#develop) for details.
 </picture>
 
 A repository snapshot rendered by StructViz; widths count files.
-[Source data](examples/repository-tree.json) · Regenerate with `npm run docs:repo`
+[Source data](docs/assets/repository-tree.json) · Regenerate with `npm run docs:repo`
 (requires the Playwright browser installed above, or `PLAYWRIGHT_CHANNEL=chrome`).
 
 [MIT License](LICENSE)

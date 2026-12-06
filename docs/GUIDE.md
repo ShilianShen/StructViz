@@ -120,10 +120,10 @@ Copy `dist/structviz.js` alongside your page, then use a custom element:
 Use the element names in the table above for other views. Load the script once for any number of
 instances. The classic script bundles its CSS and dependencies and works offline,
 including on local HTML pages. No framework or build is needed by the embedding
-page. A complete [example](../examples/embedded.html) stays in the repository; after
-downloading and extracting the repository, open `examples/embedded.html` directly.
+page. A complete [example](demos/embedded.html) stays in the repository; after
+downloading and extracting the repository, open `docs/demos/embedded.html` directly.
 It references
-`../dist/structviz.js`. This integration page is not copied into the distribution.
+`../../dist/structviz.js`. This integration page is not copied into the distribution.
 
 | Property | Behavior |
 | --- | --- |
@@ -367,7 +367,7 @@ sweeps; arrows advance to later ranks. These are static layouts; dense graphs ma
 overlap and crossings are not guaranteed to disappear. Layouts are cached across
 theme changes and resizing. Invalid initial data leaves the instance empty.
 
-See [Tree](../examples/rooted-tree.js), [minimal Tree](../examples/minimal-tree.json),
+See [Tree](../examples/rooted-tree.js), [minimal Tree](../tests/fixtures/minimal-tree.json),
 [Digraph](../examples/digraph.js), [Graph](../examples/graph.js), and
 [DAG](../examples/dag.js) source examples. Embedded elements accept this same object
 through their `data` property.
@@ -508,7 +508,7 @@ theme separately; they are not copied into `dist/`.
 {
   "direction": "right",
   "sizing": "leaves",
-  "dataUrl": "../examples/minimal-tree.json",
+  "dataUrl": "../tests/fixtures/minimal-tree.json",
   "themeUrl": "../themes/dark.json"
 }
 ```
@@ -596,6 +596,10 @@ directory. Root `examples/` contains the eight canonical JS datasets:
 `rooted-tree.js` (shared by Tree and Icicle), `dag.js`, `digraph.js`, `graph.js`,
 `set-family.js`, `tensor.js`, `matrix.js`, and `sequence.js`.
 Their names describe data structures, not visualizations.
+These are the only files in `examples/`. Use two-space indentation, single-quoted
+strings, unquoted property names, and trailing commas consistently. Keep test JSON
+in `tests/fixtures/`, repository preview data and SVGs in `docs/assets/`, and
+integration demonstrations in `docs/demos/`.
 The build leaves these sources unchanged and does not create `dist/examples/`.
 Data is not bundled into renderer HTML or `structviz.js`. Other
 examples, themes, schemas, and the project license remain in their source locations.
@@ -647,7 +651,10 @@ src/index.html         Gallery template for generated root index.html
 src/gallery.js         Data type/view selection, transposition, and theme controls
 schemas/               Portable JSON Schema contracts
 themes/                Default and example theme
-examples/              Canonical JS data scripts, JSON samples, and embedding example
+examples/              User-facing canonical JS data scripts only
+tests/fixtures/        JSON data used by tests
+docs/assets/           README preview source data and generated SVGs
+docs/demos/            Standalone integration demonstrations
 scripts/build.mjs      Self-contained HTML build
 tests/                 Core and browser tests
 index.html             Tracked gallery entry referencing dist/ assets

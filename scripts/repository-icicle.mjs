@@ -99,7 +99,7 @@ try {
 }
 
 await mkdir(new URL('../docs/assets/', import.meta.url), { recursive: true });
-await writeFile(new URL('../examples/repository-tree.json', import.meta.url), `${JSON.stringify(structure, null, 2)}\n`);
+await writeFile(new URL('../docs/assets/repository-tree.json', import.meta.url), `${JSON.stringify(structure, null, 2)}\n`);
 await writeFile(new URL('../docs/assets/repository-icicle.svg', import.meta.url), images.get('light'));
 await writeFile(new URL('../docs/assets/repository-icicle-dark.svg', import.meta.url), images.get('dark'));
 console.log(`Generated repository Tree JSON and light/dark README icicles from ${paths.length} Git-tracked files using the shared renderer.`);
