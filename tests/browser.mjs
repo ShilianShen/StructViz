@@ -421,15 +421,36 @@ try {
     const resizedLength = await page.locator('[data-node="deep.txt"] [data-shape]').getAttribute(direction === 'down' ? 'height' : 'width');
     assert.ok(Math.abs(Number(resizedLength) - leaves[1].length) < 0.001, 'Spare viewport depth must not stretch leaf cells');
     const longLabel = 'A complete leaf label that needs more room than the old terminal layer allowed'.repeat(2);
-    await paste({ ...unequalDepths, vertices: unequalDepths.vertices.map(vertex =>
-      vertex.id === 'deep.txt' ? { ...vertex, label: longLabel } : vertex) });
-    await page.waitForFunction(label => document.querySelector('[data-node="deep.txt"] text')?.textContent === label, longLabel);
-    const fitted = await page.locator('[data-node="deep.txt"]').evaluate((element, direction) => {
-      const text = element.querySelector('text');
-      const shape = element.querySelector('[data-shape]');
-      return { length: Number(shape.getAttribute(direction === 'down' ? 'height' : 'width')), text: text.getComputedTextLength() };
-    }, direction);
-    assert.ok(Math.abs(fitted.length - fitted.text - 20) < 1, 'Terminal depth must fit the full measured label plus padding');
+    for (const extraWidth of [0, 8]) {
+      if (extraWidth) await page.evaluate(extra => {
+        // Canvas and SVG advances can differ across platforms. Keep SVG text
+        // unchanged while exercising a conservative Canvas width measurement.
+        const original = CanvasRenderingContext2D.prototype.measureText;
+        CanvasRenderingContext2D.prototype.measureText = function(text) {
+          const metrics = original.call(this, text);
+          return new Proxy(metrics, { get(target, key) {
+            const value = Reflect.get(target, key, target);
+            return key === 'width' ? value + extra : value;
+          } });
+        };
+      }, extraWidth);
+      await paste({ ...unequalDepths, vertices: unequalDepths.vertices.map(vertex =>
+        vertex.id === 'deep.txt' ? { ...vertex, label: longLabel } : vertex) });
+      await page.waitForFunction(label => document.querySelector('[data-node="deep.txt"] text')?.textContent === label, longLabel);
+      const fitted = await page.locator('[data-node="deep.txt"]').evaluate((element, direction) => {
+        const text = element.querySelector('text');
+        const shape = element.querySelector('[data-shape]');
+        const style = getComputedStyle(text);
+        const context = document.createElement('canvas').getContext('2d');
+        context.font = `${style.fontSize} ${style.fontFamily}`;
+        return { length: Number(shape.getAttribute(direction === 'down' ? 'height' : 'width')),
+          measured: context.measureText(text.textContent).width, text: text.getComputedTextLength() };
+      }, direction);
+      assert.ok(Math.abs(fitted.length - fitted.measured - 20) < 0.001,
+        `Terminal depth must follow the Canvas measurement plus padding: ${JSON.stringify(fitted)}`);
+      assert.ok(fitted.text <= fitted.length - 20 + 0.5,
+        `The complete SVG label must fit inside the padded terminal cell: ${JSON.stringify(fitted)}`);
+    }
     await page.setViewportSize(originalViewport);
   }
   await page.setViewportSize({ width: 1440, height: 900 });

@@ -583,6 +583,8 @@ node labels in both layout directions. Icicle checks cover aligned leaf boundari
 compact text-sized leaf depth, depth-axis resize stability, complete long labels,
 vertical leaf text, transposition, and matching partitions, font settings, and colors
 between the live renderer and README exports.
+Leaf-depth checks use the layout's Canvas measurement and separately verify that
+the full SVG label fits, including a simulated Canvas/SVG width difference in both directions.
 The export comparison allows label visibility and enclosing text bounds to vary with OS system font metrics,
 while checking node partitions and layer origins, colors, canvas containment, shared label styling, and label contrast.
 Leaf depth can also vary with system font widths.

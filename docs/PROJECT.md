@@ -214,6 +214,9 @@ that cannot be placed clear of node shapes and existing labels.
 - Measure label widths with browser font metrics and cache measurements per
   render. Fit Icicle labels along their text direction inside their rectangles
   with padding; measure font height before showing text in narrow leaf columns.
+  Verify text-sized leaf depth against the Canvas measurement used by layout and
+  check SVG text containment separately. Canvas and SVG text advances can differ
+  across platforms; regression checks simulate a conservative Canvas width.
   Centered Tree, Graph, and DAG labels use the available viewport width, constrained by nearby
   labels and node shapes; short neighboring labels leave unused space available.
   Remove fixed 88/110/120 px label caps and fixed edge-label character limits.
